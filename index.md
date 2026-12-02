@@ -2,7 +2,7 @@
 type: index
 title: Index
 aliases: [Index, Home]
-updated: 2026-11-18
+updated: 2026-12-02
 ---
 
 # Index
@@ -10,7 +10,7 @@ updated: 2026-11-18
 Catalog of this **LLM-wiki**. See [[CLAUDE|LLM-Wiki Schema]] for conventions (Ingest / Query / Lint) and the [[log|Operations Log]] for history.
 
 > [!abstract] At a glance
-> **1** projects · **27** manuscripts · **16** themes · **13** maps of content · **278** concepts · **16** methods · **885** papers · **159** references · **2** runs
+> **1** projects · **27** manuscripts · **17** themes · **13** maps of content · **279** concepts · **19** methods · **896** papers · **159** references · **2** runs
 
 ## 🧭 Start here
 - [[VFE Transformer Program]] — the language-model instantiation (the `vfe3` transformer)
@@ -57,6 +57,7 @@ Catalog of this **LLM-wiki**. See [[CLAUDE|LLM-Wiki Schema]] for conventions (In
 - PIFB2: [README](manuscripts/pifb2/README.md)
 
 ## 🧩 Themes — cross-paper synthesis
+- [[Epistemic exploration and open-ended visual evolution]] — CPPN-NEAT / Picbreeder, DeLeNoX, Innovation Engines, ASAL, DINOv2/CLIP, BALD, Deep Ensembles, RND, and Expected Free Energy parameter information gain
 - [[Collective agents literature map]] — reading map of the references cited by the collective-agents manuscript, grouped by the question each group answers
 - [[Chris Fields and physics as communication]] — communication, reference frames, memory, agent organization, quantum geometry, and their distinct assumptions
 - [[Attention mechanisms — theory and positional structure]]
@@ -108,6 +109,7 @@ The discipline facet (`field/*`), orthogonal to topic and project. Each MOC is a
 - [[Active Inference]]
 - [[Alpha-divergence]]
 - [[Amortized inference]]
+- [[Bayesian Active Learning by Disagreement (BALD)]]
 - [[Bayesian mechanics]]
 - [[Collective active inference]]
 - [[Evidence lower bound (ELBO)]]
@@ -176,6 +178,7 @@ The discipline facet (`field/*`), orthogonal to topic and project. Each MOC is a
 
 ### Methodology, model selection & scaling
 - [[MDL and BIC model selection]]
+- [[Unified Factored Representation (UFR)]]
 
 ### Social physics, opinion dynamics & collective behavior
 - [[Axelrod model of cultural dissemination]]
@@ -386,6 +389,9 @@ The discipline facet (`field/*`), orthogonal to topic and project. Each MOC is a
 - [[Zero-Shot Learning]]
 
 ## 🧰 Methods & models
+- [[Compositional Pattern Producing Network (CPPN)]]
+- [[Deep Ensembles]]
+- [[Random Network Distillation (RND)]]
 - [[Projected predictive attention]]
 - [[Projected gradient attention]]
 - [[Template routing]]
@@ -403,6 +409,24 @@ The discipline facet (`field/*`), orthogonal to topic and project. Each MOC is a
 - [[Variational autoencoder (VAE)]]
 
 ## 📄 Sources — papers
+
+### Epistemic exploration and open-ended visual evolution, December 2, 2026
+
+Eleven papers covering CPPN-NEAT/Picbreeder, DeLeNoX, Innovation Engines, ASAL, DINOv2, CLIP, BALD, Deep Ensembles, RND, and EFE curiosity/exploration (8 local PDFs + 3 paywalled abstract-level notes); synthesized in [[Epistemic exploration and open-ended visual evolution]].
+
+- [[burda-2018-rnd]] — Burda et al. (2018), Exploration by Random Network Distillation
+- [[houlsby-2011-bald]] — Houlsby et al. (2011), Bayesian Active Learning for Classification and Preference Learning
+- [[kumar-2024-asal]] — Kumar et al. (2024), Automating the Search for Artificial Life with Foundation Models
+- [[kumar-2025-fer]] — Kumar et al. (2025), Questioning Representational Optimism in Deep Learning: The Fractured Entangled Representation Hypothesis
+- [[lehman-2026-ufr-forgetting]] — Lehman & Stanley (2026), Unified Factored Representations Resist Catastrophic Forgetting
+- [[lakshminarayanan-2017-deep-ensembles]] — Lakshminarayanan et al. (2017), Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles
+- [[liapis-2013-delenox]] — Liapis et al. (2013), Transforming Exploratory Creativity with DeLeNoX
+- [[nguyen-2015-innovation-engines]] — Nguyen et al. (2015/2016), Innovation Engines: Automated Creativity and Improved Stochastic Optimization via Deep Learning
+- [[oquab-2023-dinov2]] — Oquab et al. (2023/2024), DINOv2: Learning Robust Visual Features without Supervision
+- [[radford-2021-clip]] — Radford et al. (2021), Learning Transferable Visual Models From Natural Language Supervision
+- [[schwartenbeck-2019-curiosity-exploration]] — Schwartenbeck et al. (2019), Computational mechanisms of curiosity and goal-directed exploration
+- [[secretan-2008-picbreeder]] — Secretan et al. (2008/2011), Picbreeder: Evolving Pictures Collaboratively Online
+- [[stanley-2007-cppn]] — Stanley (2007), Compositional Pattern Producing Networks: A Novel Abstraction of Development
 
 ### Bayesian mechanics literature, November 13, 2026
 

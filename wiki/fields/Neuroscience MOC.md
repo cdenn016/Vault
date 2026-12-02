@@ -132,3 +132,7 @@ These 29 sources are grouped by question in [[Collective agents literature map]]
 ## Symmetry and hierarchical emergence, November 14, 2026
 
 - [[rosas-2026-symmetry-hierarchical-emergence]]
+
+## Epistemic exploration and open-ended visual evolution, December 2, 2026
+
+- [[schwartenbeck-2019-curiosity-exploration]]

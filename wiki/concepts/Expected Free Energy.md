@@ -13,7 +13,7 @@ tags:
   - project/transformer
 status: draft
 created: 2026-06-21
-updated: 2026-11-18
+updated: 2026-12-02
 ---
 
 # Expected Free Energy
@@ -244,3 +244,7 @@ so that expected free energy is the negative log probability of an autonomous pa
 
 > [!note] Editorial: bearing on the contested derivation
 > The precise-agent identity starts from the probability of an autonomous path and does not pass through present-time VFE. It holds under a deterministic-agent hypothesis and a countable-path caveat, so the warning above stands.
+
+## Parameter information gain, BALD, and open-ended exploration, December 2, 2026
+
+[[schwartenbeck-2019-curiosity-exploration|Schwartenbeck et al. (2019)]] separate two epistemic imperatives inside expected free energy: *hidden-state exploration* (active inference / salience, resolving uncertainty over $s_\tau$) and *model-parameter exploration* (active learning / novelty, resolving uncertainty over likelihood parameters $A$ via $\mathbb{E}_{Q(o_\tau, s_\tau \mid \pi)}[D_{\mathrm{KL}}[Q(A \mid o_\tau, s_\tau, \pi) \,\|\, Q(A)]] = I[A; o_\tau \mid s_\tau, \pi]$). By the symmetry of [[Mutual information]], this parameter information gain is mathematically identical to [[Bayesian Active Learning by Disagreement (BALD)]] ([[houlsby-2011-bald]]), which evaluates $I[\theta; y \mid x, \mathcal{D}] = H[y \mid x, \mathcal{D}] - \mathbb{E}_{\theta}[H[y \mid x, \theta]]$ in output space so epistemic disagreement is isolated from irreducible aleatoric noise. In high-dimensional visual representation spaces ([[oquab-2023-dinov2]], [[radford-2021-clip]]), heteroscedastic [[Deep Ensembles]] ([[lakshminarayanan-2017-deep-ensembles]]) operationalize this epistemic–aleatoric split, contrasting with deterministic distillation bonuses such as [[Random Network Distillation (RND)]] ([[burda-2018-rnd]]); see [[Epistemic exploration and open-ended visual evolution]].

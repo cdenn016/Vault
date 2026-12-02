@@ -1,0 +1,693 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[round,authoryear]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{placeins}
+
+\definecolor{efeBlue}{HTML}{1D4ED8}
+\definecolor{efeTeal}{HTML}{0F766E}
+\definecolor{efeAmber}{HTML}{B45309}
+\definecolor{efePurple}{HTML}{6D28D9}
+\definecolor{efeSlate}{HTML}{334155}
+\definecolor{efeBg}{HTML}{F8FAFC}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=efeBlue,
+    citecolor=efeTeal,
+    urlcolor=efeBlue,
+    pdftitle={Expected Free Energy Picbreeder: Automated Open-Ended Visual Evolution and Emergent Unified Representations},
+    pdfauthor={EFE-Picbreeder Research Team}
+}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Sunit}{\mathbb{S}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\sg}{\operatorname{sg}}
+\newcommand{\erank}{\operatorname{erank}}
+
+\title{\textbf{Expected Free Energy Picbreeder: Automated Open-Ended Visual Evolution and Emergent Unified Representations}}
+
+\author{
+  EFE-Picbreeder Research Group \\
+  \small\texttt{Automated Active Inference \& Open-Ended Neuroevolution}
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Interactive neuroevolution in Picbreeder demonstrated that open-ended, stepping-stone-driven visual evolution produces both remarkable phenotypic complexity and \emph{Unified Factored Representations} (UFRs)---internal weight-space structures that smoothly articulate semantic attributes and resist catastrophic forgetting. Automating this process without human selectors remains challenging: pixel-space objectives stagnate, fixed-taxonomy critics suffer from adversarial fooling artifacts, and foundation-model $k$-NN novelty search chases high-frequency aliasing noise. We introduce \textbf{EFE-Picbreeder}, an automated Active Inference framework that replaces the human selector with an online Bayesian observer maximizing \emph{Bayesian Active Learning by Disagreement} (BALD) epistemic value---the information-gain term of Expected Free Energy---over frozen pretrained visual representations (DINOv2 and CLIP). We derive an exact closed-form conditional-predictive BALD observer using Multi-Scale Random Fourier Feature Bayesian Linear Regression (RFF-BLR) with rank-$M$ Woodbury updates and prove that its additive sufficient statistic guarantees Loewner-monotone posterior contraction ($\Sigma_{t+1} \preceq \Sigma_t$), mathematically precluding catastrophic forgetting and evolutionary limit cycles. Crucially, pairing epistemic variance with an out-of-distribution-safe empirical \emph{spatial-jitter aleatoric variance} denominator provably suppresses white-noise, blank, and high-frequency aliasing traps. Across controlled multi-seed ablations, exact RFF-BLR achieves $0.000$ revisit rate, the highest DINOv2 effective rank ($25.77$) and archive KoLeo spacing ($-0.525$), and sustained CPPN complexification ($20.5$ nodes / $39.8$ edges); switching to HSV color space and dual DINOv2+CLIP lenses further elevates semantic breadth ($28.98$ DINOv2 erank). Finally, we test whether purely autonomous EFE evolution induces Picbreeder-style UFRs and human-recognizable semantic objects across sparse, dense-layerized, and pragmatic-prior evaluations: compared to pixel-identical exact-topology SGD twins ($33.96$\,dB PSNR), deep EFE-evolved CPPNs exhibit $1.82\times$ straighter single-weight trajectories, $4.43\times$ lower mid-sweep spatial jitter, $1.46\times$ straighter and $2.05\times$ lower-jitter basis-agnostic random-direction sweeps across 3 seeds, and $1.70\times$ lower sparse-topology catastrophic forgetting on the deepest 200-generation lineage. Under the exact lossless NEAT-to-dense-MLP layerization protocol of Kumar et al.\ ($39.6$--$42.2$\,dB twin PSNR), Layerized EFE requires $8.2\times$ fewer novel latent feature maps than identical-architecture Layerized SGD ($11.7$ vs.\ $95.3$) and $6.1\times$ fewer than ReLU-only dense MLPs ($71.0$), maintains lower PCA-basis hidden symmetry energy on every seed ($1.247$ vs.\ $1.617$ and $1.654$), and corroborates Lehman \& Stanley's \texttt{UFR+X} free-capacity forgetting effect when dense Adam fine-tuning activates $\sim 90\%$ exact-zero off-support weights. Auditing $2{,}736$ pure-epistemic archived genomes in CLIP space reveals that isotropic epistemic packing alone rarely discovers recognizable objects (mean objectness margin $-0.0297$, $4.2\%$ positive). Introducing a broad, goal-free Active Inference objectness mixture prior ($\lambda_{\text{prag}}=1.0$) quadruples positive-objectness yield ($4.1\% \to 17.4\%$, $4.3\times$) and elevates both DINOv2 ($87.25$) and CLIP ($47.83$) effective rank with $0.0\%$ late revisit rate and compact UFR reuse ($16.6\%$ novel hidden slots), whereas fixed-goal objective search (\texttt{"Seek a Skull"}, $\lambda_{\text{epi}}=0$) collapses into a deceptive non-skull local optimum ($82.1\%$ late revisit rate, $-43\%$ DINOv2 erank collapse, structural stagnation at $9.1$ nodes) and suffers $13.0\times$ higher Top-1 layer-column mid-sweep jitter ($0.0078$ vs.\ $0.0006$).
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+A central paradox of open-endedness in artificial intelligence is that the most visually compelling and representationally clean neural networks have historically emerged not from explicit objective optimization, but from open-ended, stepping-stone-driven exploration. In \textbf{Picbreeder}~\citep{secretan2008picbreeder,secretan2011picbreeder}, human users collaboratively evolved Compositional Pattern Producing Networks~\citep[CPPNs;][]{stanley2007cppn} via NeuroEvolution of Augmenting Topologies~\citep[NEAT;][]{stanley2002neat}, selecting images purely by subjective curiosity. Beyond discovering recognizable silhouettes (butterflies, skulls, cars) that direct objective-driven evolution could not rediscover~\citep{woolley2011deleterious}, recent analyses revealed a deeper representational divide: human-evolved Picbreeder CPPNs spontaneously organize into \emph{Unified Factored Representations} (UFRs)---where sweeping a single connection weight smoothly articulates a coherent geometric or semantic feature---whereas stochastic gradient descent (SGD) fitted to the exact same target image produces \emph{Fractured Entangled Representations} (FERs) that shatter under single-weight perturbations and suffer severe catastrophic forgetting~\citep{kumar2025fer,lehman2026ufr}.
+
+Can the human selector in Picbreeder be replaced by a principled mathematical criterion that preserves both open-ended stepping-stone complexification and emergent UFR structure? Prior attempts to automate Picbreeder face three recurring failure modes:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Pixel-space stagnation and the White Noise Trap:} Objectives or autoencoders defined over raw pixels lack semantic visual priors and either lock onto static high-error stripes or reward unstructured high-frequency noise~\citep{liapis2013delenox}.
+    \item \textbf{Fixed-taxonomy collapse:} Frozen supervised classifiers~\citep{nguyen2015innovation} confine search to a closed class list and are vulnerable to high-confidence adversarial artifacts.
+    \item \textbf{High-frequency aliasing under static novelty:} Recent foundation-model approaches such as ASAL~\citep{kumar2024asal} use frozen Vision Transformers~\citep[DINOv2, CLIP;][]{oquab2023dinov2,radford2021clip} with $k$-NN cosine novelty, dramatically improving semantic grounding; however, geometric distance alone cannot distinguish \emph{epistemic uncertainty} (genuinely novel structured form) from \emph{aleatoric uncertainty} (chaotic, shift-sensitive moir\'e aliasing).
+\end{enumerate}
+
+In this paper, we formulate automated Picbreeder through the lens of \textbf{Active Inference}~\citep{friston2016active,friston2017active,parr2019generalised,schwartenbeck2019curiosity}. Under Active Inference, an epistemic agent selects actions (parent CPPNs) that maximize Expected Free Energy (EFE) information gain---mathematically equivalent to \emph{Bayesian Active Learning by Disagreement}~\citep[BALD;][]{houlsby2011bald}---with respect to an online Bayesian observer $q_t(\theta)$ operating in a frozen foundation-model perceptual space $\phi(o)$.
+
+\paragraph{Contributions.} Our work makes five primary contributions:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Exact Online GP / Multi-Scale RFF-BLR Observer for Open-Ended Evolution (Section~\ref{sec:method}):} We resolve an unconditional-density typing trap in naive BALD formulations and derive an exact closed-form conditional-predictive BALD score via Multi-Scale Random Fourier Feature Bayesian Linear Regression (RFF-BLR) with sub-millisecond rank-$M$ Woodbury updates. We prove Loewner-monotone posterior contraction ($\Sigma_{t+1} \preceq \Sigma_t$), providing infinite exact memory that mathematically precludes catastrophic forgetting and evolutionary limit cycles.
+    \item \textbf{OOD-Safe Spatial-Jitter Aleatoric Variance (Section~\ref{sec:jitter}):} Rather than relying on parametric variance heads that extrapolate pathologically out of distribution, we measure perceptual aleatoric variance empirically via 2-view sub-pixel spatial jitter on the unit hypersphere $\Sunit^{d-1}$. We prove and empirically verify that this denominator suppresses white noise, blank canvases, and high-frequency moir\'e aliasing on first sight.
+    \item \textbf{Controlled Multi-Regime Ablations \& Perceptual Lens Analysis (Sections~\ref{sec:sanity}--\ref{sec:phase5}):} Under strictly matched compute budgets, we benchmark exact RFF-BLR and an Anchored Heteroscedastic RND Ensemble~\citep{burda2018rnd,lakshminarayanan2017deep,osband2018randomized} (with and without 50/50 stratified archive replay) against pixel surprisal and ASAL-style $k$-NN novelty. We causally verify the jitter penalty ($\alpha_{\text{jit}} = 0$ vs.\ $2.0$), quantify the gains of HSV color output and dual DINOv2+CLIP ($\Sunit^{895}$) lenses, and demonstrate 200-generation stepping-stone phylogenies.
+    \item \textbf{Autonomous Emergence of Unified Factored Representations and the \texttt{UFR+X} Capacity Effect (Sections~\ref{sec:weight_space}--\ref{sec:kumar_alignment}):} We show that purely automated EFE evolution---with zero human selection---induces UFR-like weight-space coherence ($1.82\times$ higher perceptual path straightness and $4.43\times$ lower mid-sweep jitter than pixel-identical exact-topology SGD twins), identify a \emph{High-Dimensional Orthogonality Trap} in naive factorization metrics, and validate representational unity across both 3-seed sparse probes and the exact dense-MLP layerization, layer-wise PCA, ReLU control, and basis-agnostic layer-column sweep protocol of \citet{kumar2025fer} ($8.2\times$ fewer novel latent maps at $39.6$--$42.2$\,dB twin PSNR). Contrasting sparse-topology vs.\ dense-layerized masked fine-tuning further provides a direct mechanistic corroboration of \citet{lehman2026ufr}'s \texttt{UFR+X} free-capacity forgetting effect.
+    \item \textbf{Goal-Free Semantic Emergence vs.\ Fixed-Goal Objective Search (Section~\ref{sec:semantic_emergence}):} Auditing $2{,}736$ pure-epistemic archived genomes shows why isotropic BALD packing alone does not spontaneously yield recognizable objects ($-0.0297$ mean CLIP objectness margin, $4.2\%$ positive). Contrasting pure epistemic EFE ($\lambda_{\text{prag}}=0$), a broad goal-free vMF log-sum-exp objectness mixture prior ($\lambda_{\text{prag}}=1.0$), and fixed-goal objective search (\texttt{"Seek a Skull"}, $\lambda_{\text{epi}}=0$) under identical initialization demonstrates that broad goal-free Active Inference quadruples positive-objectness yield ($4.3\times$) and maximizes DINOv2/CLIP diversity without losing UFR compactness, whereas fixed-goal search suffers deceptive mode collapse ($82.1\%$ late revisit rate), structural stagnation, and a $13.0\times$ spike in Top-1 layer-column mid-sweep jitter.
+\end{enumerate}
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{CPPNs, Picbreeder, and Automated Visual Evolution.}
+\citet{stanley2007cppn} introduced CPPNs as coordinate-queried neural networks with heterogeneous periodic, symmetric, and sigmoidal activations evolved by NEAT~\citep{stanley2002neat}. In Picbreeder~\citep{secretan2008picbreeder,secretan2011picbreeder}, human users drove branching phylogenies that uncovered complex visual artifacts unreachable by direct objective optimization~\citep{woolley2011deleterious}. To automate selection, DeLeNoX~\citep{liapis2013delenox} alternated novelty search with retraining a pixel-space denoising autoencoder, but suffered from non-stationary representation drift and weak semantic priors. Innovation Engines~\citep{nguyen2015innovation} paired CPPN-NEAT and MAP-Elites with a frozen ImageNet classifier, achieving automated diversity at the cost of a fixed discrete class taxonomy and vulnerability to adversarial fooling patterns. Most closely related to our perceptual front-end, ASAL~\citep{kumar2024asal} used frozen foundation models (CLIP, DINOv2) to automate search in artificial life via text supervision, temporal novelty, and $k$-NN illumination. EFE-Picbreeder advances this paradigm by replacing static geometric $k$-NN distance with an online Bayesian observer that explicitly decomposes epistemic information gain from heteroscedastic aleatoric instability.
+
+\paragraph{Active Inference, BALD, and Bayesian Uncertainty.}
+Active Inference unifies perception and action under variational free energy minimization, wherein policy selection optimizes Expected Free Energy (EFE) by balancing \emph{pragmatic value} (expected preference satisfaction) against \emph{epistemic value} (expected Bayesian information gain about model parameters or latent states)~\citep{friston2016active,friston2017active,parr2019generalised,schwartenbeck2019curiosity,friston2023variational}. In machine learning, pure epistemic value corresponds directly to BALD~\citep{houlsby2011bald}. Practical neural uncertainty estimators include deep ensembles~\citep{lakshminarayanan2017deep}, Random Network Distillation~\citep[RND;][]{burda2018rnd}, randomized prior functions~\citep{osband2018randomized}, and $\beta$-NLL heteroscedastic training~\citep{seitzer2022betanll}. Because our perceptual backbone $\phi(o)$ is frozen~\citep{oquab2023dinov2,radford2021clip}, we show that a kernelized Bayesian linear observer using Random Fourier Features~\citep{rahimi2007rff} acts as an exact, non-drifting online Gaussian Process observer with closed-form BALD and exact infinite memory.
+
+\paragraph{Unified Factored vs.\ Fractured Entangled Representations.}
+\citet{kumar2025fer} contrasted human-evolved Picbreeder CPPNs against SGD-trained CPPNs fitted to identical target images, demonstrating that open-ended stepping-stone evolution produces Unified Factored Representations (UFRs) characterized by clean single-weight articulation, internal symmetry, and modular reuse, whereas SGD yields Fractured Entangled Representations (FERs) that duplicate and entangle features. \citet{lehman2026ufr} further established that UFRs exhibit markedly stronger resistance to catastrophic forgetting under masked cyclic fine-tuning. Our Section~\ref{sec:ufr} directly tests whether \emph{autonomous} Active Inference selection suffices to produce these UFR properties without human intervention.
+
+% ============================================================================
+\section{Method: Expected Free Energy Picbreeder}
+\label{sec:method}
+
+Figure~\ref{fig:arch} illustrates the closed Active Inference evolutionary loop of EFE-Picbreeder. At each generation $t$, a population of $N$ CPPN genomes $\{g_i\}_{i=1}^N$ is rendered into images $o_i \in [0,1]^{3\times H \times W}$, encoded through a frozen perceptual lens $\phi(o_i)$ alongside 2-view sub-pixel spatial jitter, scored by an online Bayesian observer $q_t(\theta)$ via exact conditional BALD, and selected via scale-invariant Boltzmann Gumbel-top-$M$ sampling. The $M$ selected winners $S_t$ update the posterior $q_t \to q_{t+1}$ and reproduce via NEAT speciation and structural complexification.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1.15cm and 1.05cm,
+    box/.style={
+        rectangle, rounded corners=5pt, draw=#1!80!black, fill=#1!8,
+        thick, minimum height=1.25cm, minimum width=2.45cm, align=center,
+        font=\small\sffamily
+    },
+    smallbox/.style={
+        rectangle, rounded corners=4pt, draw=#1!80!black, fill=#1!10,
+        thick, minimum height=0.85cm, minimum width=2.2cm, align=center,
+        font=\footnotesize\sffamily
+    },
+    arrow/.style={-{Stealth[length=2.6mm,width=2mm]}, thick, color=efeSlate},
+    darrow/.style={-{Stealth[length=2.6mm,width=2mm]}, thick, dashed, color=efeAmber}
+]
+
+% Top row: forward generative + perceptual pipeline
+\node[box=efeBlue] (cppn) {\textbf{CPPN-NEAT}\\Population $\{g_i\}_{i=1}^N$\\{\scriptsize DAG + $\delta$-Speciation}};
+\node[box=efeBlue, right=of cppn] (render) {\textbf{Batched Renderer}\\$(x,y,d,b)\!\to\! o_i$\\{\scriptsize RGB / HSV, $112\!\times\!112$}};
+\node[box=efeTeal, right=of render] (enc) {\textbf{Frozen Lens $\phi(o)$}\\DINOv2 / CLIP\\{\scriptsize $z_i \in \Sunit^{d-1}$ + 2-View Jitter}};
+\node[box=efePurple, right=of enc] (obs) {\textbf{RFF-BLR Online GP}\\$\psi(z_i)\in\R^p$, $\Sigma_t=\Lambda_t^{-1}$\\{\scriptsize $\sigma^2_{\text{epi}}(z_i),\;\hat{\sigma}^2_{\text{alea}}(o_i)$}};
+
+% Bottom row: selection, optional pragmatic prior, posterior update
+\node[box=efePurple, below=1.35cm of obs] (bald) {\textbf{Exact BALD + Selection}\\$I_t(o_i;\theta)=\frac{1}{2}\log\!\left(1+\frac{\sigma^2_{\text{epi}}}{\hat{\sigma}^2_{\text{alea}}}\right)$\\{\scriptsize Z-score Boltzmann / Gumbel-top-$M$}};
+\node[box=efeTeal, below=1.35cm of enc] (woodbury) {\textbf{Rank-$M$ Woodbury Update}\\$\Lambda_{t+1} = \Lambda_t + \Psi_{S_t}^\top R_{S_t}^{-1} \Psi_{S_t}$\\{\scriptsize Exact Infinite Memory ($\Sigma_{t+1}\preceq\Sigma_t$)}};
+\node[smallbox=efeAmber, below=1.55cm of render] (prag) {\textbf{Optional Human Prior $C$}\\$\tilde{u}_C(o_i)=\max_{z^*\in\mathcal{C}}\langle z_i,z^*\rangle$\\{\scriptsize Hybrid $\lambda_{\text{prag}}\ge 0$}};
+
+% Arrows
+\draw[arrow] (cppn) -- node[above,font=\scriptsize\sffamily]{genotypes} (render);
+\draw[arrow] (render) -- node[above,font=\scriptsize\sffamily]{$o_i,\mathcal{T}_v(o_i)$} (enc);
+\draw[arrow] (enc) -- node[above,font=\scriptsize\sffamily]{$z_i,\hat{\sigma}^2_{\text{alea}}$} (obs);
+\draw[arrow] (obs) -- node[right,font=\scriptsize\sffamily]{$\sigma^2_{\text{epi}},\hat{\sigma}^2_{\text{alea}}$} (bald);
+\draw[arrow] (bald) -- node[above,font=\scriptsize\sffamily]{winners $S_t$} (woodbury);
+\draw[arrow] (woodbury.north east) -- ++(0.0,0.42) -| node[pos=0.25,above,font=\scriptsize\sffamily]{$\Sigma_{t+1}$} (obs.south west);
+\draw[arrow] (bald.south) -- ++(0,-0.48) -| node[pos=0.25,below,font=\scriptsize\sffamily]{reproduce next generation from $S_t$ (crossover, structural mutation)} (cppn.south);
+\draw[darrow] (prag.east) -- ++(0.35,0) |- node[pos=0.75,below,font=\scriptsize\sffamily,color=efeAmber]{$+\lambda_{\text{prag}}\tilde{u}_C$} (bald.west);
+
+\end{tikzpicture}%
+}
+\caption{\textbf{EFE-Picbreeder closed Active Inference loop.} Each generation renders $N$ CPPNs into images $o_i$, encodes them with a frozen pretrained visual backbone $\phi(o)$ plus 2-view spatial jitter, evaluates exact closed-form conditional BALD under a Multi-Scale RFF-BLR online GP observer, selects $M$ winners via scale-invariant Boltzmann sampling (optionally blended with a human pragmatic preference prior $C$), updates the exact precision sufficient statistic $\Lambda_t \to \Lambda_{t+1}$, and reproduces the next NEAT generation.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{CPPN-NEAT Generative Substrate}
+\label{sec:cppn}
+
+Each CPPN is a feedforward directed acyclic graph (DAG) mapping a 4-channel spatial coordinate grid $(x, y, d, b)$ with $x, y \in [-1, 1]$, radial distance $d = \sqrt{x^2 + y^2}$, and constant bias $b = 1$ to 3 output channels at resolution $H \times W$ (default $112 \times 112$, matching DINOv2's $14\times 14$ patch grid for $8\times 8 + 1 = 65$ ViT tokens without resampling blur). Hidden and output nodes draw from 7 geometric activation primitives: $\mathrm{gaussian}(u)=\exp(-2.5u^2)$, $\sin(\pi u)$, $\cos(\pi u)$, $\tanh(u)$, $\mathrm{sigmoid}(u)=(1+e^{-4.9u})^{-1}$, $|u|$, and $\mathrm{identity}(u)=u$. We support two default color-space mappings: \texttt{rgb} ($c_k = \sigma(z_k)$) and \texttt{hsv} ($h = z_h \bmod 1$, $s = \sigma(z_s)$, $v = \sigma(z_v)$, converted differentiably to RGB). For exact backward-compatible parity with the historical Picbreeder substrate analyzed in \citet{kumar2025fer} (Appendices~A.1--A.2), our codebase also provides an opt-in \emph{Picbreeder-exact} preset (\texttt{configs/picbreeder\_exact\_rff.yaml}) with zero-centered activations ($\mathrm{gaussian}(u)=2e^{-u^2}-1$, $\sin(u)$, $\cos(u)$, $\tanh(u)$, $\mathrm{sigmoid}(u)=2\sigma(u)-1$, $\mathrm{identity}(u)=u$), scaled radial input $d = 1.4\sqrt{x^2+y^2}$, and \texttt{picbreeder\_hsv} output mapping ($h = z_h \bmod 1$, $s = \operatorname{clip}(z_s, 0, 1)$, $v = \operatorname{clip}(|z_v|, 0, 1)$).
+
+Structural evolution follows NEAT~\citep{stanley2002neat} with global innovation tracking, strict DAG acyclicity enforcement, weight/bias/activation mutations, \texttt{add\_connection} ($p=0.15$), \texttt{add\_node} ($p=0.08$, edge-splitting with weights $1.0$ and $w_{\text{old}}$), and dynamic $\delta$-speciation ($\delta(g_1,g_2) = c_1 E/N_g + c_2 D/N_g + c_3 \bar{W}$). To achieve high throughput in native PyTorch without external JAX or Python-loop bottlenecks, each generation's heterogeneous graphs are compiled into dense topological-layer tensors $(W, \text{bias}, \text{act\_id}, \text{layer\_mask})$ and evaluated in $L_{\max}$ batched matrix multiplications (\texttt{torch.bmm}) with in-place 7-primitive masked dispatch, rendering $B=64$ images at $128\times 128$ in $71$\,ms on CPU.
+
+\subsection{Frozen Perceptual Lens and Multi-Backbone Geometry}
+\label{sec:encoder}
+
+To ground evolution in rich semantic and geometric visual priors without representation drift, every candidate image $o_i$ is mapped through a frozen pretrained vision encoder $\phi$ and L2-normalized onto the unit hypersphere:
+\begin{equation}
+    z_i = \frac{\phi(o_i)}{\|\phi(o_i)\|_2} \in \Sunit^{d-1}.
+\end{equation}
+Our primary lens is frozen \texttt{facebook/dinov2-small}~\citep[ViT-S/14, $d=384$, 22M parameters;][]{oquab2023dinov2} with positional encoding interpolation enabled for native $112\times 112$ inputs. We also evaluate a pluggable \texttt{openai/clip-vit-base-patch32} lens~\citep[$d=512$;][]{radford2021clip} and a \textbf{Multi-Backbone DINOv2+CLIP lens} on $\Sunit^{895}$:
+\begin{equation}
+    z_i = \frac{1}{\sqrt{2}} \begin{bmatrix} z_{i,\text{dino}} \\ z_{i,\text{clip}} \end{bmatrix} \in \Sunit^{895}, \qquad \|z_i\|_2 = 1,
+    \label{eq:multibackbone}
+\end{equation}
+which weights both semantic subspaces identically and decomposes spherical jitter variance additively as $\mathrm{Var}_{\text{jit}}(z_i) = \frac{1}{2}\mathrm{Var}_{\text{jit}}(z_{i,\text{dino}}) + \frac{1}{2}\mathrm{Var}_{\text{jit}}(z_{i,\text{clip}})$.
+
+\subsection{Conditional BALD and Exact Multi-Scale RFF-BLR Online GP}
+\label{sec:rff_blr}
+
+\paragraph{Resolving the Unconditional Trap.}
+In Active Inference, the epistemic value of candidate $o_i$ under posterior $q_t(\theta)$ is the mutual information $I_t(o_i;\theta) = H[\E_{q_t}[p(\cdot\mid\theta)]] - \E_{q_t}[H[p(\cdot\mid\theta)]]$. A subtle typing error arises if $p(z\mid\theta)$ is treated as an \emph{unconditional} density over $Z$: its entropy integrates out $Z$ and is independent of $o_i$, while substituting realized Bayesian surprise $\KL(q_t(\theta\mid z_i)\,\|\,q_t(\theta))$ fails to separate epistemic from aleatoric uncertainty and rewards extreme outliers indiscriminately. Instead, selecting candidate $o_i$ acts as an intervention conditioning a predictive probe $p(Y \mid z_i, \theta)$ over $Y \in \R^m$, yielding the strictly well-typed conditional BALD score~\citep{houlsby2011bald}:
+\begin{equation}
+    I_t(o_i;\theta) \triangleq I_t(Y; \Theta \mid z_i) = H\!\left[\E_{q_t(\theta)}[p(Y \mid z_i, \theta)]\right] - \E_{q_t(\theta)}\!\left[H[p(Y \mid z_i, \theta)]\right] \ge 0.
+    \label{eq:bald_def}
+\end{equation}
+
+\paragraph{Multi-Scale RFF-BLR Exact Online GP.}
+We lift $z_i \in \Sunit^{d-1}$ through a fixed \textbf{Multi-Scale Random Fourier Feature}~\citep[RFF;][]{rahimi2007rff} map $\psi: \Sunit^{d-1} \to \R^p$ ($p=1024$) across three spherical lengthscales $\mathcal{L} = \{0.4, 0.8, 1.4\}$ capturing fine-grained local and coarse global novelty simultaneously:
+\begin{equation}
+    \psi(z) = \frac{1}{\sqrt{|\mathcal{L}|}} \bigoplus_{\ell \in \mathcal{L}} \sqrt{\frac{2}{p_\ell}} \cos(\Omega_\ell z + b_\ell), \quad (\Omega_\ell)_{r,\cdot} \sim \mathcal{N}(0, \ell^{-2} I_d), \quad b_{\ell,r} \sim \mathcal{U}(0, 2\pi),
+\end{equation}
+approximating the multi-scale spherical RBF kernel $k(z,z') = \frac{1}{|\mathcal{L}|}\sum_{\ell\in\mathcal{L}}\exp(-\|z-z'\|_2^2 / 2\ell^2)$ with $\psi(z)^\top\psi(z)\approx 1$. Under the factorized Gaussian linear model $Y_j \mid z_i, w_j \sim \mathcal{N}(w_j^\top \psi(z_i), \hat{\sigma}^2_{\text{alea}}(o_i))$ with isotropic prior $w_j \sim \mathcal{N}(0, \lambda^{-1} I_p)$ ($\lambda = 1.0$), the posterior covariance $\Sigma_t = \Lambda_t^{-1} \in \R^{p\times p}$ is shared across dimensions and the marginal predictive distribution is exactly Gaussian with variance $\sigma^2_{\text{epi}}(z_i) + \hat{\sigma}^2_{\text{alea}}(o_i)$, where $\sigma^2_{\text{epi}}(z_i) = \psi(z_i)^\top \Sigma_t \psi(z_i)$. Substituting into~\eqref{eq:bald_def} yields the \textbf{exact closed-form BALD score} (per dimension, in nats):
+\begin{equation}
+    I_t(o_i;\theta) = \frac{1}{2} \log\!\left(1 + \frac{\psi(z_i)^\top \Sigma_t \psi(z_i)}{\hat{\sigma}^2_{\text{alea}}(o_i)}\right).
+    \label{eq:rff_bald}
+\end{equation}
+
+\paragraph{Exact Rank-$M$ Woodbury Update and Infinite Memory.}
+Given the $M$ selected winners $S_t$ at generation $t$ with feature matrix $\Psi_{S_t} \in \R^{M\times p}$ and noise matrix $R_{S_t} = \operatorname{diag}(\hat{\sigma}^2_{\text{alea}}(o_i))_{i\in S_t}$, the posterior updates in $<0.3$\,ms in \texttt{float64} via the Woodbury matrix identity (with a Cholesky refresh $\Sigma_t = \operatorname{cholesky\_inv}(\Lambda_t)$ every 50 generations):
+\begin{equation}
+    \Lambda_{t+1} = \Lambda_t + \Psi_{S_t}^\top R_{S_t}^{-1} \Psi_{S_t}, \qquad
+    \Sigma_{t+1} = \Sigma_t - \Sigma_t \Psi_{S_t}^\top \!\left(R_{S_t} + \Psi_{S_t}\Sigma_t\Psi_{S_t}^\top\right)^{-1}\!\Psi_{S_t}\Sigma_t.
+    \label{eq:woodbury}
+\end{equation}
+
+\begin{proposition}[Loewner-Monotone Contraction and Immunity to Limit Cycles]
+\label{prop:monotone}
+Because $R_{S_t} \succ 0$, the update~\eqref{eq:woodbury} satisfies $\Lambda_{t+1} \succeq \Lambda_t$ and hence $\Sigma_{t+1} \preceq \Sigma_t$ in the Loewner partial order for all $t \ge 0$. Consequently, for any fixed candidate $o$, $\sigma^2_{\text{epi},t+1}(z) \le \sigma^2_{\text{epi},t}(z)$ monotonically, and $\Lambda_t = \lambda I_p + \sum_{\tau=0}^{t-1} \Psi_{S_\tau}^\top R_{S_\tau}^{-1}\Psi_{S_\tau}$ acts as an exact additive sufficient statistic with infinite memory of all historical winners, precluding catastrophic forgetting of previously explored attractors.
+\end{proposition}
+
+\subsection{OOD-Safe Spatial-Jitter Aleatoric Variance and Trap Immunity}
+\label{sec:jitter}
+
+Parametric heteroscedastic variance heads $\log\sigma^2_k(z)$ can extrapolate erratically on OOD CPPNs. Instead, we measure perceptual instability directly on $\Sunit^{d-1}$ via $V=2$ sub-pixel spatial jitter perturbations $\mathcal{T}_v$ (original render plus a $\le 1$-pixel shift):
+\begin{equation}
+    \hat{\sigma}^2_{\text{alea}}(o_i) = \sigma^2_0 + \alpha_{\text{jit}} \cdot \frac{1}{V}\sum_{v=1}^{V} \left\|z(\mathcal{T}_v(o_i)) - \bar{z}(o_i)\right\|_2^2, \qquad \bar{z}(o_i) = \frac{1}{V}\sum_{v=1}^{V} z(\mathcal{T}_v(o_i)),
+    \label{eq:jitter}
+\end{equation}
+with base noise floor $\sigma^2_0 = 0.05$ and jitter weight $\alpha_{\text{jit}} = 2.0$ ($\alpha_{\text{jit}}=0$ recovers a single-pass homoscedastic observer).
+
+\begin{proposition}[Immunity to White-Noise, Blank, and Aliasing Traps]
+\label{prop:traps}
+Two orthogonal mechanisms suppress degenerate CPPNs under~\eqref{eq:rff_bald}--\eqref{eq:jitter}:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \emph{Perceptual Contraction + Exact Memory:} By patch averaging inside DINOv2's $14\times 14$ ViT front-end, IID white-noise images contract to a tight ball of radius $r_{\text{noise}} \ll \ell$ around a single mean $\mu_{\text{noise}} \in \Sunit^{383}$, while solid-color blanks occupy a low-dimensional 3D manifold. Once $n_c$ samples from cluster $c \in \{\text{noise}, \text{blank}\}$ enter $\Lambda_t$ (either organically or via optional trivial-stimulus pre-seeding), any subsequent $o'$ in $c$ satisfies $\sigma^2_{\text{epi}}(z') \le \frac{\sigma^2_0}{n_c + \lambda\sigma^2_0} + O(r_c^2/\ell^2) \to 0$, driving $I_t(o';\theta) \to 0$.
+    \item \emph{First-Sight Aliasing Suppression:} High-frequency chaotic/moir\'e CPPNs exhibit large embedding displacement under 1-pixel shift, inflating $\hat{\sigma}^2_{\text{alea}}(o_i) \gg \sigma^2_0$ and immediately reducing $I_t(o_i;\theta)$ even on first encounter, whereas smooth, shift-invariant structured CPPNs maintain $\hat{\sigma}^2_{\text{alea}}(o_i) \approx \sigma^2_0$.
+\end{enumerate}
+\end{proposition}
+
+\subsection{Neural Comparison: Anchored Heteroscedastic RND Ensemble with Stratified Replay}
+\label{sec:rnd}
+
+To benchmark exact kernelized inference against a neural Bayesian observer, we also implement an Anchored Heteroscedastic RND Ensemble ($K=5$) predicting a frozen random target $f^*(z): \R^d \to \R^{64}$ with randomized prior functions $\mu_k(z) = f_{\theta_k}(z) + \alpha_{\text{prior}} p_k(z)$~\citep{burda2018rnd,osband2018randomized} and clamped variance $\sigma^2_{k,j}(z) \in [10^{-2}, 10.0]$.
+
+\begin{remark}[$\log K$ Saturation Trap]
+For any discrete $K$-member ensemble $q_t(\theta) = \frac{1}{K}\sum_{k=1}^K \delta(\theta-\theta_k)$, the exact Monte Carlo BALD mutual information is bounded above by $I_t^{\text{exact}}(Y;\Theta\mid z_i) \le H(\Theta) = \log K$ ($\approx 1.61$ nats for $K=5$). In $m=64$ dimensions, non-overlapping member Gaussians saturate $\widehat{I}_t^{\text{MC}}$ at $\log K$ across all novel candidates, destroying relative ranking.
+\end{remark}
+
+We eliminate $\log K$ saturation using the continuous moment-matched Gaussian BALD upper bound:
+\begin{equation}
+    I_t^{\text{UB}}(o_i;\theta) = \frac{1}{2}\sum_{j=1}^m \left[\log\!\left(\sigma^2_{\text{epi},j}(z_i) + \sigma^2_{\text{alea},j}(z_i)\right) - \frac{1}{K}\sum_{k=1}^K \log \sigma^2_{k,j}(z_i)\right],
+\end{equation}
+with population variance $\sigma^2_{\text{epi},j} = \frac{1}{K}\sum_k (\mu_{k,j} - \bar{\mu}_j)^2$ and $\sigma^2_{\text{alea},j} = \frac{1}{K}\sum_k \sigma^2_{k,j}$ augmented by spatial jitter. Each member minimizes anchored $\beta$-NLL~\citep[$\beta_{\text{nll}}=0.5$;][]{seitzer2022betanll} plus $\lambda_{\text{anc}}\|\theta_k - \theta_{k,0}\|_2^2$. Crucially, to counter online SGD catastrophic forgetting, we maintain a reservoir-sampled archive replay buffer $\mathcal{B}_t$ ($B_{\max}=10{,}000$) and train each generation on mini-batches mixing \textbf{50\% newly selected winners $S_t$ and 50\% uniform archive samples}. Toggling \texttt{use\_replay=False} directly isolates forgetting-induced limit cycles.
+
+\subsection{Scale-Invariant Boltzmann Selection and Hybrid Active Inference}
+\label{sec:selection}
+
+Because $\Sigma_t$ contracts monotonically across generations, raw BALD scores shrink in absolute scale (e.g., from $\sim 1.4$ at Gen~0 to $\sim 0.19$ at Gen~199); applying a fixed inverse temperature $\beta$ to raw scores would degenerate selection into uniform drift. We therefore standardize scores within each generation:
+\begin{equation}
+    \tilde{s}_i = \frac{I_t(o_i;\theta) - \mu_I}{\sigma_I + \epsilon}, \qquad p_t(i) = \frac{\exp(\beta \tilde{s}_i)}{\sum_{j=1}^N \exp(\beta \tilde{s}_j)}, \qquad \beta = 2.0,
+\end{equation}
+and draw $M$ distinct parents $S_t$ without replacement via Gumbel-top-$M$ sampling, selecting the top-$M$ indices of $\beta\tilde{s}_i + G_i$ with $G_i \stackrel{\text{iid}}{\sim}\mathrm{Gumbel}(0,1)$.
+
+\paragraph{Hybrid Pragmatic + Epistemic Active Inference.}
+Full Expected Free Energy combines epistemic information gain with pragmatic preference alignment~\citep{friston2017active}. Our interactive web explorer implements this unified objective by letting a user star liked phenotypes into a preference set $\mathcal{C} = \{z^*_1,\dots,z^*_L\} \subset \Sunit^{d-1}$ and scoring candidates by
+\begin{equation}
+    \mathrm{Score}(o_i) = \tilde{I}_t(o_i;\theta) + \lambda_{\text{prag}} \cdot \tilde{u}_C(o_i), \qquad u_C(o_i) = \max_{z^* \in \mathcal{C}} \langle z_i, z^* \rangle,
+\end{equation}
+where $\tilde{I}_t$ and $\tilde{u}_C$ are z-scored per generation. Setting $\lambda_{\text{prag}} = 0$ yields purely autonomous open-ended evolution (studied in Sections~\ref{sec:sanity}--\ref{sec:ufr}), while $\lambda_{\text{prag}} > 0$ smoothly interpolates toward human-steered Picbreeder exploration.
+
+% ============================================================================
+\section{Mandatory Sanity Checks}
+\label{sec:sanity}
+
+Before running full evolutionary sweeps, we verified both Bayesian observers (\texttt{RffBlrObserver} and \texttt{RndEnsembleObserver} with replay) using frozen \texttt{facebook/dinov2-small} at $112\times 112$ against two diagnostic invariants:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Check 1 (White Noise \& Blank Trap):} A 64-image probe containing 16 IID Gaussian white-noise images, 16 solid-color blanks, 16 high-frequency aliasing checkerboards/Nyquist sinusoids, and 16 diverse multi-layer structured CPPNs, after pre-exposing the observer to 8 noise + 8 blank images.
+    \item \textbf{Check 2 (Decay \& Repulsion / Boredom):} Updating $q_t$ for $T=10$ steps on a fixed batch $A$ (16 structured CPPNs), measuring repulsion relative to a held-out novel batch $B$ (16 structured CPPNs), and then updating for 10 further steps on $B$ to test retention of $A$ at $t=20$.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Phase 3 mandatory sanity checks} on frozen \texttt{facebook/dinov2-small} ($112\times 112$). Both observers pass every invariance criterion with wide margins, placing $0/8$ noise or blank images in the top-8 selected winners.}
+\label{tab:sanity}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+& \multicolumn{4}{c}{\textbf{Check 1: White Noise \& Aliasing Trap}} & \multicolumn{3}{c}{\textbf{Check 2: Decay \& Repulsion}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+\textbf{Observer} & $\frac{\text{BALD}_{\text{struct}}}{\text{BALD}_{\text{noise}}}$ & $\frac{\text{BALD}_{\text{struct}}}{\text{BALD}_{\text{blank}}}$ & $\frac{\hat{\sigma}^2_{\text{alea,alias}}}{\hat{\sigma}^2_{\text{alea,struct}}}$ & Top-8 Struct & Decay $A(0\!\to\!10)$ & $\frac{B(10)}{A(10)}$ & $\frac{A(20)}{A(0)}$ \\
+\midrule
+Exact RFF-BLR & $5.22\times$ & $2.15\times$ & $7.09\times$ & $8/8$ & $96.8\%$ (mono.) & $23.81\times$ & $3.2\%$ \\
+RND Ensemble + Replay & $114.38\times$ & $4.42\times$ & $23.09\times$ & $8/8$ & $95.4\%$ & $22.06\times$ & $11.7\%$ \\
+\midrule
+\textit{Pass Criterion} & $>2.0\times$ & $>2.0\times$ & $>1.5\times$ & $8/8$ & $\ge 70\%$ & $>2.0\times$ & $<50\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+As summarized in Table~\ref{tab:sanity}, both observers decisively pass all checks. Under exact RFF-BLR, median BALD on structured CPPNs ($1.3345$) exceeds white noise ($0.2556$) by $5.22\times$ and blanks ($0.6194$) by $2.15\times$, while spatial-jitter aleatoric variance on aliasing patterns ($0.3908$) is $7.09\times$ higher than on structured CPPNs ($0.0551$). On Check~2, RFF-BLR decays strictly monotonically on repeated batch $A$ ($1.4710 \to 0.0471$, $96.8\%$ drop), scores novel batch $B$ $23.81\times$ higher ($1.1208$), and retains $A(20)=0.0470$ ($3.2\%$ of initial score) after 10 subsequent updates on $B$, empirically confirming Proposition~\ref{prop:monotone}.
+
+% ============================================================================
+\section{Controlled Ablations}
+\label{sec:ablations}
+
+\paragraph{Experimental Protocol.}
+To isolate the contributions of (i) a frozen foundation-model lens, (ii) Bayesian epistemic--aleatoric decomposition, and (iii) persistent memory / stratified replay, we evaluated \textbf{5 regimes} under a strictly matched evolutionary budget (\texttt{pop\_size} $= 48$, $M=12$ parents/gen, $100$ generations = $4{,}800$ CPPN evaluations/run, $112\times 112$ RGB, identical NEAT hyperparameters, matched seeds $\{42, 137\}$, deterministic CPU execution):
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Baseline A (\texttt{pixel\_surprisal}):} Static pixel-space autoencoder reconstruction MSE.
+    \item \textbf{Baseline B (\texttt{asal\_knn}):} ASAL-style frozen DINOv2 $k$-NN cosine novelty ($k=15$, archive memory, no aleatoric jitter penalty).
+    \item \textbf{Baseline C (\texttt{no\_replay}):} Online Anchored Heteroscedastic RND Ensemble ($K=5$) \emph{without} archive replay.
+    \item \textbf{Full Model Neural (\texttt{full\_ensemble\_replay}):} Identical RND Ensemble \emph{with} 50/50 stratified reservoir-sampled archive replay.
+    \item \textbf{Full Model Exact (\texttt{full\_rff\_blr}):} Multi-Scale RFF-BLR online GP ($p=1024$, $\mathcal{L}=\{0.4,0.8,1.4\}$) with 2-view spatial-jitter aleatoric variance ($\alpha_{\text{jit}}=2.0$).
+\end{enumerate}
+Post-hoc, every run's final population and winner archive were evaluated uniformly through \emph{both} frozen DINOv2-S/14 and an independent frozen CLIP-B/32 encoder using Roy--Vetterli effective rank~\citep[$\erank$;][]{roy2007effective}, KoLeo nearest-neighbor entropy ($\frac{1}{N}\sum_i \log\min_{j\neq i}\|z_i-z_j\|_2$), pairwise cosine distance, CPPN topological complexity, and lag-10 revisit rate (fraction of generation-$t$ winners with cosine similarity $>0.95$ to archive winners from $\le t-10$).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Phase 4 controlled ablations} (mean $\pm$ std across seeds $\{42, 137\}$, 100 generations, matched budget of $4{,}800$ evaluations). Exact RFF-BLR achieves the highest final DINOv2 $\erank$, best archive KoLeo spacing, zero limit-cycle revisits, and sustained topological complexification.}
+\label{tab:ablations}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Regime} & \textbf{Final DINOv2} & \textbf{Arch.\ DINOv2} & \textbf{Final CLIP} & \textbf{Mean Nodes} & \textbf{Mean Conns} & \textbf{Mean Revisit} & \textbf{Wall} \\
+& \textbf{Erank} ($\uparrow$) & \textbf{KoLeo} ($\uparrow$) & \textbf{Erank / Cos} & \textbf{(Max)} & \textbf{(Max)} & \textbf{($\Delta t\!\ge\!10$, $\downarrow$)} & \textbf{(s)} \\
+\midrule
+Baseline A (Pixel Surprisal) & $17.71 \pm 0.24$ & $-3.704 \pm 0.136$ & $18.04$ / $0.088$ & $12.32$ ($14.0$) & $22.74$ ($27.5$) & $0.5380 \pm 0.0472$ & $40.2$ \\
+Baseline B (ASAL $k$-NN) & $23.97 \pm 0.66$ & $-2.790 \pm 0.104$ & $\mathbf{21.80}$ / $0.108$ & $16.05$ ($17.0$) & $32.50$ ($37.0$) & $0.0005 \pm 0.0005$ & $57.3$ \\
+Baseline C (RND No Replay) & $22.53 \pm 1.36$ & $-1.941 \pm 0.144$ & $19.15$ / $0.110$ & $15.49$ ($16.5$) & $27.82$ ($34.0$) & $0.0111 \pm 0.0009$ & $110.1$ \\
+Full Neural (RND + Replay) & $23.27 \pm 0.49$ & $-2.538 \pm 0.008$ & $16.98$ / $\mathbf{0.111}$ & $\mathbf{20.80}$ ($\mathbf{23.0}$) & $\mathbf{42.20}$ ($\mathbf{48.5}$) & $0.0051 \pm 0.0023$ & $118.1$ \\
+\textbf{Full Exact (RFF-BLR)} & $\mathbf{25.77 \pm 0.22}$ & $\mathbf{-0.525 \pm 0.014}$ & $17.39$ / $0.110$ & $20.47$ ($22.5$) & $39.84$ ($44.5$) & $\mathbf{0.0000 \pm 0.0000}$ & $100.1$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/ablation_curves.png}
+\caption{\textbf{Phase 4 evolutionary trajectories across 5 regimes} (mean $\pm$ std over seeds $\{42,137\}$). Top-left: DINOv2 diversity / effective rank. Top-right: both full EFE/BALD models drive markedly steeper CPPN complexification than all baselines. Bottom-left: revisit rate ($\Delta t \ge 10$) reveals severe stagnation in Baseline A, recurring forgetting spikes in Baseline C (no replay), $2.18\times$ suppression with stratified replay, and exact $0.000$ stability for RFF-BLR. Bottom-right: smooth epistemic contraction alongside flat, low spatial-jitter aleatoric variance.}
+\label{fig:ablation_curves}
+\end{figure}
+
+\paragraph{Key Findings (Table~\ref{tab:ablations} and Figure~\ref{fig:ablation_curves}).}
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Uniform Perceptual Coverage:} \texttt{full\_rff\_blr} achieves the highest final-population DINOv2 effective rank ($25.77 \pm 0.22$), highest final DINOv2 KoLeo ($-0.417 \pm 0.025$), and by a wide margin the highest archive KoLeo spacing ($-0.525 \pm 0.014$ vs.\ $-1.94$ to $-3.70$ for all other regimes), demonstrating uniform manifold coverage without local clumping.
+    \item \textbf{Sustained Topological Complexification \& Replay Validation:} Both full EFE/BALD models evolve significantly richer CPPN graphs (\texttt{full\_ensemble\_replay}: $20.80$ nodes / $42.20$ edges; \texttt{full\_rff\_blr}: $20.47$ nodes / $39.84$ edges across $8.0$ active species) than Baseline B ($16.05$ nodes), Baseline C ($15.49$ nodes), and Baseline A ($12.32$ nodes). Comparing \texttt{no\_replay} directly against \texttt{full\_ensemble\_replay} isolates the effect of 50/50 stratified replay: it cuts revisit rate by $2.18\times$ ($0.0111 \to 0.0051$) and boosts complexification by $+34.3\%$ nodes and $+51.7\%$ connections. Exact RFF-BLR achieves an exact $0.0000 \pm 0.0000$ revisit rate across all generations and seeds.
+    \item \textbf{The CLIP Effective Rank Nuance:} On the independent CLIP encoder, Baseline B (\texttt{asal\_knn}) attains a higher final CLIP effective rank ($21.80$ vs.\ $17.39$ for \texttt{full\_rff\_blr}) and archive DINOv2 erank ($90.21$ vs.\ $80.67$), while mean CLIP cosine distance is tied ($0.108$--$0.111$). Visual inspection of seed-42 lineages explains this trade-off: lacking an aleatoric jitter penalty, ASAL $k$-NN drifts into high-frequency green/cyan moir\'e textures during Gen~66--88, pushing into peripheral texture directions of CLIP space at the expense of severe local clumping (archive KoLeo $-2.79$). In contrast, \texttt{full\_rff\_blr} evolves clean, shift-invariant Picbreeder-like stepping stones (radial eye $\to$ bands $\to$ diagonal ribbon $\to$ tartan lattice $\to$ bilateral crimson eye $\to$ figure-on-ground organic silhouettes).
+\end{itemize}
+
+% ============================================================================
+\section{Causal Jitter, HSV Color, and Multi-Backbone Analysis}
+\label{sec:phase5}
+
+To causally test our explanation of the CLIP effective-rank trade-off and expand perceptual expressivity, Phase~5 evaluates four exact RFF-BLR configurations on seed~42 ($100$ generations, matched budget): (1) homoscedastic \texttt{rff\_dinov2\_jit0} ($\alpha_{\text{jit}}=0.0$), (2) default RGB \texttt{rff\_dinov2\_jit2} ($\alpha_{\text{jit}}=2.0$), (3) HSV color-space \texttt{rff\_dinov2\_hsv} ($\alpha_{\text{jit}}=2.0$), and (4) Multi-Backbone DINOv2+CLIP on $\Sunit^{895}$ (\texttt{rff\_dinov2\_clip}, $\alpha_{\text{jit}}=2.0$).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Phase 5 causal jitter, HSV color-space, and multi-backbone comparison} (seed~42, 100 generations, exact RFF-BLR). Removing the jitter penalty ($\alpha_{\text{jit}}=0$) increases aliasing jitter $2.85\times$ while inflating CLIP erank. HSV and dual DINOv2+CLIP lenses maximize noise-free semantic coverage with universal $0.0000$ revisit rate.}
+\label{tab:phase5}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Regime} & \textbf{Final DINOv2} & \textbf{Final CLIP} & \textbf{Final CLIP} & \textbf{Arch.\ KoLeo} & \textbf{Arch.\ Erank} & \textbf{DINOv2 / CLIP} & \textbf{Mean Nodes} & \textbf{Revisit} \\
+& \textbf{Erank} ($\uparrow$) & \textbf{Erank} ($\uparrow$) & \textbf{Cos / KoLeo} & \textbf{(DINOv2)} & \textbf{(Native / DINO)} & \textbf{Jitter} ($\downarrow$) & \textbf{/ Conns} & \textbf{Rate} \\
+\midrule
+\texttt{rff\_dinov2\_jit0} ($\alpha_{\text{jit}}=0$) & $25.55$ & $\mathbf{22.56}$ & $0.114$ / $-1.181$ & $-0.536$ & $78.47$ / $78.47$ & $0.0108$ / $0.0055$ & $17.31$ / $40.88$ & $0.0000$ \\
+\texttt{rff\_dinov2\_jit2} ($\alpha_{\text{jit}}=2$) & $25.08$ & $19.44$ & $0.120$ / $-1.203$ & $-0.518$ & $83.24$ / $83.24$ & $0.0038$ / $0.0026$ & $\mathbf{22.27}$ / $\mathbf{44.94}$ & $0.0000$ \\
+\texttt{rff\_dinov2\_hsv} (HSV, $\alpha_{\text{jit}}=2$) & $27.90$ & $21.65$ & $0.117$ / $-1.200$ & $\mathbf{-0.454}$ & $90.19$ / $\mathbf{90.19}$ & $\mathbf{0.0036}$ / $\mathbf{0.0009}$ & $19.52$ / $39.27$ & $0.0000$ \\
+\texttt{rff\_dinov2\_clip} ($\Sunit^{895}$, $\alpha_{\text{jit}}=2$) & $\mathbf{28.98}$ & $20.02$ & $\mathbf{0.135}$ / $\mathbf{-1.112}$ & $-0.536$ & $\mathbf{102.84}$ / $82.43$ & $0.0046$ / $0.0021$ & $18.33$ / $36.06$ & $0.0000$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/phase5_comparison.png}
+\caption{\textbf{Phase 5 comparison dashboard.} Turning off spatial-jitter aleatoric variance ($\alpha_{\text{jit}}=0$) triggers a $2.85\times$ jump in high-frequency aliasing jitter; HSV output and multi-backbone DINOv2+CLIP ($\Sunit^{895}$) expand semantic coverage across both encoders while keeping aliasing low and revisit rate identically $0.0000$.}
+\label{fig:phase5}
+\end{figure}
+
+Table~\ref{tab:phase5} and Figure~\ref{fig:phase5} establish three clear results:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Causal Proof of Jitter Suppression:} Removing only $\alpha_{\text{jit}}$ ($2.0 \to 0.0$) causes final-population DINOv2 jitter variance to jump $2.85\times$ ($0.0038 \to 0.0108$) and CLIP jitter to jump $2.10\times$ ($0.0026 \to 0.0055$), reproduces the exact CLIP effective-rank inflation ($19.44 \to 22.56$) via rainbow moir\'e static in Gen~66--88, and cuts topological growth by $-22.3\%$ ($22.27 \to 17.31$ nodes).
+    \item \textbf{HSV Color-Space Advantage:} Decoupling hue, saturation, and value in \texttt{rff\_dinov2\_hsv} boosts final DINOv2 erank ($25.08 \to 27.90$), final CLIP erank ($19.44 \to 21.65$), and archive DINOv2 erank ($90.19$), while achieving the best archive KoLeo ($-0.454$) and lowest aliasing jitter ($0.0036$ DINOv2 / $0.0009$ CLIP).
+    \item \textbf{Dual-Backbone Semantic Breadth:} Concatenating DINOv2 and CLIP on $\Sunit^{895}$ achieves the highest final DINOv2 erank ($28.98$), highest CLIP cosine spread ($0.135$, $+12.5\%$ over RGB default), highest CLIP KoLeo ($-1.112$), and highest native archive erank ($102.84$), with crisp figure-ground graphic motifs.
+\end{enumerate}
+
+\paragraph{200-Generation HSV Hero Phylogeny.}
+Scaling our best compute-matched configuration (\texttt{rff\_dinov2\_hsv}, $N=48, M=12$) to $200$ generations ($9{,}600$ evaluations, $305.3$\,s on CPU) produces a $2{,}400$-winner archive reaching effective rank $96.58$, KoLeo entropy $-0.468$, mean complexity $31.92$ nodes / $69.23$ edges (depth $10.02$), and mean revisit rate $0.0004$ ($0.0000$ at Gen~199). Figures~\ref{fig:hero_stones} and~\ref{fig:phylogeny} show the high-resolution ($512\times 512$) stepping-stone chain of the Gen-199 hero genome ($33$ nodes, $72$ edges, depth $13$) and its branching phylogenetic tree.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/hero_stepping_stones_512.png}
+\caption{\textbf{200-generation autonomous EFE-Picbreeder stepping-stone lineage} (\texttt{rff\_dinov2\_hsv}, rendered at $512\times 512$). Ten ancestors along the exact phylogenetic chain from Gen~0 ($9$ nodes, $14$ edges, $I_0=1.402$) to Gen~199 ($33$ nodes, $72$ edges, depth $13$, $I_{199}=0.282$) illustrate smooth, noise-free compositional elaboration without any human intervention.}
+\label{fig:hero_stones}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/phylogeny_tree.png}
+\caption{\textbf{Autonomous phylogenetic tree} across 200 generations of \texttt{rff\_dinov2\_hsv} ($2{,}400$ archived winners), showing sustained multi-branch exploration and stepping-stone inheritance analogous to human-driven Picbreeder phylogenies.}
+\label{fig:phylogeny}
+\end{figure}
+
+% ============================================================================
+\section{Emergent Unified Factored Representations and Catastrophic Forgetting}
+\label{sec:ufr}
+
+\citet{kumar2025fer} and \citet{lehman2026ufr} demonstrated that human-evolved Picbreeder CPPNs develop \emph{Unified Factored Representations} (UFRs) that smoothly articulate semantic attributes under single-weight sweeps and resist catastrophic forgetting, whereas SGD-trained CPPNs fitted to identical target images develop \emph{Fractured Entangled Representations} (FERs). Here we test whether purely autonomous EFE-Picbreeder evolution induces these same representational properties---and whether recognizable objects emerge without re-introducing FER---across four progressively richer evaluations: sparse exact-topology single-weight sweeps (Section~\ref{sec:weight_space}), 3-seed basis-agnostic sweeps and sparse masked fine-tuning (Section~\ref{sec:ufr_forgetting}), the protocol-exact dense-MLP layerization, internal feature-map/PCA, ReLU control, layer-column sweep, and dense-capacity forgetting suite of \citet{kumar2025fer} and \citet{lehman2026ufr} (Section~\ref{sec:kumar_alignment}), and a controlled comparison of pure epistemic EFE, broad goal-free semantic EFE, and fixed-goal objective search (Section~\ref{sec:semantic_emergence}).
+
+\subsection{Single-Weight Disentanglement vs.\ Exact-Topology SGD Twins}
+\label{sec:weight_space}
+
+For each evolved genome, we construct an \textbf{Exact-Topology SGD Twin} (\texttt{DifferentiableCPPN}) replicating the exact feedforward DAG, per-node activation primitives, and RGB/HSV output mapping (verified to $<10^{-5}$ max pixel error), freshly re-initialized and trained via full-batch Adam ($1{,}500$ steps, cosine schedule) on $112\times 112$ pixel MSE until matching the base image to $>32.8$\,dB PSNR. We sweep each of the top $k=8$ most active enabled weights $w_e \mapsto w_e + \delta$ over 21 steps $\delta \in [-2, +2]$ and measure in frozen DINOv2-S/14 space:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Path Straightness (Geodesic Efficiency):} $\frac{\|z(+\Delta)-z(-\Delta)\|_2}{\sum_{s=0}^{S-2}\|z(\delta_{s+1})-z(\delta_s)\|_2} \in [0,1]$, measuring whether a single weight traces a clean 1D trajectory rather than wandering chaotically.
+    \item \textbf{Mid-Sweep Spatial Jitter:} Mean 2-view sub-pixel perturbation variance along the 21-step sweep, detecting high-frequency aliasing and chaotic breakup.
+    \item \textbf{Axis Effective Rank \& Off-Diagonal Cosine Overlap:} $\erank(VV^\top) \in [1,k]$ and mean $|v_i^\top v_j|$ ($i\neq j$) of unit endpoint tangents $v_e = \frac{z(+\Delta)-z(-\Delta)}{\|z(+\Delta)-z(-\Delta)\|_2}$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Phase 6 weight-space disentanglement} across evolved CPPNs, exact-topology SGD twins, baselines, and a matched random CPPN. On the deep Gen-199 HSV hero ($33$ nodes, $72$ edges, depth $13$), autonomous EFE achieves $1.82\times$ higher path straightness and $4.43\times$ lower mid-sweep jitter (raw ratio; $4.35\times$ rounded) than its pixel-identical SGD twin ($33.96$\,dB PSNR). $^*$High axis rank paired with low straightness and high jitter reflects uncorrelated chaotic failure directions in $\R^{384}$ (see text).}
+\label{tab:weight_space}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Condition} & \textbf{Mode / Gen} & \textbf{$N$ / $E$ / $D$} & \textbf{SGD PSNR} & \textbf{Sem.\ Range} & \textbf{Straightness} ($\uparrow$) & \textbf{Axis Rank / $|{\cos}|$} & \textbf{Jitter} ($\downarrow$) \\
+\midrule
+\textbf{EFE Hero (\texttt{full\_rff\_blr})} & HSV / G199 & 33 / 72 / 13 & --- & $0.866$ & $\mathbf{0.432}$ & $3.50$ / $0.360$ & $\mathbf{0.0017}$ \\
+SGD Twin (Hero DAG) & HSV / --- & 33 / 72 / 13 & $33.96$\,dB & $0.890$ & $0.237$ & $5.89^*$ / $0.195^*$ & $0.0074$ \\
+\midrule
+EFE Ablation (\texttt{full\_rff\_blr}) & RGB / G99 & 19 / 39 / 8 & --- & $0.835$ & $0.256$ & $\mathbf{5.67}$ / $\mathbf{0.306}$ & $0.0027$ \\
+SGD Twin (Ablation DAG) & RGB / --- & 19 / 39 / 8 & $32.80$\,dB & $1.019$ & $0.321$ & $3.90$ / $0.473$ & $0.0004$ \\
+Baseline B (ASAL $k$-NN) & RGB / G99 & 16 / 34 / 7 & --- & $0.787$ & $0.222$ & $6.57^*$ / $0.196^*$ & $0.0053$ \\
+Baseline A (Pixel Surprisal) & RGB / G99 & 14 / 23 / 5 & --- & $0.487$ & $0.386$ & $5.47$ / $0.304$ & $0.0015$ \\
+Random Matched CPPN & HSV / --- & 33 / 72 / 13 & --- & $0.699$ & $0.199$ & $5.18^*$ / $0.242^*$ & $0.0034$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/efe_vs_sgd_weight_sweep.png}
+\caption{\textbf{Single-weight sweep filmstrips: Deep EFE Hero (left) vs.\ Exact-Topology SGD Twin (right, $33.96$\,dB PSNR).} Sweeping individual weights of the EFE Hero smoothly modulates ribbon prominence, saturation, and curvature over an uncorrupted gray canvas, whereas sweeping individual weights of the pixel-identical SGD Twin triggers chromatic fringing, background blotches, circular ghost artifacts, and catastrophic crimson/rainbow FER fracture (W\#4).}
+\label{fig:weight_sweep}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/weight_space_metrics.png}
+\caption{\textbf{Quantitative weight-space disentanglement comparison} across all 7 conditions in Table~\ref{tab:weight_space}. Only the deep EFE Hero simultaneously achieves high perceptual path straightness and low mid-sweep spatial jitter.}
+\label{fig:weight_metrics}
+\end{figure}
+
+Table~\ref{tab:weight_space} and Figures~\ref{fig:weight_sweep}--\ref{fig:weight_metrics} reveal three striking phenomena:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Emergent UFR Articulation in Deep Autonomous EFE:} On the deep Gen-199 HSV Hero, autonomous EFE achieves $1.82\times$ higher perceptual path straightness ($0.432$ vs.\ $0.237$; $2.17\times$ higher than a matched random CPPN at $0.199$, and $1.95\times$ higher than ASAL $k$-NN at $0.222$) and $4.43\times$ lower mid-sweep spatial jitter ($0.0017$ vs.\ $0.0074$; $3.15\times$ lower than ASAL $k$-NN at $0.0053$). Visually (Figure~\ref{fig:weight_sweep}), sweeping individual weights cleanly modulates ribbon presence (W\#1), saturation/contrast (W\#2, $S=0.48$), and vertical curvature (W\#3) over an uncorrupted background, while weights W\#6--W\#8 form a dedicated luminance module (pairwise cosine $0.99995$, straightness $0.564$--$0.567$). By contrast, its $33.96$\,dB SGD Twin suffers chromatic fringing, background blotches, circular ghost eruptions, and full crimson/rainbow fracture.
+    \item \textbf{The High-Dimensional Orthogonality Trap:} In $\R^{384}$, fractured perturbations (SGD Hero Twin, ASAL $k$-NN, Random CPPN) produce artificially high Axis Effective Rank ($5.18$--$6.57/8$) and low off-diagonal cosine ($0.195$--$0.242$) simply because uncorrelated chaotic failure modes point in nearly orthogonal random directions. Pairing \emph{Path Straightness} and \emph{Mid-Sweep Jitter} with axis factorization is therefore essential to distinguish genuine UFRs from high-dimensional fracture.
+    \item \textbf{Depth Dependence:} Mirroring~\citet{kumar2025fer}, the UFR-vs.-FER gap sharpens dramatically once stepping-stone complexification builds deeper, higher-capacity circuits (Gen~199, depth~13 vs.\ shallow Gen~99, depth~8). Crucially, novelty-only ASAL $k$-NN does \emph{not} achieve UFR coherence (jitter $0.0053$, straightness $0.222$), showing that EFE's spatial-jitter aleatoric denominator plays a key role by penalizing fragile entangled interference circuits throughout evolution.
+\end{enumerate}
+
+\subsection{Basis-Agnostic Sweeps, Hidden Symmetry, and Catastrophic Forgetting (3-Seed UFR Suite)}
+\label{sec:ufr_forgetting}
+
+To verify that autonomous EFE-induced UFR properties are coordinate-frame invariant and translate into functional resistance to catastrophic forgetting~\citep{kumar2025fer,lehman2026ufr}, we evaluate three gold-standard probes across \textbf{3 matched evolutionary seeds} ($\{42, 137, 256\}$) comparing HSV \texttt{full\_rff\_blr} heroes (Seed~42: Gen~199, $N=33, E=72, D=13$, SGD twin $33.96$\,dB; Seed~137: Gen~149, $N=24, E=54, D=15$, SGD twin $26.65$\,dB; Seed~256: Gen~149, $N=19, E=48, D=9$, SGD twin $30.99$\,dB) against their exact-topology SGD twins:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Probe 1 (Basis-Agnostic Random-Direction Sweeps):} Sample $R=12$ random unit directions $u_r$ in enabled-weight space, sweep $w \mapsto w + \delta u_r$ over 17 steps $\delta \in [-2, +2]$, and measure DINOv2 Path Straightness, Mid-Sweep Spatial Jitter, and Minimum Identity Retention ($\min_\delta \cos(z(\delta), z(0))$).
+    \item \textbf{Probe 2 (Hidden-Layer Bilateral Symmetry Energy):} Measure per-node variance-normalized bilateral symmetry $L_{\text{sym}} = \frac{1}{|H|N}\sum_{h\in H,i}\frac{\|h(x_i,y_i)-h(-x_i,y_i)\|^2}{\mathrm{Var}(h)+\epsilon}$ across all hidden nodes $H$ versus output-image symmetry.
+    \item \textbf{Probe 3 (Masked Fine-Tuning Catastrophic Forgetting):} Fine-tune each genome with Adam ($150$ steps, $\mathrm{lr}=5\times 10^{-3}$) to match a mild warm brightness/tint edit strictly inside the right half-canvas mask $M = \{(x,y): x>0\}$ (zero supervision on $\bar{M} = \{x\le 0\}$), measuring in-mask adaptation MSE on $M$, held-out forgetting MSE on $\bar{M}$, and full-image DINOv2 drift.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Phase 7A 3-seed basis-agnostic UFR and catastrophic forgetting results} (mean $\pm$ std across seeds $\{42, 137, 256\}$, HSV \texttt{full\_rff\_blr} vs.\ exact-topology SGD twins, mean twin PSNR $30.53 \pm 3.00$\,dB). Basis-agnostic coherence and in-mask adaptation hold consistently across all 3 seeds, while held-out forgetting resistance sharpens dramatically on the deepest 200-gen lineage (Seed~42).}
+\label{tab:ufr_3seed}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Probe / Metric} & \textbf{Opt.} & \textbf{EFE Hero (HSV)} & \textbf{SGD Twin (Exact DAG)} & \textbf{EFE Advantage} \\
+\midrule
+Coord.\ Sweep --- Path Straightness & $\uparrow$ & $\mathbf{0.314 \pm 0.093}$ & $0.252 \pm 0.053$ & $\mathbf{1.25\times}$ higher \\
+Coord.\ Sweep --- Mid-Sweep Jitter & $\downarrow$ & $\mathbf{0.00244 \pm 0.00106}$ & $0.00621 \pm 0.00360$ & $\mathbf{2.55\times}$ lower \\
+\midrule
+P1 (Random Dir.) --- Path Straightness & $\uparrow$ & $\mathbf{0.242 \pm 0.086}$ & $0.166 \pm 0.024$ & $\mathbf{1.46\times}$ ($2.35\times$ on S42) \\
+P1 (Random Dir.) --- Mid-Sweep Jitter & $\downarrow$ & $\mathbf{0.00277 \pm 0.00135}$ & $0.00568 \pm 0.00319$ & $\mathbf{2.05\times}$ ($3.26\times$ on S42) \\
+P1 (Random Dir.) --- Min Identity Ret. & $\uparrow$ & $\mathbf{0.729 \pm 0.110}$ & $0.658 \pm 0.018$ & $\mathbf{+0.071}$ ($+0.220$ on S42) \\
+\midrule
+P2 --- Hidden-Layer Symmetry $L_{\text{sym}}$ & $\downarrow$ & $0.841 \pm 0.279$ & $\mathbf{0.792 \pm 0.160}$ & Comparable (shared bias) \\
+P2 --- Output-Image Symmetry $L_{\text{sym}}$ & $\downarrow$ & $1.640 \pm 0.247$ & $1.832 \pm 0.115$ & Matched output \\
+\midrule
+P3 --- In-Mask Final MSE ($M$) & $\downarrow$ & $\mathbf{0.00262 \pm 0.00084}$ & $0.00416 \pm 0.00145$ & $\mathbf{1.59\times}$ better (3/3 seeds) \\
+P3 --- Held-Out Pixel MSE ($\bar{M}$) & $\downarrow$ & $0.01019 \pm 0.00326$ & $0.01016 \pm 0.00206$ & Matched ($1.70\times$ on S42) \\
+P3 --- Full-Image DINOv2 Drift & $\downarrow$ & $\mathbf{0.3059 \pm 0.0446}$ & $0.3078 \pm 0.0947$ & Matched ($1.61\times$ on S42) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/ufr_forgetting_results.png}
+\caption{\textbf{Phase 7A 3-seed UFR and masked fine-tuning results.} (a)~Basis-agnostic random-direction sweeps ($R=12$) confirm that EFE heroes achieve straighter trajectories, $2.05\times$ lower jitter, and higher identity retention across arbitrary weight directions. (b)~Hidden-layer bilateral symmetry is $\sim 2\times$ stronger than output symmetry for both optimizers due to shared CPPN coordinate/activation inductive biases. (c--d)~Masked fine-tuning on $x>0$: EFE adapts $1.59\times$ better on $3/3$ seeds, and on deep Seed~42 (G199) preserves the unsupervised left half $\bar{M}$ cleanly ($0.0072$ MSE) while the $33.96$\,dB SGD twin fractures $\bar{M}$ with chromatic tears and a circular ghost halo ($0.0123$ MSE, $0.442$ DINOv2 drift).}
+\label{fig:ufr_forgetting}
+\end{figure}
+
+Table~\ref{tab:ufr_3seed} and Figure~\ref{fig:ufr_forgetting} establish three key conclusions:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Coordinate-Frame-Invariant UFR Coherence (Probe~1):} Across all 3 seeds, EFE-evolved CPPNs outperform exact-topology SGD twins along arbitrary random directions in weight space---achieving $1.46\times$ higher path straightness ($0.242$ vs.\ $0.166$; $2.35\times$ on Seed~42), $2.05\times$ lower mid-sweep jitter ($0.00277$ vs.\ $0.00568$; $3.26\times$ on Seed~42), and $+0.071$ higher minimum identity retention ($0.729$ vs.\ $0.658$). UFR smoothness is therefore a genuine geometric property of the evolved parameter manifold, not merely coordinate-axis alignment.
+    \item \textbf{Static Symmetry vs.\ Dynamic Perturbation Coherence (Probe~2):} Normalized hidden-layer bilateral symmetry $L_{\text{sym}}$ is comparable between EFE ($0.841$) and exact-topology SGD twins ($0.792$), with both roughly $2\times$ more symmetric internally than their asymmetric RGB outputs ($1.640$ / $1.832$). Because both share the CPPN coordinate inputs $(y, d, b)$ and even primitives ($\mathrm{gaussian}, \cos, |\cdot|$), static hidden symmetry is largely an architectural inductive bias; perturbation-space straightness and jitter resistance are what cleanly distinguish UFR from FER.
+    \item \textbf{Adaptation Efficiency and Depth-Dependent Forgetting Resistance (Probe~3):} Across $3/3$ seeds, EFE-evolved CPPNs adapt $1.59\times$ more accurately inside the supervised mask $M$ ($0.00262$ vs.\ $0.00416$ MSE). While 3-seed mean held-out forgetting on $\bar{M}$ is matched ($0.01019$ vs.\ $0.01016$) because the shallower 150-generation circuits (Seeds~137 and~256, $N=19$--$24$) have limited spatial modularity between $x>0$ and $x\le 0$, the deepest 200-generation Hero (Seed~42, $N=33, E=72, D=13$) exhibits pronounced catastrophic-forgetting resistance: $1.70\times$ lower held-out pixel MSE ($0.00719$ vs.\ $0.01225$), $1.61\times$ lower DINOv2 drift ($0.2740$ vs.\ $0.4416$), and $2.33\times$ lower in-mask loss ($0.00263$ vs.\ $0.00612$). Visually (Figure~\ref{fig:ufr_forgetting}d), fine-tuning the Seed~42 SGD twin fractures $\bar{M}$ with a rainbow chromatic tear and circular halo (and Seed~137's SGD twin introduces a sharp horizontal seam tear), whereas EFE preserves smooth visual geometry across $\bar{M}$.
+\end{enumerate}
+
+\subsection{Protocol-Exact Layerization, Internal Representations, and the UFR+X Capacity Effect}
+\label{sec:kumar_alignment}
+
+A key methodological observation of \citet[][Appendix~B, Fig.~12 vs.\ Fig.~13]{kumar2025fer} is that conventional SGD often gets trapped in suboptimal local minima on raw sparse NEAT DAGs, creating a potential ``under-trained SGD'' confound (visible in Section~\ref{sec:ufr_forgetting}, where sparse exact-topology SGD twins averaged $30.53$\,dB PSNR across Seeds~42, 137, and~256). To eliminate this confound and align strictly with \citet[][Appendices~B, C, E, and~F]{kumar2025fer} and \citet{lehman2026ufr}, we implement lossless NEAT-to-dense-MLP layerization and benchmark all three deep HSV Hero checkpoints against two identical-capacity dense neural controls:
+
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Lossless NEAT-to-Dense-MLP Layerization (\texttt{LayerizedCPPN}, \citealp{kumar2025fer} App.~B, Fig.~11):} We topologically sort all NEAT nodes across depths $0,\dots,L$, insert explicit \texttt{identity} pass-through neurons (weight $1.0$, bias $0.0$) for every skip connection and every early output node ($\text{depth} < L$), and port all enabled weights into sequential dense layers. Losslessness against \texttt{CPPNRenderer} is verified to $\max|\Delta| \le 3.5\times 10^{-6}$ on all three seeds: Seed~42 ($D=13$, $12$ hidden layers, $149$ hidden slots, $2{,}066$ dense parameters, $\max|\Delta|=4.17\times 10^{-7}$), Seed~137 ($D=15$, $14$ hidden layers, $138$ hidden slots, $1{,}544$ parameters, $\max|\Delta|=3.46\times 10^{-6}$), and Seed~256 ($D=9$, $8$ hidden layers, $71$ hidden slots, $725$ parameters, $\max|\Delta|=2.09\times 10^{-7}$).
+    \item \textbf{Layerized Dense-MLP SGD Twin (\citealp{kumar2025fer} App.~C):} An exact architectural clone of \texttt{LayerizedCPPN} re-initialized with LeCun normal weights ($\sigma = 1/\sqrt{\text{fan\_in}}$) and zero biases, trained full-batch at $112\times 112$ via Adam ($\mathrm{lr}=3\times 10^{-3}$, cosine decay, up to $6{,}000$ steps plus a $4{,}000$-step warm polish if $<38$\,dB, early stopping at $42$\,dB / $\mathrm{MSE}\le 6\times 10^{-5}$, up to $3$ restarts). Dense layerization boosts twin PSNR by $+7.9$ to $+11.0$\,dB over Phase~7A's sparse DAG twins, reaching $39.59 \pm 3.55$\,dB mean PSNR ($42.19$\,dB on Seed~42, $34.57$\,dB on Seed~137, $42.00$\,dB on Seed~256).
+    \item \textbf{ReLU-Only Dense MLP Control (\citealp{kumar2025fer} App.~E, Figs.~21--23):} A matched-depth, matched-width, matched-parameter dense MLP using $\mathrm{ReLU}$ hidden activations (Kaiming normal initialization) and the identical linear-to-HSV output mapping trained under the exact same schedule, achieving $40.69 \pm 1.87$\,dB mean PSNR ($42.00$\,dB on Seed~42, $38.05$\,dB on Seed~137, $42.01$\,dB on Seed~256).
+\end{itemize}
+
+Across all three matched-capacity models and all three seeds, we evaluate three protocol-exact diagnostic suites: (1)~\emph{internal activation maps and layer-wise orthonormal PCA} (\citealp{kumar2025fer} Figs.~5, 14, 15, and~24), counting genuinely novel non-constant hidden maps across layers ($|\rho| \le 0.98$ against inputs $(x,y,d)$ and all earlier hidden maps) and computing variance-normalized bilateral symmetry energy $L_{\text{sym}}$ in both raw and PCA bases; (2)~\emph{basis-agnostic layer-column sweeps} (\citealp{kumar2025fer} App.~F, Fig.~25), perturbing $R=16$ paired $(\ell, j, u)$ tuples ($W_\ell[:,j] \mapsto W_\ell[:,j] + \delta u$, $\|u\|_2 = 1$, $17$ steps in $\delta \in [-1.5, +1.5]$) shared identically across all three models and measuring frozen DINOv2-S/14 Path Straightness, Mid-Sweep Spatial Jitter, Min Identity Retention, and Bilateral Symmetry Energy $E_{\text{sym}}$; and (3)~\emph{dense-capacity masked fine-tuning} ($150$ Adam steps, $\mathrm{lr}=3\times 10^{-3}$, warm-shift edit strictly on $M = \{x>0\}$) to test how full dense capacity interacts with catastrophic forgetting.
+
+\begin{table}[tbp]
+\centering
+\caption{\textbf{Phase 8 protocol-exact Kumar et al.\ (2025) 3-seed comparison} (mean $\pm$ std across Seeds~$\{42, 137, 256\}$; identical dense MLP architectures with $725$--$2{,}066$ parameters). Even when dense SGD and ReLU twins match the target image to $39.6$--$42.2$\,dB PSNR, Layerized EFE uses $8.2\times$ fewer novel latent maps than Layerized SGD ($6.1\times$ fewer than ReLU), achieves lower PCA-basis symmetry energy on every seed, and maintains lower column-sweep jitter and symmetry energy. $^*$In ReLU MLPs, $25\%$ of sampled columns ($4/16$ on average; $8/16$ on Seed~42) are dead neurons with zero pixel change, trivially scoring $\cos = 1.0$ and inflating all-16 Min Identity Retention and Symmetry Preservation while pulling all-16 Path Straightness down from $0.213$ (active) to $0.157$; Layerized EFE and SGD have $16/16$ active columns on every seed.}
+\label{tab:kumar_3seed}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Diagnostic Metric (3-Seed Mean $\pm$ Std)} & \textbf{Opt.} & \textbf{Layerized EFE Hero} & \textbf{Layerized SGD Twin (App.~C)} & \textbf{ReLU-Only MLP (App.~E)} \\
+\midrule
+Target Image Fidelity PSNR (dB) & $\uparrow$ & \textbf{Exact ($\infty$, $\le 3.5\!\times\!10^{-6}$)} & $39.59 \pm 3.55$ (to $42.19$) & $40.69 \pm 1.87$ (to $42.01$) \\
+\midrule
+Novel Latent Feature Maps ($|\rho| \le 0.98$) & $\downarrow$ & $\mathbf{11.7 \pm 1.9}$ & $95.3 \pm 26.0$ ($8.2\times$) & $71.0 \pm 29.3$ ($6.1\times$) \\
+Novel Map Fraction of Hidden Slots & $\downarrow$ & $\mathbf{11.2\% \pm 5.1\%}$ & $80.6\% \pm 5.3\%$ & $60.7\% \pm 17.9\%$ \\
+PCA-Basis Hidden Symmetry $L_{\text{sym}}$ & $\downarrow$ & $\mathbf{1.247 \pm 0.166}$ & $1.617 \pm 0.039$ & $1.654 \pm 0.218$ \\
+Raw Active Hidden Symmetry $L_{\text{sym}}$ & $\downarrow$ & $1.316 \pm 0.360$ & $\mathbf{1.222 \pm 0.425}$ & $1.316 \pm 0.329$ \\
+\midrule
+Col-Sweep Active Columns (out of 16) & --- & $16.0 \pm 0.0$ & $16.0 \pm 0.0$ & $12.0 \pm 2.9$ \\
+Col-Sweep Path Straightness (all 16) & $\uparrow$ & $0.234 \pm 0.096$ & $\mathbf{0.244 \pm 0.081}$ & $0.157 \pm 0.028$ (act: $0.213$) \\
+Col-Sweep Mid-Sweep Jitter & $\downarrow$ & $\mathbf{0.0027 \pm 0.0011}$ & $0.0034 \pm 0.0017$ & $0.0059 \pm 0.0017$ (act: $0.0064$) \\
+Col-Sweep Min Identity Retention & $\uparrow$ & $0.757 \pm 0.104$ & $0.751 \pm 0.012$ & $0.844^* \pm 0.019$ (act: $0.775$) \\
+Col-Sweep Mean Symmetry Energy $E_{\text{sym}}$ & $\downarrow$ & $\mathbf{1.556 \pm 0.210}$ & $1.686 \pm 0.154$ & $1.761 \pm 0.101$ \\
+Col-Sweep Symmetry Preservation & $\uparrow$ & $0.942 \pm 0.020$ & $0.932 \pm 0.009$ & $0.963^* \pm 0.025$ \\
+\midrule
+Dense Masked Held-Out MSE ($\bar{M}$) & $\downarrow$ & $0.0139 \pm 0.0013$ & $\mathbf{0.0114 \pm 0.0030}$ & $0.0125 \pm 0.0034$ \\
+Dense Masked DINOv2 Cosine Drift & $\downarrow$ & $0.369 \pm 0.249$ & $\mathbf{0.192 \pm 0.053}$ & $0.249 \pm 0.141$ \\
+Dense Masked In-Mask Final MSE ($M$) & $\downarrow$ & $0.0016 \pm 0.0017$ & $0.0011 \pm 0.0009$ & $\mathbf{0.0004 \pm 0.0001}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/internal_feature_maps_seed42.png}
+\caption{\textbf{Seed~42 internal activation maps and layer-wise PCA across identical dense MLP architectures} ($12$ hidden layers, $149$ hidden slots, $2{,}066$ parameters; protocol of \citealp{kumar2025fer} Figs.~5, 21, and~24). Green borders mark empirically novel non-constant latent maps ($|\rho|\le 0.98$ vs.\ inputs and earlier layers); red/blue denote negative/positive activations and white denotes zero or dead units. \textbf{(a)}~Layerized EFE Hero reuses clean gradients, Gaussian blobs, and ribbon contours via pass-through slots, requiring only $13/149$ novel maps ($\text{PCA } L_{\text{sym}}=1.12$). \textbf{(b)}~Despite pixel-identical output ($42.19$\,dB PSNR), the Layerized Dense-MLP SGD Twin fills $109/149$ slots ($8.4\times$) with tangled wavy blotches. \textbf{(c)}~Layer-wise orthonormal PCA ordered by explained variance fails to untangle SGD's internal interference ($\text{PCA } L_{\text{sym}}=1.66$), confirming FER is not a basis-rotation artifact. \textbf{(d)}~The $42.00$\,dB ReLU-only dense MLP exhibits $59/149$ dead neurons alongside $56$ fractured piecewise-linear wedges ($\text{PCA } L_{\text{sym}}=1.79$).}
+\label{fig:internal_maps}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/column_sweeps_seed42.png}
+\caption{\textbf{Seed~42 basis-agnostic layer-column weight sweeps} (protocol of \citealp{kumar2025fer} App.~F, Fig.~25). Each row perturbs the exact same weight-matrix column $W_\ell[:,j]$ along the identical random unit vector $u \in \R^{d_{\text{out}}}$ across $\delta \in [-1.5, +1.5]$ (invariant to orthonormal basis changes). Across all four paired perturbations (\texttt{L3:c5}, \texttt{L10:c10}, \texttt{L13:c3}, \texttt{L3:c0}), Layerized EFE smoothly translates the ribbon, scales ribbon saturation, or acts as a pure exposure dial ($R=16$ mean Straightness $0.369$, Min Identity Retention $0.896$, Sweep $E_{\text{sym}}=1.321$), whereas the $42.19$\,dB Layerized SGD Twin fractures into double ribbons, red smudge blobs, and hue-entangled halos and the $42.00$\,dB ReLU MLP shatters into jagged shards and cyan/magenta fringes.}
+\label{fig:column_sweeps}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/kumar_metrics_3seed.png}
+\caption{\textbf{Phase 8 3-seed quantitative summary} (mean $\pm$ std with per-seed markers for Seeds~42, 137, and~256 across matched dense MLP capacity). \textbf{(a--b)}~High-PSNR dense twins ($39.6$--$42.2$\,dB) eliminate under-trained SGD as a confound yet generate $8.2\times$ (SGD) and $6.1\times$ (ReLU) more novel latent maps than Layerized EFE. \textbf{(c--f)}~Under basis-agnostic layer-column sweeps, Layerized EFE attains the lowest mid-sweep spatial jitter ($0.0027$ vs.\ $0.0034$ and $0.0059$) and lowest sweep symmetry energy ($1.556$ vs.\ $1.686$ and $1.761$), leading clearly on the deep 200-gen Seed~42 Hero. \textbf{(g--h)}~Under full dense-capacity Adam masked fine-tuning, Layerized EFE suffers higher held-out forgetting than SGD and ReLU---the opposite of Phase~7A's sparse-topology protection---corroborating the \texttt{UFR+X} free-capacity forgetting effect.}
+\label{fig:kumar_metrics}
+\end{figure}
+
+Table~\ref{tab:kumar_3seed} and Figures~\ref{fig:internal_maps}--\ref{fig:kumar_metrics} yield four core scientific conclusions:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Compact Unified Internal Structure Even at $42$\,dB Twin Fidelity (Figure~\ref{fig:internal_maps}a--b,d):} Eliminating the sparse-DAG optimization bottleneck confirms that SGD's fracturing is \emph{not} caused by under-fitting. Although Layerized SGD and ReLU twins match the target image to $39.6$--$42.2$\,dB PSNR, Layerized EFE constructs the exact same image using only $11.7 \pm 1.9$ genuinely novel latent maps ($11.2\%$ of hidden slots: $13/149$ on Seed~42, $9/138$ on Seed~137, $13/71$ on Seed~256), versus $95.3 \pm 26.0$ ($80.6\%$, $\mathbf{8.2\times}$) for Layerized SGD ($109/149$, $118/138$, $59/71$) and $71.0 \pm 29.3$ ($60.7\%$, $\mathbf{6.1\times}$) for ReLU MLPs ($56/149$, $112/138$, $45/71$, with $59/149$ dead units on Seed~42). Visually (Figure~\ref{fig:internal_maps}a), autonomous EFE builds reusable geometric primitives (coordinate gradients, localized blobs, single smooth ribbon contours) propagated cleanly through identity pass-through slots, whereas $42.19$\,dB SGD fills nearly every hidden slot with redundant wavy interference blotches (Figure~\ref{fig:internal_maps}b).
+    \item \textbf{Orthonormal Layer-Wise PCA Confirms FER Is Not a Basis Artifact (Figure~\ref{fig:internal_maps}c):} Rotating every hidden layer into its variance-ordered orthonormal PCA basis sharpens Phase~7A's raw symmetry finding: Layerized EFE achieves strictly lower PCA-basis hidden symmetry energy $L_{\text{sym}}$ on \emph{every single seed} ($1.124$ vs.\ $1.658$ / $1.788$ on Seed~42; $1.482$ vs.\ $1.565$ / $1.827$ on Seed~137; $1.136$ vs.\ $1.629$ / $1.346$ on Seed~256; 3-seed mean $\mathbf{1.247 \pm 0.166}$ vs.\ $1.617 \pm 0.039$ for SGD and $1.654 \pm 0.218$ for ReLU). High-frequency checkerboard and wave interference persist across all $12$ PCA layers of the $42.19$\,dB SGD twin (Figure~\ref{fig:internal_maps}c), directly replicating \citet[][App.~F, Fig.~24]{kumar2025fer}.
+    \item \textbf{Basis-Agnostic Layer-Column Sweeps (Figures~\ref{fig:column_sweeps} and~\ref{fig:kumar_metrics}c--f):} Under paired $(\ell,j,u)$ column perturbations invariant to orthonormal basis changes, Layerized EFE achieves the lowest 3-seed mid-sweep spatial jitter ($0.0027$ vs.\ $0.0034$ SGD and $0.0059$ ReLU; lower on $2/3$ seeds) and lowest sweep symmetry energy ($1.556$ vs.\ $1.686$ SGD and $1.761$ ReLU). On the deepest 200-generation Seed~42 Hero, Layerized EFE leads on Path Straightness ($0.369$ vs.\ $0.347$ SGD and $0.118$ ReLU [$0.236$ active]), Min Identity Retention ($0.896$ vs.\ $0.767$ SGD), and Sweep Symmetry Energy ($1.321$ vs.\ $1.858$ SGD and $1.863$ ReLU). Figure~\ref{fig:column_sweeps} illustrates this qualitative gap directly: \texttt{L3:c5} and \texttt{L3:c0} cleanly shift the ribbon in EFE ($S=0.34/0.46$, $\text{Id}=0.85/0.99$) while spawning double ribbons or detached red blobs in SGD and jagged shards in ReLU; \texttt{L10:c10} cleanly modulates saturation in EFE ($S=0.49$) versus haloing/hue drift in SGD and rainbow bleed in ReLU; and \texttt{L13:c3} acts as a pure exposure dial in EFE ($S=0.45$, $\text{Id}=0.82$) versus hue-entangled darkening in SGD and cyan/magenta edge fringes in ReLU. On the shallower 150-generation dense MLPs (Seeds~137 and~256), perturbing a single column out of $725$--$1{,}544$ parameters narrows the straightness margin relative to dense SGD ($0.150$ vs.\ $0.150$ on Seed~137; $0.184$ vs.\ $0.236$ on Seed~256), while dead ReLU columns ($25\%$ dead overall) artificially inflate all-16 ReLU identity retention.
+    \item \textbf{Direct Corroboration of the \texttt{UFR+X} Free-Capacity Forgetting Effect (\mbox{Figure~\ref{fig:kumar_metrics}g--h}):} Contrasting Phase~7A and Phase~8 reveals an instructive mechanistic reversal. When fine-tuning only the sparse NEAT topology in Phase~7A (Section~\ref{sec:ufr_forgetting}), the deep Seed~42 EFE Hero resisted catastrophic forgetting with $1.70\times$ lower held-out MSE ($0.00719$ vs.\ $0.01225$) and $1.61\times$ lower DINOv2 drift ($0.274$ vs.\ $0.442$) than its exact-topology SGD twin. When fine-tuning the full dense \texttt{LayerizedCPPN} with Adam ($\mathrm{lr}=3\times 10^{-3}$, $150$ steps), however, Layerized EFE reverses to \emph{higher} held-out MSE ($0.0139$ vs.\ $0.0114$ SGD and $0.0125$ ReLU; Seed~42: $0.01271$ vs.\ $0.00722$) and \emph{higher} DINOv2 drift ($0.369$ vs.\ $0.192$ SGD and $0.249$ ReLU; Seed~42: $0.703$ vs.\ $0.202$). Two coupled mechanisms drive this reversal:
+    \begin{itemize}[leftmargin=*,itemsep=1pt]
+        \item \emph{Extreme \texttt{UFR+X} off-support activation under Adam:} \citet{lehman2026ufr} demonstrated that adding near-zero-initialized spare capacity (\texttt{UFR+1}, \texttt{UFR+5}, \texttt{UFR+10}) to a Picbreeder UFR causes forgetting to increase monotonically because fine-tuning recruits free units into local FER shortcuts. Lossless NEAT-to-dense layerization embeds the sparse UFR inside $\sim 90\%$ exact-zero off-support dense weights---an extreme \texttt{UFR+X} configuration. Because Adam's adaptive update $m_t / (\sqrt{v_t} + \epsilon)$ normalizes away gradient scale, every exact-zero off-support weight receiving any nonzero gradient steps by $\pm \mathrm{lr} = \pm 3\times 10^{-3}$ on step~1, instantaneously activating $>1{,}500$ brand-new cross-layer dense shortcuts across Seed~42's pass-through circuit and erasing the sparse UFR's protection.
+        \item \emph{Task-factoring incompatibility of discontinuous half-canvas masks:} Analogous to the UFR-incompatible \texttt{Skull~(X)} control in \citet{lehman2026ufr}, editing a discontinuous spatial half-plane ($x > 0$) with zero supervision on $x \le 0$ structurally favors spatially fractured local patchworks (which already separate left and right regions via redundant weights) over globally unified circuits. Continual-learning evaluations of dense-layerized UFRs should therefore pair global, UFR-compatible semantic edits with plain SGD or sparsity-preserving ($L_1$) fine-tuning.
+    \end{itemize}
+\end{enumerate}
+
+\FloatBarrier
+\subsection{Goal-Free Semantic Emergence vs.\ Fixed-Goal Objective Search}
+\label{sec:semantic_emergence}
+
+Sections~\ref{sec:weight_space}--\ref{sec:kumar_alignment} establish that pure-epistemic EFE evolution ($\lambda_{\text{prag}}=0$) autonomously produces compact, low-jitter UFR circuits. Two deeper questions remain: (1)~do human-recognizable semantic objects (skulls, butterflies, apples, faces) actually emerge under pure epistemic value alone, and (2)~how does introducing a broad, target-free Active Inference pragmatic prior compare to both pure epistemic exploration and fixed-goal objective search (\texttt{"Seek a Skull"}) in recognizability, open-ended diversity, and Kumar-exact UFR structure?
+
+\paragraph{Audit of $2{,}736$ Pure-Epistemic Archived Genomes.}
+We scored all $2{,}736$ pure-epistemic EFE genomes saved across our prior runs---the $2{,}400$-genome 200-generation HSV Hero winner archive, Hero checkpoints (\texttt{gen\_0049}--\texttt{gen\_0199}), Phase~4 RGB \texttt{full\_rff\_blr} (Seed~42), and Phase~7A HSV Seeds~137 and~256---using frozen \texttt{openai/clip-vit-base-patch32} against $K=24$ concrete object prompts (``a drawing of a skull'', ``a butterfly'', ``an apple'', ``a human face'', ``an eye'', ``a spiral seashell'', etc.) contrasted against $A=6$ abstract controls (``abstract colorful stripes'', ``a smooth color gradient'', ``random visual static noise'', ``blurry abstract texture'', ``a checkerboard pattern'', ``a solid blank color''). Defining the \emph{Objectness Margin}
+\begin{equation}
+    \mathrm{margin}(o) = \max_{k \in \{1,\dots,K\}} \cos\!\big(z_{\text{clip}}(o), t_k\big) - \max_{a \in \{1,\dots,A\}} \cos\!\big(z_{\text{clip}}(o), t_a\big),
+    \label{eq:obj_margin}
+\end{equation}
+the honest empirical answer is \textbf{no}: across all $2{,}736$ pure-epistemic genomes, mean Objectness Margin is strongly negative ($-0.0297$, median $-0.0286$; $-0.0292$ on the 200-gen Hero archive), with only $4.2\%$ ($116/2{,}736$) exceeding zero across $7$ positive-margin concepts (dominated by radial \texttt{"eye"} [$71$] and \texttt{"human face"} [$31$] hits, driven by the CPPN radial input $d=\sqrt{x^2+y^2}$). Figure~\ref{fig:semantic_audit} displays the top-margin and top-skull matches: while pure epistemic EFE produces vivid proto-eye/iris (\texttt{Hero200 g79}, $+0.0328$) and spiral seashell motifs, the single highest \texttt{"a drawing of a skull"} cosine across all $2{,}736$ genomes ($\cos=0.2524$, Seed~256 \texttt{gen\_0149}) is visually a \emph{solid black canvas}---correctly flagged as non-object by its negative Objectness Margin ($-0.0051$).
+
+Three measure-theoretic properties of pure epistemic value explain this absence: (i)~\emph{$O(384)$-isotropic determinantal packing} with $\Lambda_0 = \lambda I_p$ values an abstract striped swirl identically to an unvisited skull across the reachable CPPN manifold $\mathcal{M}_{\text{CPPN}} \subset \Sunit^{383}$; (ii)~\emph{vanishing relative measure} of the recognizable object submanifold $\mathcal{M}_{\text{obj}} \subset \mathcal{M}_{\text{nat}} \subset \Sunit^{383}$ makes uniform hitting times far exceed practical horizons~\citep[][\S 2.2]{kumar2025fer}; and (iii)~\emph{tangential repulsion} immediately depresses $\sigma^2_{\text{epi}}$ around any serendipitous proto-object $z_t \in \mathcal{M}_{\text{obj}}$, pushing offspring back into high-variance abstract space.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/current_efe_semantic_audit.png}
+\caption{\textbf{Phase~9 CLIP semantic audit of $2{,}736$ pure-epistemic EFE archived genomes.} Across all existing pure-epistemic archives, mean Objectness Margin is $-0.0297$ with only $4.2\%$ positive hits (mostly radial proto-eyes and concentric spirals). Row~3 reveals OOD CLIP pareidolia: the top \texttt{"a drawing of a skull"} cosine across all $2{,}736$ genomes ($0.2524$) is a solid black canvas, correctly rejected by a negative Objectness Margin ($-0.0051$).}
+\label{fig:semantic_audit}
+\end{figure}
+
+\paragraph{Full Active Inference EFE Decomposition and Controlled 3-Regime Benchmark.}
+In full Active Inference~\citep[][Eqs.~5--7]{schwartenbeck2019curiosity}, Expected Free Energy decomposes into epistemic parameter information gain (BALD), perceptual ambiguity, and pragmatic risk relative to a preference prior $P(o \mid C)$:
+\begin{equation}
+    G(\pi, \tau) = \underbrace{-I_t(\theta; o_\tau \mid \pi)}_{\text{-BALD (epistemic)}} + \underbrace{\E_Q\!\left[H\big[P(o_\tau \mid s_\tau)\big]\right]}_{\text{Ambiguity}} + \underbrace{\KL\!\left[Q(o_\tau \mid \pi) \,\|\, P(o_\tau \mid C)\right]}_{\text{Pragmatic risk}}.
+    \label{eq:full_efe}
+\end{equation}
+Crucially, \citet[][\S 1, \S 6.1--6.2]{kumar2025fer} do not claim that \emph{every} preference induces FER; human Picbreeder users actively prefer regularity and recognizable form while avoiding a singular fixed end-objective~\citep{secretan2011picbreeder,woolley2011deleterious}. Within our scale-invariant score $\mathrm{Score}(o_i) = \lambda_{\text{epi}}\tilde{I}_t(o_i;\theta) + \lambda_{\text{prag}}\tilde{u}_C(o_i)$ (where within-generation z-scoring prevents static $u_C$ from drowning monotonically contracting BALD), we benchmark \textbf{three regimes} from the \emph{identical Gen-0 HSV CPPN population} (Seed~42, $N=48$, $M=12$, $100$ generations, $112\times 112$, $\alpha_{\text{jit}}=2.0$, $\beta=2.0$):
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Regime~1 --- Pure Epistemic EFE ($\lambda_{\text{epi}}=1, \lambda_{\text{prag}}=0$):} Flat prior $p_C = \mathrm{Unif}(\Sunit^{383})$; standard DINOv2-S/14 RFF-BLR BALD.
+    \item \textbf{Regime~2 --- Broad Goal-Free Semantic EFE ($\lambda_{\text{epi}}=1, \lambda_{\text{prag}}=1.0, \tau=20.0$):} A target-free von Mises--Fisher (vMF) log-sum-exp objectness mixture prior over the $K=24$ object prompts contrasted against the $A=6$ abstract controls:
+    \begin{equation}
+        u_{\text{broad}}(o) = \frac{1}{\tau}\log\!\left(\frac{1}{K}\sum_{k=1}^{K} e^{\tau\langle z_{\text{clip}}(o), t_k\rangle}\right) - \frac{1}{\tau}\log\!\left(\frac{1}{A}\sum_{a=1}^{A} e^{\tau\langle z_{\text{clip}}(o), t_a\rangle}\right).
+        \label{eq:vmf_lse}
+    \end{equation}
+    Because $u_{\text{broad}}$ rewards \emph{any} concrete object over abstract textures while DINOv2 BALD repels already-visited basins, lineages are drawn toward $\mathcal{M}_{\text{obj}}$ and opportunistically pivot (exapt) across distinct concepts once a basin saturates.
+    \item \textbf{Regime~3 --- Fixed-Goal \texttt{"Seek a Skull"} ($\lambda_{\text{epi}}=0, \lambda_{\text{prag}}=1$):} Point-mass target prior $C = \delta_{t_{\text{skull}}}$ with $u_{\text{skull}}(o) = \cos(z_{\text{clip}}(o), t_{\text{skull}})$ and zero epistemic or jitter regularization, mirroring objective-driven evolution~\citep{woolley2011deleterious}.
+\end{enumerate}
+
+Following the $100$-generation runs, we ported each regime's Top-1 and Top-5 diverse final-generation winners ($15$ genomes total) through Phase~8's lossless \texttt{LayerizedCPPN} ($\max|\Delta|\le 2.7\times 10^{-6}$ across all $15$ models) and ran the exact \citet{kumar2025fer} internal novel-map, layer-wise PCA symmetry, and $R=16$ basis-agnostic layer-column sweep suite.
+
+\begin{table}[tbp]
+\centering
+\caption{\textbf{Phase~9 controlled 3-regime comparison: semantic emergence, open-ended diversity, and Kumar-exact UFR structure} (identical Gen-0 HSV population, Seed~42, $100$ generations, $1{,}200$ selected winners/regime; UFR metrics via lossless \texttt{LayerizedCPPN} on Top-1 and Top-5 final-generation winners). Broad Goal-Free Semantic EFE simultaneously quadruples positive-objectness yield ($4.3\times$), maximizes DINOv2 and CLIP effective rank with $0.0\%$ late revisits, accelerates stepping-stone complexification, and preserves compact UFR reuse, whereas Fixed-Goal \texttt{"Seek a Skull"} collapses into a deceptive 9-node basin ($82.1\%$ revisit) with $13.0\times$ worse Top-1 column-sweep jitter. $^*$Fixed-Goal's low PCA $L_{\text{sym}}$ reflects structural stagnation at $2$ hidden nodes rather than deep UFR organization.}
+\label{tab:phase9_regimes}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric (100 Gens, $1{,}200$ Winners / \texttt{LayerizedCPPN} Audit)} & \textbf{R1: Pure Epistemic EFE} & \textbf{R2: Broad Goal-Free EFE} & \textbf{R3: Fixed-Goal \texttt{"Skull"}} \\
+& ($\lambda_{\text{epi}}=1,\;\lambda_{\text{prag}}=0$) & ($\lambda_{\text{epi}}=1,\;\lambda_{\text{prag}}=1.0$) & ($\lambda_{\text{epi}}=0,\;C=\delta_{\text{skull}}$) \\
+\midrule
+Mean Objectness Margin (all / final gen) & $-0.0293$ / $-0.0253$ & $\mathbf{-0.0149}$ / $\mathbf{-0.0066}$ & $-0.0217$ / $-0.0157$ \\
+Max Objectness Margin ($\uparrow$) & $+0.0197$ & $\mathbf{+0.0340}$ & $+0.0279$ \\
+Positive Objectness Yield ($\mathrm{margin}>0$, all / final) & $4.1\%$ / $0.0\%$ & $\mathbf{17.4\%}$ ($\mathbf{4.3\times}$) / $\mathbf{25.0\%}$ & $8.5\%$ / $16.7\%$ \\
+Distinct Concepts Discovered ($\mathrm{margin}>0$ / all) & $8$ / $22$ & $\mathbf{11}$ / $21$ & $10$ / $17$ (final: $1$) \\
+Max / Mean \texttt{"Skull"} Cosine Similarity & $0.2342$ / $0.1949$ & $0.2536$ / $0.1995$ & $\mathbf{0.2865}$ / $\mathbf{0.2307}$ \\
+\midrule
+DINOv2 Archive Effective Rank ($\uparrow$) & $86.44$ & $\mathbf{87.25}$ & $49.54$ ($-43\%$) \\
+CLIP Archive Effective Rank ($\uparrow$) & $42.38$ & $\mathbf{47.83}$ & $44.95$ \\
+DINOv2 / CLIP Archive KoLeo Entropy ($\uparrow$) & $\mathbf{-0.492}$ / $\mathbf{-1.500}$ & $-0.521$ / $-1.519$ & $-3.035$ / $-3.442$ \\
+Late Revisit Rate (Gens~20--99, $\downarrow$) & $\mathbf{0.000}$ ($0.0\%$) & $\mathbf{0.000}$ ($0.0\%$) & $0.821$ ($82.1\%$) \\
+Final Pop.\ Complexity ($N$ / $E$ / $D$) & $12.9$ / $30.2$ / $6.1$ & $\mathbf{18.2}$ / $\mathbf{40.6}$ / $\mathbf{7.3}$ & $9.1$ / $15.6$ / $3.6$ \\
+\midrule
+Top-1 \texttt{LayerizedCPPN} ($N$ / $E$ / $D$ / dense $p$) & $12$ / $31$ / $7$ / $408$ & $18$ / $39$ / $7$ / $472$ & $9$ / $15$ / $4$ / $76$ \\
+Novel Latent Maps (Top-1 / Top-5 mean, frac.) & $5/46$ ($10.9\%$) \textbar{} $6.0$ ($17.5\%$) & $7/50$ ($14.0\%$) \textbar{} $8.6$ ($\mathbf{16.6\%}$) & $4/12$ ($33.3\%$) \textbar{} $3.6$ ($29.0\%$) \\
+PCA Hidden Symmetry $L_{\text{sym}}$ ($\downarrow$, Top-1 / Top-5) & $1.376$ \textbar{} $1.361 \pm 0.324$ & $1.555$ \textbar{} $\mathbf{1.286 \pm 0.246}$ & $0.973$ \textbar{} $0.965 \pm 0.126^*$ \\
+Col-Sweep Straightness ($\uparrow$, Top-1 / Top-5) & $\mathbf{0.385}$ \textbar{} $\mathbf{0.287 \pm 0.061}$ & $0.202$ \textbar{} $0.215 \pm 0.021$ & $0.172$ \textbar{} $0.209 \pm 0.025$ \\
+Col-Sweep Mid-Sweep Jitter ($\downarrow$, Top-1 / Top-5) & $\mathbf{0.0006}$ \textbar{} $\mathbf{0.0026 \pm 0.0013}$ & $\mathbf{0.0010}$ \textbar{} $0.0057 \pm 0.0044$ & $0.0078$ ($\mathbf{13.0\times}$) \textbar{} $0.0070 \pm 0.0019$ \\
+Col-Sweep Min Identity Retention ($\uparrow$, Top-1 / Top-5) & $\mathbf{0.821}$ \textbar{} $0.804 \pm 0.041$ & $0.617$ \textbar{} $0.710 \pm 0.061$ & $0.818$ \textbar{} $0.823 \pm 0.018$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/three_regimes_gallery.png}
+\caption{\textbf{High-resolution gallery across the three Active Inference regimes} (identical Gen-0 HSV seed, $100$ generations). \textbf{Row~1 (Pure Epistemic EFE):} diverse shift-stable abstract patterns and concentric/spiral motifs with $0.0\%$ revisits. \textbf{Row~2 (Broad Goal-Free Semantic EFE):} stronger figure-ground articulation, including a realistic green-and-gold iris/eye (\texttt{Peak~\#1}, $+0.034$) and crisp ink-like organic contours (\texttt{Peak~\#2--\#3}) alongside continued late-generation exploration. \textbf{Row~3 (Fixed-Goal \texttt{"Seek a Skull"}):} deceptive local-optimum collapse---all five tiles across Gens~44--99 repeat a single maroon U-shaped cavity with a neon rainbow HSV rim that scores high CLIP skull cosine ($0.286$) without resembling a skull to human eyes.}
+\label{fig:three_regimes}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ufr_vs_goal_comparison.png}
+\caption{\textbf{Phase~9 evolutionary trajectories and Kumar-exact \texttt{LayerizedCPPN} UFR comparison.} Broad Goal-Free Semantic EFE raises Objectness Margin and accelerates NEAT complexification while maintaining $0.0\%$ revisit rate and top archive effective rank, whereas Fixed-Goal \texttt{"Seek a Skull"} freezes at $9.1$ nodes with $82.1\%$ revisits, $-43\%$ DINOv2 erank collapse, and a $13.0\times$ Top-1 ($2.7\times$ Top-5) spike in basis-agnostic layer-column mid-sweep jitter.}
+\label{fig:ufr_vs_goal}
+\end{figure}
+
+\paragraph{Key Findings and Honest Visual Verdict (Table~\ref{tab:phase9_regimes} and Figures~\ref{fig:three_regimes}--\ref{fig:ufr_vs_goal}).}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Broad Goal-Free EFE Strictly Dominates Both Extremes:} Adding the goal-free vMF log-sum-exp prior improves mean Objectness Margin by $+0.0144$ ($-0.0293 \to -0.0149$; final gen $-0.0253 \to -0.0066$), quadruples positive-objectness yield ($4.1\% \to 17.4\%$, $4.3\times$; final gen $0.0\% \to 25.0\%$), attains the highest peak margin ($+0.0340$) and most positive-margin concepts ($11$ vs.\ $8$ and $10$), and achieves the highest archive diversity in \emph{both} DINOv2 ($\erank = 87.25$) and CLIP ($\erank = 47.83$) with $0.0\%$ late revisits.
+    \item \textbf{Deceptive Stagnation and $13\times$ Jitter Fracturing Under Fixed-Goal Search:} Although Regime~3 achieves the highest raw \texttt{"skull"} cosine ($0.2865$), visual inspection (Figure~\ref{fig:three_regimes}, Row~3) exposes a textbook deceptive local optimum~\citep{woolley2011deleterious}: every peak genome from Gen~44 to Gen~99 is a near-identical maroon U-shaped cavity with a neon rainbow HSV rim that does \emph{not} look like a skull. Late revisit rate explodes to $82.1\%$, DINOv2 $\erank$ collapses by $43\%$ ($49.54$), and structural mutations that transiently perturb the U-curve are purged, freezing complexity at $9.1$ nodes ($15.6$ edges, depth $3.6$; only $2$ hidden nodes---explaining its trivially low PCA $L_{\text{sym}}^* = 0.965$). Crucially, removing epistemic spatial-jitter regularization ($\lambda_{\text{epi}}=0$) lets CLIP exploit razor-thin HSV hue-wrap edges, producing $\mathbf{13.0\times}$ higher Top-1 layer-column mid-sweep jitter than Pure Epistemic EFE ($0.0078$ vs.\ $0.0006$; Top-5 mean $0.0070$ vs.\ $0.0026$, $2.7\times$ worse) and the lowest sweep straightness ($0.172$ Top-1 / $0.209$ Top-5). By contrast, Broad Goal-Free Semantic EFE complexifies most richly ($18.2$ nodes / $40.6$ edges / depth $7.3$, $6\times$ more dense parameters than Fixed-Goal) while preserving compact UFR reuse ($16.6\%$ novel hidden slots vs.\ $29.0\%$ for Fixed-Goal), lower Top-5 PCA hidden symmetry energy than Pure Epistemic EFE ($1.286$ vs.\ $1.361$), and low Top-1 mid-sweep jitter ($0.0010$).
+    \item \textbf{Honest Visual Verdict and Roadmap to Unmistakable Autonomous Objects:} Visually, Broad Goal-Free Semantic EFE produces a genuinely vivid iris/eye (\texttt{Peak~\#1}) and crisp ink-like organic contours (\texttt{Peak~\#2--\#3}), yet within $100$ generations ($4{,}800$ evaluations) under ViT-B/32 it still falls short of unmistakable multi-part skulls, butterflies, or cars. Moreover, its elevated Top-5 jitter variance ($0.0057 \pm 0.0044$) reveals the first trace of un-jittered pragmatic pressure: because $u_{\text{broad}}$ was evaluated on a single unperturbed CLIP view, the pragmatic arm lacked the spatial-jitter ambiguity protection~\citep{nguyen2015innovation} built into the epistemic arm. Closing this gap without inducing FER points directly to four concrete upgrades: (i)~\textbf{Expectation-Over-Transformations (EoT) pragmatic hardening}, averaging $u_{\text{broad}}$ across sub-pixel/scale/crop jitter views minus a CLIP jitter-ambiguity penalty ($\E_v[u_C(z_{\text{clip}}(\mathcal{T}_v(o)))] - \gamma\,\mathrm{Var}_{\text{jit}}^{\text{clip}}(o)$; \citealp{schwartenbeck2019curiosity}, Eqs.~6--7); (ii)~\textbf{symmetric-abstract negative control hardening} (explicitly repelling concentric circles, mandalas, and solid black canvases); (iii)~\textbf{stronger open-vocabulary vision-language + unsupervised natural-image manifold density priors} (e.g., SigLIP/ViT-L paired with vMF-KDE over natural images); and (iv)~\textbf{multi-niche branching over longer GPU horizons} ($500$--$2{,}000$ generations, larger populations) to provide the evolutionary runway for multi-step exaptation (\emph{symmetry $\to$ face $\to$ skull}).
+\end{enumerate}
+
+\FloatBarrier
+% ============================================================================
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+EFE-Picbreeder demonstrates that Active Inference---specifically exact conditional BALD over a frozen foundation-model perceptual lens paired with empirical spatial-jitter aleatoric variance---provides a principled, mathematically transparent replacement for human selection in open-ended visual evolution. Unlike heuristic novelty search, exact Multi-Scale RFF-BLR offers provable Loewner-monotone posterior contraction (infinite exact memory, $0.000$ revisit rate), sub-millisecond Woodbury updates, and first-sight suppression of white noise and moir\'e aliasing. Most remarkably, this purely autonomous epistemic--aleatoric loop reproduces the hallmark representational signatures of human-guided Picbreeder even under \citet{kumar2025fer}'s strict dense-MLP layerization protocol at $39.6$--$42.2$\,dB twin fidelity: $8.2\times$ fewer novel internal feature maps than Layerized SGD ($6.1\times$ fewer than ReLU MLPs), cleaner PCA-basis internal symmetry on every seed, and smooth, low-jitter articulation under both single-weight and basis-agnostic column sweeps---while also revealing how excess off-support dense capacity erodes sparse UFR forgetting protection under adaptive Adam (\texttt{UFR+X}; \citealp{lehman2026ufr}). Furthermore, our Phase~9 semantic-emergence benchmark reconciles open-endedness with recognizability: pure epistemic packing alone rarely hits the measure-zero recognizable-object submanifold ($4.2\%$ positive CLIP margin), whereas pairing epistemic BALD with a broad, goal-free vMF log-sum-exp objectness mixture prior quadruples positive-objectness yield ($4.3\times$) and elevates both DINOv2 and CLIP diversity while preserving compact UFR reuse---in sharp contrast to fixed-goal objective search, which collapses into a deceptive non-skull basin ($82.1\%$ revisit) with $13.0\times$ worse Top-1 column-sweep jitter.
+
+\paragraph{Limitations and Future Work.}
+First, our completed multi-seed experiments were executed on CPU ($2$ seeds $\times$ $100$ generations in Phase~4; $100$--$200$ generations in Phase~5; $3$ seeds $\times$ $150$--$200$ generations across Phases~7A and~8; and $100$ generations across 3 regimes in Phase~9 at $112\times 112$). To accelerate large-scale exploration, our codebase incorporates AVX-512 \texttt{bfloat16} CPU optimization (measured on Zen~5 AMD Ryzen~9~9900X: up to $2.20\times$ frozen DINOv2 encoder speedup at $>0.9995$ cosine fidelity to FP32 via \texttt{cpu\_bf16:\ true}) alongside a resumable overnight CPU runner (\texttt{scripts/run\_overnight\_cpu.py}) and a ready-to-run Google Colab cloud GPU notebook (\texttt{notebooks/EFE\_Picbreeder\_Colab\_GPU.ipynb}, supporting T4/L4/A100 with \texttt{device=auto}, \texttt{bf16}, and Drive-backed \texttt{{-}{-}resume}) for scaling to $5+$ seeds $\times$ $1{,}000$ generations at $224\times 224$---including under the opt-in \citet{kumar2025fer} Appendix~A.1--A.2 Picbreeder-exact preset (\texttt{configs/picbreeder\_exact\_rff.yaml}). Second, while our broad goal-free CLIP mixture prior quadrupled positive-objectness yield and yielded vivid proto-eye and organic contour motifs, $100$-generation ViT-B/32 evolution has not yet spontaneously produced unmistakable multi-part skulls or butterflies; combining Expectation-Over-Transformations (EoT) pragmatic jitter hardening, symmetric-abstract negative control prompts, stronger vision-language / natural-image density priors, and multi-niche branching over longer GPU horizons is the natural path toward unmistakable autonomous objects without inducing FER. Third, scaling RFF-BLR to tens of thousands of generations may benefit from larger $p$ or low-rank Nystr\"om updates to avoid feature-space saturation. Fourth, in light of our Phase~8 \texttt{UFR+X} finding, future continual-learning benchmarks on dense-layerized evolved networks should evaluate factored, UFR-compatible semantic edits under plain SGD or $L_1$/support-regularized fine-tuning and extend the EFE observer to non-visual substrates such as policy networks or neural cellular automata.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

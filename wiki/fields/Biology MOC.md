@@ -100,3 +100,9 @@ These 18 sources are grouped by question in [[Collective agents literature map]]
 - [[friston-2026-generative-modelling-nonequilibrium]]
 - [[heins-2026-collective-sensing-bayesian-inference]]
 - [[ueltzhoffer-2021-thermodynamic-efficiency-dissipative]]
+
+## Epistemic exploration and open-ended visual evolution, December 2, 2026
+
+- [[stanley-2007-cppn]]
+- [[kumar-2024-asal]]
+- [[kumar-2025-fer]]

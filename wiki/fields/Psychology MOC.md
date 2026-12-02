@@ -92,3 +92,7 @@ These 12 sources are grouped by question in [[Collective agents literature map]]
 - [[ramstead-2016-cultural-affordances-scaffolding]]
 - [[tomasello-2005-understanding-sharing-intentions]]
 - [[veissiere-2020-thinking-through-other]]
+
+## Epistemic exploration and open-ended visual evolution, December 2, 2026
+
+- [[secretan-2008-picbreeder]]

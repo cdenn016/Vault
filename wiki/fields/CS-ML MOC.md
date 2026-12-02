@@ -231,3 +231,21 @@ These 40 sources are grouped by question in [[Collective agents literature map]]
 ## Symmetry and hierarchical emergence, November 14, 2026
 
 - [[rosas-2026-symmetry-hierarchical-emergence]]
+
+## Epistemic exploration and open-ended visual evolution, December 2, 2026
+
+Synthesized in [[Epistemic exploration and open-ended visual evolution]], [[Compositional Pattern Producing Network (CPPN)]], [[Bayesian Active Learning by Disagreement (BALD)]], [[Deep Ensembles]], [[Random Network Distillation (RND)]], and [[Expected Free Energy]].
+
+- [[stanley-2007-cppn]]
+- [[secretan-2008-picbreeder]]
+- [[liapis-2013-delenox]]
+- [[nguyen-2015-innovation-engines]]
+- [[kumar-2024-asal]]
+- [[kumar-2025-fer]]
+- [[lehman-2026-ufr-forgetting]]
+- [[houlsby-2011-bald]]
+- [[lakshminarayanan-2017-deep-ensembles]]
+- [[burda-2018-rnd]]
+- [[oquab-2023-dinov2]]
+- [[radford-2021-clip]]
+- [[schwartenbeck-2019-curiosity-exploration]]
