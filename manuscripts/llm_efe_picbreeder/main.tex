@@ -1,0 +1,958 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.88in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[round,authoryear]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{placeins}
+
+\definecolor{efeBlue}{HTML}{1D4ED8}
+\definecolor{efeTeal}{HTML}{0F766E}
+\definecolor{efeAmber}{HTML}{B45309}
+\definecolor{efePurple}{HTML}{6D28D9}
+\definecolor{efeSlate}{HTML}{334155}
+\definecolor{efeBg}{HTML}{F8FAFC}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=efeBlue,
+    citecolor=efeTeal,
+    urlcolor=efeBlue,
+    pdftitle={LLM Latent-Space Picbreeder: Evolving Unified Factored Representations Inside Frozen Language Model Concept Spaces},
+    pdfauthor={Robert C. Dennis}
+}
+
+\captionsetup{font=small,labelfont=bf}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Sunit}{\mathbb{S}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\erank}{\operatorname{erank}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\SD}{\operatorname{SD}}
+\newcommand{\Corr}{\operatorname{Corr}}
+\newcommand{\ReLU}{\operatorname{ReLU}}
+\newcommand{\JumpReLU}{\operatorname{JumpReLU}}
+\newcommand{\Fact}{\operatorname{Fact}}
+\newcommand{\Mono}{\operatorname{Mono}}
+\newcommand{\NLL}{\operatorname{NLL}}
+
+\title{\textbf{LLM Latent-Space Picbreeder: Evolving Unified Factored Representations Inside Frozen Language Model Concept Spaces}}
+
+\author{
+  Robert C. Dennis \\
+  \small\texttt{Automated Active Inference \& Open-Ended Neuroevolution}
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Recent representational audits show that stochastic gradient descent (SGD) routinely produces \emph{Fractured Entangled Representations} (FERs)---superposed, shortcut-driven circuits vulnerable to catastrophic forgetting---whereas open-ended, stepping-stone neuroevolution produces \emph{Unified Factored Representations} (UFRs) that compose cleanly and resist continual-edit interference. Because frontier foundation models are trained via SGD, a central question emerges: \emph{can a frozen, internally FER Large Language Model (LLM) paired with a Sparse Autoencoder (SAE) concept dictionary serve as an autonomous perceptual environment to evolve compact UFR students?} We formalize this \textbf{FER-Teacher $\to$ UFR-Student} hypothesis under the \emph{Principle of Representational Asymmetry} and introduce \textbf{LLM Latent-Space Picbreeder}, an Active Inference framework built on four pillars: (i)~a \emph{frozen} All-but-the-Top, Ledoit--Wolf shrinkage-whitened Multi-Scale RFF-BLR observer executing exact rank-1 sequential BatchBALD with provable Loewner posterior contraction ($\Sigma_{t+1}\preceq\Sigma_t$)---paired with an impossibility proof showing online whitening breaks monotonicity; (ii)~a curated, cluster-deduplicated, conditional-active bounded SAE bank ($\tilde{s}_k^+ = \tanh(a_k/s_k^+)$) eliminating five naive LogSumExp and corpus $z$-scoring traps; (iii)~a two-sided bandpass naturalness floor $R_{\text{nat}}$ with discrete Expectation over Transformations ($u_{\text{EoT}}^{\text{sd}}$, exact $\mathrm{ddof}=0$); and (iv)~symmetric closed-loop cascading exaptation. Under a strict falsification-first protocol across five matched seeds ($\{42, 137, 256, 512, 1024\}$; uniform across-seed $\mathrm{ddof}=1$ SD), we evaluate three student substrates. In \textbf{Track 1 (Weight-Space Neural Distillation)}, EFE-evolved sparse circuits port losslessly ($\max|\Delta| \le 1.82\times 10^{-6}$, $90/90$ ports) into dense twins matching \texttt{Gemma-3-1B} ($R^2=0.9974$, $46.3$\,dB) and \texttt{Gemma-2-2B} Matryoshka ($R^2=0.9950$, $46.3$\,dB) teachers, using $4.46\times$/$3.88\times$ fewer novel maps ($5/5$), cutting PCA symmetry energy $-42.7\%$/$-63.3\%$ ($5/5$), reducing Adam forgetting $1.56\times$--$3.22\times$ ($5/5$), and verifying the exact Step-1/Step-2 Adam \texttt{UFR+X} recruitment cascade ($96.5\%$--$99.3\%$ vs.\ $0.0\%$ vanilla SGD). In \textbf{Track 2A (Open-Ended Concept Evolution)}, diagnostic ablations ($432{,}000$ evals) expose two genuine refutations---anisotropic cone drift inflating raw unwhitened niches and a $100\%$ \emph{Mad-Libs Deepity} failure on fixed templates---while live-validating online-whitening revisit drift ($5.13\times$), LLM-as-Judge collapse ($101.4\times$), and $1{,}442\sigma$ rare-feature $z$-score spikes. Our three-part \emph{Deepity Cure} (SAE scrubbing $256\to 127$, $\nu_{\text{hi}}=4.2$, base \texttt{Gemma-3-270M} mutator) slashes Deepity $100.0\%\to 12.5\%$ ($87.5\%$ coherent, $\NLL=3.30$, $34.0\times$--$38.0\times$ niches vs.\ tight Mad-Libs, $5/5$), achieves $100.0\%$ ISTA grounding, and transfers to unseen model families (\texttt{Pythia-160M} $\text{AUROC}=0.881$, \texttt{GPT-2} $0.894$, $p=9.999\times 10^{-5}$). In \textbf{Track 3 (Shared-Weight Modular Concept-Router Bridge)}, distilling evolved Track-2A propositions into a unified 8-output shared-weight neural router ($\max|\Delta|\le 5.07\times 10^{-7}$, Dense SGD $R^2=0.9965$, Rank-4 LoRA $0.9882$) yields $6.54\times$ leaner reuse ($5/5$), $4.52\times$ higher Jacobian modularity ($5/5$), and $49.51\times$/$18.31\times$ ($5/5$) and $7.09\times$ ($4/5$) single-step plus $4.75\times$--$6.93\times$ 3-step sequential ($5/5$) Adam forgetting cuts vs.\ Dense \texttt{UFR+X}/SGD/LoRA, with $100.0\%$ vs.\ $0.0\%$ awakening and $8.48\times$ XOR dissociation, alongside a modularity--accuracy Pareto tradeoff and an AST-DAG companion exposing a \emph{BPE Digitization Cliff}. Finally, $3\times$ horizon scaling ($3{,}600$ evals, \texttt{Gemma-3-1B}) shows cascading drives $74.0$ outer cascades and $4.4$ chains while Flat holds $+11.2$ niches ($91.4$ vs.\ $80.2$, $0/5$) due to base-LLM fluency; scaling to Tier-2 \texttt{Gemma-2-2B} (L20) confirms 32k Matryoshka SAEs sweep 16k JumpReLU $5/5$ on valid niches ($57.4$ vs.\ $44.0$, $1.30\times$), Top-16 detail ($0.603$ vs.\ $0.565$), outer cascades ($48.2$ vs.\ $39.2$), decoder orthogonality ($1.35\times$), max co-firing Jaccard ($1.33\times$), and asymmetric absorption $P(b\mid a)$ ($1.12\times$) at $100.0\%$ ISTA and $12.5\%$ Deepity.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+A foundational assumption of modern deep learning---termed \emph{representational optimism} by \citet{kumar2025fer}---holds that scaling data, model capacity, and objective-driven stochastic gradient descent (SGD) will naturally produce clean, factored, modular internal abstractions. Recent mechanistic and evolutionary audits challenge this assumption sharply. Inside frontier Large Language Models (LLMs), SGD packs millions of features into polysemantic superposition \citep{elhage2022superposition}, solves arithmetic via overlapping ``bags of heuristics'' rather than unified algorithms \citep{nikankin2024heuristics}, and constructs \emph{Fractured Entangled Representations} (FERs) that shatter under weight perturbation and suffer catastrophic forgetting during localized continual updates \citep{kumar2025fer,lehman2026ufr}. By contrast, open-ended, stepping-stone-driven neuroevolution---exemplified by Picbreeder \citep{secretan2008picbreeder,secretan2011picbreeder} and its autonomous Active Inference successor \texttt{EFE\_Picbreeder} \citep{efepicbreeder2026visual}---breeds \emph{Unified Factored Representations} (UFRs) whose internal sub-circuits are compact, reusable, smoothly articulated, and intrinsically resistant to catastrophic forgetting \citep{lehman2026ufr}.
+
+This representational chasm poses a deep, seemingly paradoxical scientific question for the era of foundation models:
+\begin{quote}
+\emph{If today's pretrained LLMs are themselves internally FER networks, can a frozen LLM paired with a Sparse Autoencoder (SAE) concept dictionary serve as an autonomous perceptual environment to evolve compact, forgetting-resistant UFR students?}
+\end{quote}
+Existing distillation paradigms leave this question completely untested. Classical and circuit-level knowledge distillation \citep{hinton2015distilling,romero2015fitnets,wadhwa2025circuitdistill,luo2026rcd} train dense SGD students to imitate an SGD teacher's logits or internal circuits ($\text{FER}\to\text{FER}$), directly transmitting internal entanglement. Conversely, \citet{lehman2026ufr}'s \texttt{Rep.\ Distill} assumes an oracle UFR teacher already exists and transfers its hidden geometry into an SGD student ($\text{UFR}\to\text{SGD}$), offering no mechanism to bootstrap UFRs from giant pretrained foundation models.
+
+We resolve this paradox theoretically via the \textbf{Principle of Representational Asymmetry} (Section~\ref{sec:method}): although a frozen LLM's \emph{internal weights} are fractured and superposed, next-token prediction over trillions of tokens forces its mid-to-late residual stream to organize a remarkably rich, approximately linear, cross-lingual \emph{external concept geometry} \citep{park2023lrh,templeton2024scaling,skean2025layer}. When the frozen LLM and its SAE dictionary act strictly as an \emph{external sensory-epistemic observer}---never transferring dense teacher weights or gradients---an incrementally complexifying student grown under Active Inference \citep{friston2015epistemic,friston2017active,schwartenbeck2019curiosity,parr2022active} can acquire clean UFR internal geometry \emph{even though its perceptual teacher is FER}.
+
+Lifting automated Active Inference Picbreeder \citep{efepicbreeder2026visual} from visual embeddings (\texttt{DINOv2}/\texttt{CLIP}) into frozen LLM residual and SAE concept spaces is far from a plug-and-play port. Four fundamental mathematical obstacles arise immediately in transformer latent spaces:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Severe Cone Anisotropy, Attention Sinks, and Rogue Dimensions:} Unlike uniformity-regularized vision encoders, LLM residual streams collapse into narrow anisotropic cones dominated by BOS attention sinks and massive outlier coordinates \citep{ethayarajh2019anisotropy,timkey2021rogue,xiao2024sinks,sun2024massive,godey2024anisotropy}. We prove (Theorem~\ref{thm:anisotropy}) that raw spherical kernels undergo spectral rank collapse ($\erank\to 1$) and premature false familiarity, whereas attempting to repair anisotropy via \emph{online} whitening destroys posterior monotonicity and triggers evolutionary limit cycles (Theorem~\ref{thm:loewner}B).
+    \item \textbf{Five Mathematical Failure Modes of Naive SAE Scoring:} Naive LogSumExp over all $D_{\text{SAE}}\in[16\text{k},32\text{k}]$ JumpReLU latents \citep{rajamanoharan2024jumprelu,lieberum2024gemmascope} is provably hijacked by Zipfian structural hubs, positive diagonal scale-gauge non-invariance, $\tau^{-1}\log m_c$ feature-splitting mass bias \citep{chanin2024absorption}, and sparse zero-floor asymmetry---while naive unconditional corpus $z$-scoring inverts this into a lethal $\Theta(f_k^{-1/2})$ rare-feature explosion trap (Theorem~\ref{thm:sae_traps}).
+    \item \textbf{Discrete Adversarial Hacking, Low-PPL Repetition, and the Mad-Libs Deepity Trap:} Evolutionary search acts as a black-box adversary against frozen SAE probes \citep{skalse2022rewardhacking,gao2023goodhart,li2025saeillusion}, exploiting shallow lexical triggers \citep{heap2025random,arad2025output}, encoder amortization gaps \citep{barinpacela2026ood}, verbatim low-perplexity loops, and---as our own falsification audits uncover---grammatically valid yet semantically surreal \emph{Mad-Libs Deepity} templates.
+    \item \textbf{The Weight-Space Metaphor Trap:} Testing \citet{kumar2025fer} and \citet{lehman2026ufr}'s exact lossless \texttt{LayerizedDAG} and \texttt{UFR+X} forgetting criteria on discrete text DAGs alone is structurally metaphorical, because editing isolated text strings achieves zero unrelated drift by syntactic construction. Proving genuine weight-space FER$\to$UFR requires a unified neural substrate where an evolved sparse DAG competes head-to-head inside the \emph{exact same dense parameter space} as behavioral-parity Dense SGD and LoRA twins.
+\end{enumerate}
+
+We address every obstacle with formal theory, zero-dependency pure-PyTorch CPU engineering, and a rigorous falsification-first experimental suite across five matched seeds ($\{42,137,256,512,1024\}$; uniform across-seed sample SD, $\mathrm{ddof}=1$, paired exact $2^5$ sign-flip tests, and $10{,}000$-resample $95\%$ bootstrap CIs). Our primary contributions are:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Exact Active Inference Theory for LLM Concept Spaces (Section~\ref{sec:method}, Appendix~\ref{app:proofs}):} We prove Theorems~\ref{thm:anisotropy}--\ref{thm:eot_cancel} and Propositions~\ref{prop:calibration}--\ref{prop:adam_ufrx}, introducing Frozen All-but-the-Top shrinkage-whitened RFF-BLR sequential BatchBALD \citep{rahimi2007rff,houlsby2011bald,kirsch2019batchbald,mu2018allbuttop,su2021whitening}, conditional-active bounded SAE calibration $\tilde{s}_k^+=\tanh(a_k/s_k^+)$, two-sided bandpass naturalness $R_{\text{nat}}$, linear population-SD discrete EoT ($u_{\text{EoT}}^{\text{sd}}$ with mandatory $\mathrm{ddof}=0$), symmetric cascading archive retention, and the exact Step-1/Step-2 Adam \texttt{UFR+X} recruitment proof.
+    \item \textbf{Weight-Space FER$\to$UFR Proof Across Real Frozen LLM+SAE Teachers (Track 1, Section~\ref{sec:track1}):} Across \texttt{Gemma-3-1B} (Gemma Scope~2 16k JumpReLU), \texttt{Gemma-2-2B} (32k Matryoshka BatchTopK), and an exact $Z_{17}\times Z_{17}$ algorithmic companion ($90/90$ lossless ports, $\max|\Delta|\le 1.82\times 10^{-6}$), autonomous EFE-evolved circuits use $3.88\times$--$4.46\times$ fewer novel maps ($5/5$), cut PCA symmetry energy $-42.7\%$ to $-63.3\%$ ($5/5$), reduce Adam compatible-edit forgetting $1.56\times$--$3.22\times$ ($5/5$), and replicate the Adam vs.\ SGD \texttt{UFR+X} flip ($96.5\%$--$99.3\%$ vs.\ $0.0\%$ awakening), while candidly documenting a dense column-sweep $\Fact(r)$ caveat.
+    \item \textbf{Open-Ended Concept Evolution, Candid Refutations, and the Deepity Cure (Track 2A, Section~\ref{sec:track2a}):} Across $432{,}000$ diagnostic ablation evaluations, we live-confirm online-whitening revisit breakdown ($5.13\times$), \texttt{VLM-Picbreeder}-style LLM-as-Judge collapse ($101.4\times$ revisit), and $1{,}442\sigma$ naive $z$-score spikes, while candidly reporting two triggered kill criteria (raw unwhitened cone drift and $100\%$ Mad-Libs Deepity under fixed templates). Our three-part \emph{Deepity Cure} reduces Deepity to $12.5\%$ ($87.5\%$ coherent propositions, $\NLL=3.30$, $34.0\times$--$38.0\times$ more valid niches than tight Mad-Libs, $5/5$), achieves $100.0\%$ 5-step ISTA verification, and transfers to completely unseen model families (\texttt{Pythia-160M} $\text{AUROC}=0.881$, \texttt{GPT-2} $\text{AUROC}=0.894$, $p=9.999\times 10^{-5}$).
+    \item \textbf{Closing the Structural-Isolation Gap via a Shared-Weight Modular Neural Bridge (Track 3, Section~\ref{sec:bridge}):} Distilling real evolved Track-2A propositions into a single unified 8-output shared-weight neural router ($\max|\Delta|\le 5.07\times 10^{-7}$, Dense SGD $R^2=0.9965$, Rank-4 LoRA $R^2=0.9882$) proves that structural sparse-DAG modularity slashes Adam continual-edit forgetting $49.51\times$ vs.\ Dense \texttt{UFR+X} ($5/5$), $18.31\times$ vs.\ Dense SGD Twin ($5/5$), and $7.09\times$ single-step ($4/5$) / $4.75\times$--$6.93\times$ 3-step sequential ($5/5$) vs.\ Rank-4 LoRA, with $100.0\%$ vs.\ $0.0\%$ awakening and an $8.48\times$ incompatible XOR dissociation ($5/5$), while candidly quantifying the Clune modularity--accuracy Pareto tradeoff \citep{clune2013modularity}.
+    \item \textbf{Horizon Scaling and Tier-2 Matryoshka vs.\ JumpReLU SAE Verification (Section~\ref{sec:scaleup}):} Tripling Track~2A to $3{,}600$ matched evaluations on \texttt{Gemma-3-1B} resolves Hypothesis~H3 as substrate-dependent: cascading bursts drive deep cross-concept phylogeny ($74.0$ all-time cascades, $4.4$ chains, $100.0\%$ ISTA, $12.5\%$ Deepity) and edge Max/Top-8 detail ($3/5$), whereas Flat branching holds $+11.2$ broader niches ($91.4$ vs.\ $80.2$, $0/5$) because pretrained LLM mutators supply local fluency on every outer step. Scaling to Tier-2 \texttt{Gemma-2-2B} (Layer~20), 32k Matryoshka BatchTopK SAEs sweep 16k JumpReLU $5/5$ on valid niches ($1.30\times$), Top-16 detail ($1.07\times$), outer cascades ($1.23\times$), decoder orthogonality ($1.35\times$ lower $W_{\text{dec}}$ $|\cos|$), max co-firing Jaccard ($1.33\times$ lower), and asymmetric feature absorption ($1.12\times$ lower) at $100.0\%$ ISTA and $12.5\%$ Deepity.
+    \item \textbf{Executable AST-DAG Companion and the BPE Digitization Cliff (Track 2B, Appendix~\ref{app:track2b}):} Evolving zero-template executable programs with \texttt{Stitch} macro compression \citep{bowers2023stitch} yields $2.31\times$ lossless MDL compression and $98.2\%$ ISTA grounding, while exposing a fundamental \emph{BPE Digitization Cliff} where smooth numeric parameter sweeps induce jagged non-monotonic SAE discontinuities ($\Mono=0.180$ vs.\ $0.357$ Null).
+\end{enumerate}
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Superposition, SAEs, and 2024--2026 Mechanistic Interpretability Critiques.}
+Mechanistic interpretability revealed that SGD-trained transformers pack far more features than residual dimensions via polysemantic superposition \citep{elhage2022superposition} and implement tasks such as arithmetic via overlapping bags of heuristics \citep{nikankin2024heuristics}. Overcomplete Sparse Autoencoders (SAEs) decompress these streams into largely monosemantic dictionaries \citep{bricken2023monosemanticity,cunningham2023sae,templeton2024scaling}, progressing from $L_1$-penalized ReLU to JumpReLU \citep{rajamanoharan2024jumprelu}, BatchTopK \citep{bussmann2024batchtopk}, and nested Matryoshka SAEs \citep{bussmann2025matryoshka}, released at scale across \texttt{Gemma-2} (\texttt{Gemma Scope 1}; \citealp{lieberum2024gemmascope}) and \texttt{Gemma-3} (\texttt{Gemma Scope 2}; \citealp{mcdougall2025gemmascope2}). Crucially, while mid-to-late residual layers encode rich linear concept geometries \citep{park2023lrh,lad2024stages,skean2025layer} well-suited for open-ended discovery \citep{peng2025saeunknowns}, rigorous 2024--2026 audits documented severe traps: feature splitting and hierarchical absorption \citep{chanin2024absorption}, non-canonical seed instability \citep{leask2025noncanonical}, linearly predictable reconstruction ``dark matter'' \citep{engels2024darkmatter}, weak raw probing/steering compared to simple linear baselines on \texttt{AxBench} and \texttt{SAEBench} \citep{wu2025axbench,kantamneni2025sparseprobing,karvonen2025saebench}, high autointerp scores even on randomly initialized transformers \citep{heap2025random}, adversarial SAE interpretability illusions \citep{li2025saeillusion}, input-vs.-output feature mismatch \citep{arad2025output}, and compositional OOD breakdown from both encoder amortization gaps and inaccurate dictionary directions \citep{barinpacela2026ood}. Our 7-stage offline SAE curation, conditional-active calibration, ISTA admission check, and dual-lens residual + cross-family validation directly address every one of these findings.
+
+\paragraph{Open-Endedness, Quality-Diversity, and Foundation-Model Picbreeder.}
+Picbreeder \citep{secretan2008picbreeder,secretan2011picbreeder} demonstrated that stepping-stone neuroevolution of CPPNs via NEAT \citep{stanley2002neat,stanley2007cppn} discovers complex forms unreachable by direct objective search \citep{woolley2011deleterious}, inspiring Novelty Search \citep{lehman2011novelty}, MAP-Elites \citep{mouret2015mapelites}, and Innovation Engines \citep{nguyen2015innovation}---though static classifiers remain vulnerable to fooling artifacts \citep{nguyen2015fooling}. Modern foundation-model search frameworks include ASAL \citep{kumar2024asal}, which uses static $k$-NN cosine novelty in CLIP space; QDAIF \citep{bradley2024qdaif} and OMNI-EPIC \citep{faldor2025omniepic}, which rely on prompted LLM-as-Judge heuristics prone to verbosity and style biases \citep{zheng2023llmjudge}; and \texttt{VLM-Picbreeder} \citep{earle2026vlmpicbreeder}, which replicated visual Picbreeder with frontier VLMs and found that prompted judge selectors stall and fall into auto-sycophantic collapse unless patched with ad-hoc noise and truncated memory. Our companion visual work \texttt{EFE\_Picbreeder} \citep{efepicbreeder2026visual} resolved these instabilities via exact online RFF-BLR BALD and visual EoT; here we lift the paradigm into frozen LLM+SAE concept spaces and test the general FER$\to$UFR hypothesis. For executable program synthesis, our Track-2B companion draws on library-learning abstraction via \texttt{DreamCoder} \citep{ellis2021dreamcoder} and top-down \texttt{Stitch} compression \citep{bowers2023stitch}.
+
+\paragraph{Active Inference, Bayesian Exploration, LLM Anisotropy, and Discrete EoT.}
+Active Inference unifies epistemic information gain (BALD; \citealp{houlsby2011bald}) with pragmatic preference satisfaction under Expected Free Energy \citep{friston2015epistemic,friston2017active,schwartenbeck2019curiosity,parr2022active}. Scalable GP/RFF uncertainty \citep{rahimi2007rff,liu2020sngp} and submodular batch selection (\texttt{BatchBALD} and Determinantal Point Processes; \citealp{kirsch2019batchbald,kulesza2012dpp}) have recently entered LLM preference active learning and experimental design \citep{melo2024balpm,choudhury2026bedllm}. However, transformer hidden states suffer inherent self-attention anisotropy, rogue outlier coordinates, massive activations, and BOS attention sinks \citep{ethayarajh2019anisotropy,timkey2021rogue,xiao2024sinks,sun2024massive,godey2024anisotropy}, measurable via \texttt{IsoScore} \citep{rudman2022isoscore} and repairable via All-but-the-Top removal and whitening \citep{mu2018allbuttop,su2021whitening}. To monitor global and local exploration without single-metric blind spots, we track Roy--Vetterli effective rank \citep{roy2007effective}, Vendi Score \citep{friedman2023vendi}, KoLeo nearest-neighbor entropy \citep{sablayrolles2019koleo}, and semantic cluster entropy \citep{kuhn2023semantic}, while avoiding RLHF mode collapse \citep{kirk2024rlhf} by using a pure pre-RLHF base model as our Track-2A semantic mutator. Against proxy reward hacking \citep{skalse2022rewardhacking,gao2023goodhart}, discrete token triggers \citep{zou2023gcg}, prompt formatting fragility \citep{sclar2024prompt}, and continuous soft-prompt exploits \citep{schwinn2024softprompt}, we generalize Expectation over Transformations \citep{athalye2018eot} to discrete wrapper/perturbation smoothing \citep{robey2023smoothllm}.
+
+\paragraph{FER vs.\ UFR, Modularity, and Distillation Directionality.}
+Evolutionary modularity reduces catastrophic forgetting by isolating functional sub-circuits \citep{kashtan2005mvg,clune2013modularity,ellefsen2015forgetting,mengistu2016hierarchy}, offering a structural alternative to weight-regularization methods such as EWC \citep{kirkpatrick2017ewc}. \citet{kumar2025fer} formalized the UFR vs.\ FER divide on visual CPPNs, and \citet{lehman2026ufr} linked FER directly to catastrophic forgetting, demonstrating both the \texttt{UFR+X} free-capacity degradation effect and \texttt{Rep.\ Distill}. Algorithmic grokking analyses \citep{nanda2023grokking,zhong2023clockpizza} similarly contrast clean harmonic circuits against entangled memorization. Table~\ref{tab:positioning} places our contribution in the previously unoccupied \textbf{Frozen FER-Teacher $\to$ Open-Ended UFR-Student} quadrant of distillation directionality.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Distillation directionality and architectural positioning.} Prior knowledge and circuit distillation paradigms map FER teachers to dense SGD students ($\text{FER}\to\text{FER}$), while \citet{lehman2026ufr}'s \texttt{Rep.\ Distill} requires an existing oracle UFR teacher ($\text{UFR}\to\text{SGD}$). \textbf{LLM Latent-Space Picbreeder} tests the missing bootstrap quadrant: using a frozen FER LLM+SAE purely as a perceptual-epistemic observer to evolve compact UFR students.}
+\label{tab:positioning}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Paradigm / System} & \textbf{Direction} & \textbf{Goal-Free} & \textbf{Exact Loewner BALD} & \textbf{Calibrated SAE Bank} & \textbf{Discrete EoT} & \textbf{Complexifying Student} & \textbf{Weight-Space UFR/FER Test} \\
+\midrule
+KD / FitNets / Circuit Distill \citep{hinton2015distilling,romero2015fitnets,wadhwa2025circuitdistill,luo2026rcd} & $\text{FER}\to\text{FER}$ & No & No & No & No & No (Dense SGD) & No \\
+\texttt{Rep.\ Distill} \citep{lehman2026ufr} & $\text{UFR}\to\text{SGD}$ & No & No & No & No & No (Dense SGD) & Yes (Oracle UFR) \\
+ASAL \citep{kumar2024asal} & Both & Yes & No ($k$-NN) & No (CLIP) & No & No (Fixed params) & No \\
+QDAIF / OMNI-EPIC \citep{bradley2024qdaif,faldor2025omniepic} & Semi-open & Partial & No (LLM Judge) & No & No & No & No \\
+VLM-Picbreeder \citep{earle2026vlmpicbreeder} & Visual & Yes & No (VLM Judge) & No & No & Yes (CPPN) & No \\
+\texttt{EFE\_Picbreeder} (Visual) \citep{efepicbreeder2026visual} & $\text{FER}\to\text{UFR}$ & Yes & Yes & No (CLIP) & Visual EoT & Yes (CPPN) & Yes (Visual) \\
+\midrule
+\textbf{LLM Latent-Space Picbreeder (Ours)} & \textbf{$\text{FER}\to\text{UFR}$} & \textbf{Yes} & \textbf{Yes (Frozen White)} & \textbf{Yes (7-Stage)} & \textbf{Yes ($\mathrm{ddof}=0$)} & \textbf{Yes (Tracks 1/2/3)} & \textbf{Yes (Tracks 1 \& 3)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ============================================================================
+\section{Method and Theoretical Foundations}
+\label{sec:method}
+
+Figure~\ref{fig:arch} illustrates our unified Active Inference architecture across all three experimental tracks. A candidate student genome $g \in \mathcal{G}$ realizes an artifact $o = \mathcal{R}(g)$ (an unlabeled neural response field in Track~1, a natural-language proposition or executable AST trace in Track~2, or an 8-output concept-routing vector in Track~3), evaluated across $V$ semantics-preserving discrete transformations $\{T_v(o)\}_{v=1}^V$ ($T_1=\mathrm{id}$) by a \emph{strictly frozen} pretrained LLM teacher $\Phi_{\text{LLM}}$ at mid-to-late residual layer $\ell$. All residual and SAE pooling strictly excludes BOS and wrapper prefix tokens, operating solely over the artifact content span $\mathcal{I}_{\text{art}}(o)$ via per-token JumpReLU encoding followed by length-invariant pooling.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1.15cm and 1.15cm,
+    box/.style={
+        rectangle, rounded corners=5pt, draw=#1!80!black, fill=#1!8,
+        thick, minimum height=1.22cm, minimum width=2.45cm, align=center,
+        font=\small\sffamily
+    },
+    smallbox/.style={
+        rectangle, rounded corners=4pt, draw=#1!80!black, fill=#1!10,
+        thick, minimum height=0.95cm, minimum width=2.55cm, align=center,
+        font=\footnotesize\sffamily
+    },
+    arrow/.style={-{Stealth[length=2.4mm,width=1.8mm]}, thick, color=efeSlate},
+    darrow/.style={-{Stealth[length=2.4mm,width=1.8mm]}, thick, dashed, color=efeAmber}
+]
+\node[box=efeBlue] (gen) {\textbf{Complexifying Student}\\Track 1: Sparse NEAT DAG\\Track 2A/2B: Prop./AST-DAG\\{\scriptsize Track 3: 8-Out Router Bridge}};
+\node[box=efeTeal, right=of gen] (teach) {\textbf{Frozen FER Teacher}\\$\Phi_{\text{LLM}}$ (L17 / L20, BF16)\\{\scriptsize + $V$-View Discrete EoT $\mathcal{T}$}\\{\scriptsize BOS-Masked Span $\mathcal{I}_{\text{art}}$}};
+\node[box=efePurple, right=of teach] (white) {\textbf{Frozen Whitening + RFF}\\$z = P_{\text{white}}(h^{(\ell)}) \in \Sunit^{d'-1}$\\{\scriptsize All-but-Top + Shrinkage}\\{\scriptsize Multi-Scale $\psi(z)\in\R^p$}};
+\node[box=efeAmber, below=1.25cm of teach] (sae) {\textbf{7-Stage Curated SAE Bank}\\$\tilde{s}_k^+ = \tanh(a_k/s_k^+) \in [0,1)$\\{\scriptsize $m_c\equiv 1$ Dedup + $\mathcal{D}_-$ + $R_{\text{nat}}$}\\{\scriptsize $u_{\text{EoT}}^{\text{sd}}$ ($\mathrm{ddof}=0$) + Tail-NLL}};
+\node[box=efePurple, below=1.25cm of white] (bald) {\textbf{Sequential BatchBALD}\\$I_t(o;\theta)=\frac{1}{2}\log(1+\frac{\psi^\top\Sigma_t\psi}{\hat{\sigma}^2_{\text{alea}}})$\\{\scriptsize Rank-1 Woodbury Downdates}\\{\scriptsize Exact Loewner $\Sigma_{t+1}\preceq\Sigma_t$}};
+\node[box=efeBlue, below=1.25cm of gen] (arch) {\textbf{Symmetric Cascading Archive}\\Rank by $u_{\text{detail,EoT}}$ + $0.995$ Dedup\\{\scriptsize Outer Niche Branching +}\\{\scriptsize In-Basin Fast Exaptation Bursts}};
+
+\draw[arrow] (gen) -- node[above,font=\scriptsize\sffamily]{$o,\;T_v(o)$} (teach);
+\draw[arrow] (teach) -- node[above,font=\scriptsize\sffamily]{$h^{(\ell)}(T_v)$} (white);
+\draw[arrow] (teach) -- node[right,font=\scriptsize\sffamily]{$a^{(\ell)}(T_v)$} (sae);
+\draw[arrow] (white) -- node[right,font=\scriptsize\sffamily]{$\psi,\;\hat{V}_{\text{EoT}}^{\psi}$} (bald);
+\draw[darrow] (sae) -- node[above,font=\scriptsize\sffamily,color=efeAmber]{$\tilde{u}_{\text{EoT}}^{\text{sd}}$} (bald);
+\draw[arrow] (bald.south) -- ++(0,-0.46) -| node[pos=0.25,below,font=\scriptsize\sffamily]{Gumbel-top-$M_{\text{par}}$ winners $S_t$ (rank-1 Woodbury update $\Lambda_t \to \Lambda_{t+1}$)} (arch.south);
+\draw[arrow] (arch) -- node[left,font=\scriptsize\sffamily]{reproduce / burst} (gen);
+\end{tikzpicture}%
+}
+\caption{\textbf{LLM Latent-Space Picbreeder closed Active Inference loop.} Frozen LLM residual streams split into two decoupled lenses: (1) a \emph{strictly frozen} All-but-the-Top shrinkage-whitened spherical projection feeding exact Multi-Scale RFF-BLR sequential BatchBALD ($\Sigma_{t+1}\preceq\Sigma_t$), and (2) a 7-stage curated, conditional-active calibrated SAE concept bank paired with bandpass naturalness $R_{\text{nat}}$ and linear population-SD discrete EoT ($u_{\text{EoT}}^{\text{sd}}$, $\mathrm{ddof}=0$). Symmetric archive ranking ($u_{\text{detail,EoT}}$) and closed-loop exaptation bursts drive structural complexification across neural circuits (Tracks~1 \& 3) and discrete propositions/programs (Tracks~2A \& 2B).}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Frozen Whitened Multi-Scale RFF-BLR and the Online-Whitening No-Go Theorem}
+\label{sec:method_bald}
+
+Following \citet{efepicbreeder2026visual}, we define a well-typed conditional Gaussian predictive probe over $m$ independent latent readout dimensions conditioned on the deterministic representation $z(o) \in \Sunit^{d'-1}$:
+\begin{equation}
+p(\theta) = \prod_{j=1}^m \mathcal{N}(w_j \mid 0, \lambda^{-1} I_p), \qquad p(Y \mid z(o_i), \theta) = \prod_{j=1}^m \mathcal{N}\!\big(Y_j \mid w_j^\top \psi(z(o_i)),\, \hat{\sigma}^2_{\text{alea}}(o_i)\big),
+\label{eq:blr_model}
+\end{equation}
+where $\psi: \Sunit^{d'-1}\to\R^p$ ($p=1024$) is a frozen Multi-Scale Random Fourier Feature map \citep{rahimi2007rff} with bandwidths $\mathcal{L}_{\text{rff}}$ calibrated to empirical distance quantiles on a reference corpus $\mathcal{C}_{\text{ref}}$ and $\hat{\sigma}^2_{\text{alea}}(o_i) \ge \sigma_0^2 = 0.05$ is the empirical discrete EoT aleatoric variance. Under exact conjugate posterior $q_t(\theta) = \prod_{j=1}^m \mathcal{N}(w_j \mid \mu_{t,j}, \Sigma_t)$ ($\Sigma_t = \Lambda_t^{-1} \in \Sunit_{++}^p$ in \texttt{float64}), conditional BALD information gain \citep{houlsby2011bald} is exact in closed form:
+\begin{equation}
+I_t(o_i;\theta) = \frac{1}{2}\log\!\left(1 + \frac{\psi(z(o_i))^\top \Sigma_t \psi(z(o_i))}{\hat{\sigma}^2_{\text{alea}}(o_i)}\right) \ge 0.
+\label{eq:bald}
+\end{equation}
+To select $M_{\text{par}}$ diverse parents without batch-clone duplication \citep{kirsch2019batchbald,kulesza2012dpp}, we execute sequential rank-1 Woodbury downdates inside every generation's Boltzmann Gumbel-top-1 draw over within-generation z-scored Expected Free Energy:
+\begin{equation}
+\mathrm{Score}_{\text{outer}}(o_i) = \lambda_{\text{epi}}\,\tilde{I}_t(o_i;\theta) + \lambda_{\text{prag}}\,\tilde{u}_{\text{EoT}}^{\text{sd}}(o_i), \qquad \Lambda_{t+1} = \Lambda_t + \Psi_{S_t}^\top R_{S_t}^{-1} \Psi_{S_t}.
+\label{eq:outer_score}
+\end{equation}
+
+In frozen LLM residual streams, however, raw L2-normalized vectors $z_{\text{raw}} = h^{(\ell)}/\|h^{(\ell)}\|_2$ collapse into a narrow anisotropic cone ($\langle z_{\text{raw}}, z'_{\text{raw}}\rangle \in [0.89, 0.99]$; \citealp{ethayarajh2019anisotropy,godey2024anisotropy}) dominated by $r_{\text{rogue}} \in [1, 5]$ massive outlier directions \citep{timkey2021rogue,sun2024massive}.
+
+\begin{theorem}[Spectral Collapse and Premature False Familiarity Under Cone Anisotropy]
+\label{thm:anisotropy}
+Suppose raw L2-normalized residual embeddings $\{z_i\} \subset \Sunit^{d_{\text{model}}-1}$ occupy a spherical cap satisfying $\langle z_i, z_j\rangle \ge 1 - \varepsilon$ ($\varepsilon \ll \ell_{\min}^2$). Under the multi-scale spherical RBF kernel $k(z,z') = \frac{1}{|\mathcal{L}_{\text{rff}}|}\sum_{\ell\in\mathcal{L}_{\text{rff}}} \exp(-\|z-z'\|_2^2 / 2\ell^2)$ with $\bar{\kappa} = \frac{1}{|\mathcal{L}_{\text{rff}}|}\sum_{\ell}\ell^{-2}$ and noise $\hat{\sigma}^2_{\text{alea}} \le \sigma_{\max}^2$:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item The $n\times n$ Gram matrix $K_{ij}=k(z_i,z_j)$ satisfies $\lambda_1(K) \ge n(1 - \bar{\kappa}\varepsilon)$ and Roy--Vetterli effective rank collapses: $\erank(K) \le 1 + O(\bar{\kappa}\varepsilon\log(n/\bar{\kappa}\varepsilon)) \to 1$ as $\varepsilon\to 0$.
+    \item After $n_0$ winners enter $\Lambda_t$, any completely unseen artifact $o_{\text{new}}$ inside the cone suffers premature false familiarity: $\sigma^2_{\text{epi},t}(z_{\text{new}}) \le \frac{\sigma_{\max}^2}{n_0 + \lambda\sigma_{\max}^2} + \frac{3\bar{\kappa}\varepsilon}{\lambda}$.
+    \item Within the remaining $O(\varepsilon)$ variance, squared spherical distance decomposes orthogonally as $\|\Pi_{\text{rogue}}(z_i-z_j)\|_2^2 + \|\Pi_{\text{sem}}(z_i-z_j)\|_2^2$, causing BALD to chase rogue norm/positional variance when $\sum_{q\le r}\lambda_q \gg \sum_{q>r}\lambda_q$.
+\end{enumerate}
+\end{theorem}
+
+To cure Theorem~\ref{thm:anisotropy} without breaking Bayesian stationarity, we estimate a shrinkage-regularized All-but-the-Top whitening projection \emph{offline at $t=0$ over $\mathcal{C}_{\text{ref}}$ and freeze it permanently}:
+\begin{align}
+W_{\text{white}} &= (\Lambda_{\text{sem}} + \epsilon_{\text{white}} I_{d'})^{-1/2} U_{\text{sem}}^\top \in \R^{d'\times d_{\text{model}}}, \nonumber \\
+z(o) &= P_{\text{white}}(h^{(\ell)}(o)) = \frac{W_{\text{white}}(h^{(\ell)}(o)-\mu_{\text{ref}})}{\|W_{\text{white}}(h^{(\ell)}(o)-\mu_{\text{ref}})\|_2 + \epsilon_{\text{norm}}},
+\label{eq:frozen_white}
+\end{align}
+where $U_{\text{sem}} = [u_{r+1},\dots,u_{r+d'}]$ discards the top $r_{\text{rogue}}$ outlier eigenvectors \citep{mu2018allbuttop} and $\epsilon_{\text{white}} = \eta_w\,\mathrm{median}(\lambda_{r+1:r+d'})$ ($\eta_w = 0.1$) bounds $\|W_{\text{white}}\|_2 \le \epsilon_{\text{white}}^{-1/2}$ against OOD tail amplification.
+
+\begin{theorem}[Frozen Loewner Monotonicity vs.\ Online-Whitening No-Go]
+\label{thm:loewner}
+Let $\Psi_{\text{obs}}(o) = \psi(P_{\text{white}}(h^{(\ell)}(o))) \in \R^p$ be the observer feature map.
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Part A (Frozen $P_{\text{white}}$):} If $(W_{\text{white}},\mu_{\text{ref}},\Omega_\ell,b_\ell)$ are fixed for all $t\ge 0$, then $\Lambda_{t+1} \succeq \Lambda_t \succ 0 \implies \Sigma_{t+1} \preceq \Sigma_t$ in the Loewner order, guaranteeing exact monotonic contraction $I_{t+1}(o;\theta) \le I_t(o;\theta)$ for every fixed artifact $o$, exact infinite memory in $\mathcal{O}(p^2)$ space/time, and asymptotic contraction of degenerate clusters ($O(1/n_c)$).
+    \item \textbf{Part B (Online-Whitening No-Go):} If $P_{\text{white},t}$ is refitted online from evolving winners while maintaining $\Lambda_t$, then (i) moving $z_0 \mapsto z_1$ ($\arccos\langle z_0,z_1\rangle > 0$) projects a previously saturated winner $o^*$ back into $\mathrm{span}\{\psi(z_0)\}^\perp$, causing a \emph{strict BALD increase} $I_{t+1}(o^*;\theta) > I_t(o^*;\theta)$ and evolutionary revisit cycles; and (ii) because $\psi(z) = c\cos(\Omega z + b)$ is nonlinear, no fixed linear congruence $A_t^\top \Lambda_t A_t$ can transport $\Lambda_t$ into new whitened coordinates without $\mathcal{O}(t M_{\text{par}} p^2)$ full-history recomputation.
+\end{itemize}
+\end{theorem}
+Complete proofs of Theorems~\ref{thm:anisotropy}--\ref{thm:eot_cancel} and Propositions~\ref{prop:calibration}--\ref{prop:adam_ufrx} appear in Appendix~\ref{app:proofs}.
+
+\subsection{Curated Conditional-Active SAE Bank, Bandpass Naturalness, and Discrete EoT}
+\label{sec:method_sae_eot}
+
+Let $a_t^{(\ell)}(o) = \JumpReLU_\vartheta(W_{\text{enc}} h_t^{(\ell)}(o) + b_{\text{enc}}) \in \R_{\ge 0}^{D_{\text{SAE}}}$ denote per-token SAE activations ($D_{\text{SAE}} \in [16\text{k}, 32\text{k}]$; note that applying $\JumpReLU_\vartheta$ after averaging $h_t$ fails by non-commutativity, and naive max-pooling is length-hackable as $\Theta(\log L)$). Replacing unit-sphere CLIP cosines with naive LogSumExp over all $D_{\text{SAE}}$ pooled latents, $u_{\text{naive}}(o) = \tau^{-1}\log(\frac{1}{D_{\text{SAE}}}\sum_k e^{\tau a_k(o)})$, or naive unconditional corpus $z$-scoring $z_k^{\text{naive}} = (a_k - \mu_k)/\sigma_k$, triggers five provable collapses.
+
+\begin{theorem}[Five Failure Modes of Naive SAE LogSumExp and Corpus Z-Scoring]
+\label{thm:sae_traps}
+Let each SAE latent follow zero-inflated distribution $a_k = B_k X_k$ on $\mathcal{C}_{\text{ref}}$ with firing rate $f_k = \mathbb{P}(a_k>0)\in(0,1)$, active mean $\mu_k^+$, active SD $\sigma_k^+$, and $\mathrm{CV}_k = \sigma_k^+/\mu_k^+$. Then:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \emph{Structural Dominance:} If structural/BOS latents $\mathcal{B}$ exceed semantic activations by $\Delta s > 0$, their softmax weight satisfies $\sum_{b\in\mathcal{B}} w_b \ge [1 + \frac{D_{\text{SAE}}-|\mathcal{B}|}{|\mathcal{B}|}e^{-\tau\Delta s}]^{-1}$ ($w_{\text{sem}} < 10^{-80}$ at $\tau=20, \Delta s=10$).
+    \item \emph{Scale-Gauge Non-Invariance:} Rescaling $(W_{\text{enc},k}, b_{\text{enc},k}, \vartheta_k, d_k) \mapsto (c_k W_{\text{enc},k}, c_k b_{\text{enc},k}, c_k\vartheta_k, c_k^{-1}d_k)$ ($c_k>0$) leaves $\hat{h}$ identical while arbitrarily inflating $u_{\text{naive}}(a)$.
+    \item \emph{Feature-Splitting Mass Bias:} A concept split into $m_c$ correlated duplicates gains exact additive LogSumExp bias $u_{\text{naive}}(o_c) - u_{\text{naive}}(o_{c'}) \to \tau^{-1}\log m_c > 0$ and $m_c\times$ prior mixture weight.
+    \item \emph{Sparse Zero-Floor Asymmetry:} With $L_0 = s_0 \ll D_{\text{SAE}}$, the $(D_{\text{SAE}}-s_0)/D_{\text{SAE}}\approx 1$ zero floor swamps small-$\tau$ semantics while large $\tau$ collapses to an uncontrasted $\max_k a_k$ spike.
+    \item \emph{$\Theta(f_k^{-1/2})$ Rare-Feature Explosion Under Naive Z-Scoring:} By the law of total variance, $\sigma_k^2 = f_k(\mu_k^+)^2(\mathrm{CV}_k^2 + 1 - f_k)$. Evaluating $z_k^{\text{naive}}$ at an \emph{ordinary} firing $a_k = \mu_k^+$ yields
+    \begin{equation}
+    z_k^{\text{naive}}(\mu_k^+) = \frac{1 - f_k}{\sqrt{f_k(\mathrm{CV}_k^2 + 1 - f_k)}} \sim \frac{1}{\sqrt{f_k(1 + \mathrm{CV}_k^2)}} \qquad (f_k \to 0^+),
+    \label{eq:zscore_explosion}
+    \end{equation}
+    exploding rare idiosyncratic latents ($f_k \sim 10^{-5}$) by orders of magnitude above strong semantic concepts!
+\end{enumerate}
+\end{theorem}
+
+To eliminate all five traps simultaneously, we run an offline \textbf{7-stage SAE curation pipeline} on $\mathcal{C}_{\text{ref}}$: (1)~mid-to-late depth windowing ($50\%$--$77\%$ depth; \citealp{lad2024stages,skean2025layer}); (2)~compact width discipline ($16\text{k}$--$32\text{k}$); (3)~frequency-band and early-position rejection ($f_k\in[2\times 10^{-4}, 0.10]$); (4)~logit-lens output-causal alignment \citep{arad2025output}; (5)~single-token/subword lexical concentration rejection \citep{heap2025random}; (6)~combined decoder-cosine and corpus co-activation cluster deduplication enforcing $m_c \equiv 1$ ($M \in [64, 256]$; \citealp{chanin2024absorption,leask2025noncanonical}); and (7)~negative degeneracy controls $\mathcal{D}_-$ (structural SAE hubs + offline DiffMean degeneracy probes). For every curated latent $k \in \mathcal{D}_+$, we compute its conditional-active reference quantile $s_k^+ = \mathrm{Quantile}_{0.75}(\{a_k(x) : x\in\mathcal{C}_{\text{ref}}, a_k(x)>0\})$ and define:
+\begin{equation}
+\tilde{s}_k^+(o) \triangleq \tanh\!\left(\frac{a_k(o)}{s_k^+}\right) \in [0, 1).
+\label{eq:calibrated_sae}
+\end{equation}
+
+\begin{proposition}[Exact Gauge and Frequency Calibration of $\tilde{s}_k^+$]
+\label{prop:calibration}
+$\tilde{s}_k^+(o)$ is (i)~identically invariant under any positive diagonal SAE gauge $a_k\mapsto c_k a_k$, (ii)~frequency-equalized ($\tilde{s}_k^+ = \tanh(1)\approx 0.7616$ at $a_k = s_k^+$ regardless of $f_k$), and (iii)~zero-preserving, strictly monotone, and bounded in $[0,1)$, eliminating all five failure modes of Theorem~\ref{thm:sae_traps}.
+\end{proposition}
+
+To block both gibberish (high NLL) and verbatim repetition loops (artificially \emph{low} NLL), we pair curated broad log-odds $u_{\text{broad}}(o) = \tau^{-1}\log(\frac{1}{M}\sum_k e^{\tau\tilde{s}_k^+}) - \tau^{-1}\log(\frac{1}{A}\sum_a e^{\tau\tilde{s}_a^-}) + R_{\text{nat}}(o)$ with a two-sided bandpass naturalness floor that is \emph{identically zero} on fluent, non-repetitive, in-band artifacts:
+\begin{align}
+R_{\text{nat}}(o) &= -\eta_{\text{hi}}\ReLU(\NLL(o)-\nu_{\text{hi}}) - \eta_{\text{lo}}\ReLU(\nu_{\text{lo}}-\NLL(o)) \nonumber \\
+&\quad - \eta_{\text{rep}}\ReLU(\mathrm{Rep}_n(o)-r_0) - \eta_{\text{dm}}\ReLU(\mathrm{DM}(o)-\tau_{\text{dm}}),
+\label{eq:rnat}
+\end{align}
+where $\mathrm{DM}(o) = \|h^{(\ell)} - \hat{h}^{(\ell)}\|_2 / \|h^{(\ell)}\|_2$ guards against OOD SAE dark matter \citep{engels2024darkmatter}. Under truncated early-exit inference (halting at layer $\ell$ for $3.17\times$--$3.50\times$ CPU speedup), exact $\NLL(o)$ is computed via \emph{tail-continuation} (forwarding cached $H^{(\ell)}$ through layers $\ell+1\dots L_{\text{LLM}}-1$ and $W_U$) on the top-$K_{\text{cand}}=16$ pre-selection candidates before Boltzmann parent sampling and on all archive admissions, preventing outer-pool gibberish decoupling at $<19.5\%$ overhead.
+
+Finally, across $V$ discrete semantics-preserving transformations $\{T_v\}_{v=1}^V$, we define RKHS EoT aleatoric variance $\hat{V}_{\text{EoT}}^{\psi}(o) = \frac{1}{V}\sum_{v=1}^V \|\psi(T_v(o)) - \bar{\psi}(o)\|_2^2$, set $\hat{\sigma}^2_{\text{alea}}(o) = \sigma_0^2 + \alpha_{\text{jit}}\hat{V}_{\text{EoT}}^{\psi}(o)$, and define the linear population-SD EoT utility using strictly \textbf{population dispersion ($\mathrm{ddof}=0$, PyTorch \texttt{correction=0})}:
+\begin{equation}
+\SD_v^{\text{pop}}[u_v] \triangleq \sqrt{\frac{1}{V}\sum_{v=1}^V (u_v - \bar{u})^2}, \qquad u_{\text{EoT}}^{\text{sd}}(o) \triangleq \bar{u}(o) - \kappa_{\text{amb}}\,\SD_v^{\text{pop}}[u_v].
+\label{eq:eot_sd}
+\end{equation}
+
+\begin{proposition}[RKHS EoT Prior-Variance Identity and Spherical Bound]
+\label{prop:rkhs_eot}
+Under prior $w\sim\mathcal{N}(0,\lambda^{-1}I_p)$, $\E_w[\Var_T(w^\top\psi(T(o)))] = \lambda^{-1}\hat{V}_{\text{EoT}}^{\psi}(o)$, and $0 \le \hat{V}_{\text{EoT}}^{\psi}(o) = \frac{1}{V^2}\sum_{u,v}(1-k(z_u,z_v)) \le \min(1, \bar{\kappa}\,\hat{V}_{\text{EoT}}^z(o))$.
+\end{proposition}
+
+\begin{theorem}[Exact Zero-Gain Cancellation of Brittle Single-View Spikes]
+\label{thm:eot_cancel}
+Let an adversarial spike $o_{\text{adv}}$ score $u_{\text{lo}}+\Delta$ ($\Delta>0$) on view $T_1$ and $u_{\text{lo}}$ on views $T_{2:V}$ with $\hat{V}_{\text{EoT}}^{\psi}\ge \delta_{\text{adv}}^2$. Then:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \emph{Epistemic First-Sight Suppression:} $I_t(o_{\text{adv}};\theta)/I_t(o_{\text{inv}};\theta) \le \log(1+\sigma_{\text{epi}}^2/(\sigma_0^2+\alpha_{\text{jit}}\delta_{\text{adv}}^2)) / \log(1+\sigma_{\text{epi}}^2/\sigma_0^2) < 1$.
+    \item \emph{Linear-Pop-SD Exact Zero-Gain Cancellation:} With population $\mathrm{ddof}=0$, $\SD_v^{\text{pop}}[u_v] = \frac{\sqrt{V-1}}{V}\Delta$, hence $u_{\text{EoT}}^{\text{sd}}(o_{\text{adv}}) = u_{\text{lo}} + \frac{\Delta}{V}(1 - \kappa_{\text{amb}}\sqrt{V-1}) \le u_{\text{lo}}$ for \emph{all} $\Delta \ge 0$ iff $\kappa_{\text{amb}} \ge (V-1)^{-1/2}$. At $V=2$ and $\kappa_{\text{amb}}=1.0$, $u_{\text{EoT}}^{\text{sd}}(o) \equiv \min(u_1, u_2)$ identically (whereas PyTorch's default \texttt{correction=1} silently breaks this identity and over-penalizes below $\min(u_1,u_2)$).
+\end{enumerate}
+\end{theorem}
+
+\subsection{Symmetric Two-Timescale Cascading Exaptation}
+\label{sec:method_cascading}
+
+Following \citet{efepicbreeder2026visual}, outer evolution couples a slow open-ended exploration loop (periodic branching from least-branched niches every $\Delta t_{\text{branch}}=5$ gens) with an inner fast opportunistic exaptation burst (clade size $N_{\text{clade}}$, fresh clade-local RFF-BLR observer $\Lambda_{\text{clade},0}=\lambda I_p$, pragmatic weight $\lambda_{\text{prag}}^{\text{burst}}=3.0$, launched only when an unbursted niche clears in-basin threshold $\theta_{\text{burst}}>0$). Crucially, all archive insertions---in both Cascading and Flat arms---use the exact symmetric lexicographic key $\mathrm{Key}(o;c) = (u_{\text{detail,EoT}}(o;c), \mathrm{margin}_{\text{EoT}}(o), u_{\text{EoT}}^{\text{sd}}(o))$ with whitened cosine deduplication ($\tau_{\text{dup}}=0.995$, clone deadband $\delta_{\text{clone}}=5\times 10^{-4}$ for $\cos\ge 0.9995$).
+
+\begin{proposition}[Monotonic Retention and Immunity to Objective-Mismatch Eviction]
+\label{prop:archive_mono}
+Under symmetric $\mathrm{Key}(o;c)$ with $\tau_{\text{dup}}=0.995$ and $\delta_{\text{clone}}>0$: (i)~the $\#1$ elite detail score $u^*_{t,c}$ is monotonically non-decreasing in $t$, (ii)~a burst-refined elite can never be evicted by a vague broad-margin silhouette with lower $u_{\text{detail,EoT}}$, and (iii)~near-identical clones ($\cos\ge 0.9995$) occupy at most $1$ of $K_{\text{niche}}$ slots.
+\end{proposition}
+Ancestry tags $\tau(g)$ strictly separate \emph{in-burst concept shifts} ($\mathrm{is\_burst\_refined}=\text{True}$) from \emph{true outer cross-concept cascades} ($\mathrm{is\_burst\_refined}=\text{False}$, $c'\neq c^*\in\tau(g)$), under exact per-seed evaluation and $V=2$ forward-pass parity ($E_{\text{total}}^{\text{casc}} \equiv E_{\text{total}}^{\text{flat}}$).
+
+\subsection{The Principle of Representational Asymmetry, Four UFR Criteria, and Adam \texttt{UFR+X}}
+\label{sec:method_ufr}
+
+To evaluate \textbf{FER-Teacher $\to$ UFR-Student} without conflating weight-space structure with syntactic isolation, we lift all four criteria of \citet{kumar2025fer} and \citet{lehman2026ufr}:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{C1 (Exact Lossless Layerization \& Behavioral Parity):} Losslessly embed any evolved sparse DAG $g$ into a dense sequential network $M_{\text{evolved}}=\iota(g)$ ($\max_x \|M_{\text{evolved}}(x)-f_g(x)\|_\infty \le 10^{-5}$) and train identical-architecture Dense SGD ($M_{\text{SGD}}$) and ReLU/LoRA twins strictly to behavioral parity ($R^2 \ge 0.99$ / $\mathrm{PSNR}\ge 38$\,dB).
+    \item \textbf{C2 (Internal Reuse $N_{\text{novel}}$ \& Basis-Invariant PCA Regularity $L_{\mathcal{G}}^{\text{PCA}}$):} Count genuinely novel hidden maps ($|\Corr|\le 0.98$, $\SD > 10^{-4}$) and compute orthonormal PCA-basis even/odd domain-symmetry energy $L_{\mathcal{G}}^{\text{PCA}}$ (invariant to any hidden-layer orthogonal rotation).
+    \item \textbf{C3 (Active Column Sweeps \& Validity-Conditioned Axis Sparsity $\Fact(r)$):} Sweep shared random directions $W_\ell[:,j] + \delta u$ strictly on active sweeps, measuring straightness $\mathrm{Str}$, local curvature $\kappa_{\text{sweep}}$, mid-sweep jitter $\bar{V}_{\text{jit}}$, and validity-conditioned Hoyer--monotonicity SAE axis sparsity $\Fact(r) = \mathbf{1}[\text{valid}]\cdot\frac{\sqrt{M}-\|\Delta\tilde{a}\|_1/\|\Delta\tilde{a}\|_2}{\sqrt{M}-1}\cdot\Mono(\tilde{a}_{k^*})$ (solving the high-dimensional random-orthogonality trap).
+    \item \textbf{C4 (Exact \texttt{UFR+X} Continual-Edit Double Dissociation):} Fine-tune Sparse-DAG EFE, Dense Layerized \texttt{UFR+X} (identical initial function plus exact-zero off-support weights), Dense SGD Twin, and ReLU/LoRA controls under both Adam and vanilla SGD on UFR-compatible vs.\ UFR-incompatible masked edits.
+\end{enumerate}
+
+\begin{proposition}[Exact Step-1/Step-2 Adam \texttt{UFR+X} Off-Support Awakening]
+\label{prop:adam_ufrx}
+Let $M_{\text{evolved}}=\iota(g)$ be a lossless dense \texttt{LayerizedDAG} with exact-zero off-support weights $W_{ij}^{(\ell)}=0$ for $(i,j)\in\bar{\Omega}_\ell$. Under Adam ($\beta_1,\beta_2\in(0,1)$, step size $\eta$, stabilizer $\epsilon$) minimizing masked loss $\mathcal{L}_{\mathcal{M}}$:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item On Step~1, every active-path off-support weight $(i,j)\in\bar{\Omega}_L$ with nonzero gradient $g_{ij}^{(1)}$ receives bias-corrected update $\Delta W_{ij}^{(L,1)} = -\eta g_{ij}^{(1)}/(|g_{ij}^{(1)}|+\epsilon) \approx -\eta\,\mathrm{sign}(g_{ij}^{(1)})$, awakening $100\%$ of output-layer off-support weights to full amplitude $\pm\eta$ regardless of how small $|g_{ij}^{(1)}|$ is.
+    \item On Step~2, those awakened weights backpropagate nonzero error into $\bar{\Omega}_{L-1}$, where Adam amplifies zero-initialized weights with $g^{(1)}=0, g^{(2)}\neq 0$ to amplitude $\eta\sqrt{1+\beta_2}/(1+\beta_1) \approx 0.744\,\eta$, recruiting dense FER shortcuts within $L$ steps.
+    \item Under support-preserved Sparse-DAG fine-tuning, off-support recruitment is identically zero; under vanilla SGD, Step-1/Step-2 jumps scale as $\mathcal{O}(\eta|g|)$ and $\mathcal{O}(\eta^2|g|^2)$, cleanly isolating Adam's scale-normalization amplification.
+\end{enumerate}
+\end{proposition}
+
+Crucially, Table~\ref{tab:substrates} formalizes why we run a \textbf{Multi-Track Hybrid Design}: discrete continuous soft prompts are mathematically disqualified off the vocabulary manifold \citep{schwinn2024softprompt}; Track~2A natural-language propositions deliver rich open-ended LLM concept discovery but can only test compositional/behavioral UFR; whereas Tracks~1 and~3 prove all four weight-space criteria literally with zero metaphor.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Substrate audit against Criteria C1--C4.} Continuous soft prompts are disqualified off-manifold \citep{schwinn2024softprompt}. Pairing Track~1 (unlabeled neural fields), Track~2A/2B (open-ended propositions and executable ASTs), and Track~3 (shared-weight modular router over real Track-2A propositions) provides both open-ended LLM concept discovery and literal weight-space proof.}
+\label{tab:substrates}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Student Substrate} & \textbf{C1: Lossless Parity} & \textbf{C2: Novel Maps / PCA} & \textbf{C3: Continuous Sweeps} & \textbf{C4: Literal \texttt{UFR+X}} & \textbf{LLM Concept Breadth} \\
+\midrule
+Continuous Soft-Prompt (Disqualified) & Off-manifold & Off-manifold & Adversarial & Disqualified & Exploitable \\
+Track 2A: Natural-Language Propositions & Surrogate (LoRA/GCG) & Analog (MDL/reuse) & Discrete swaps & Structural isolation & Maximum (live LLM) \\
+Track 2B: Executable AST-DAG + Stitch & Surrogate & Sub-expr dedup & $\theta_{\text{const}}$ (BPE cliff) & Partial & Narrow--Moderate \\
+Track 1: Unlabeled Neural Field (NEAT) & \textbf{Formally Exact} & \textbf{Formally Exact} & \textbf{Formally Exact} & \textbf{Formally Exact} & Offline Teacher Field \\
+\textbf{Track 3: Shared-Weight Router Bridge} & \textbf{Formally Exact} & \textbf{Formally Exact} & \textbf{Formally Exact} & \textbf{Formally Exact} & \textbf{Real Track-2A Concepts} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ============================================================================
+\section{Weight-Space FER-to-UFR Neural Distillation (Track 1)}
+\label{sec:track1}
+
+\paragraph{Experimental Protocol.}
+To test Hypothesis~H4 literally in identical weight space, Track~1 evolves unlabeled sparse NEAT neural fields $f_g: \R^r \to \R^{d_{\text{out}}}$ over $P=4{,}096$ WikiText-2 corpus points projected into early-layer whitened coordinates (isomorphic to visual CPPNs mapping $(x,y,d,1)$ over pixel grids), scored completely goal-free by frozen mid-to-late Teacher SAE concept fields ($M=64$ curated concepts) via split-corpus EoT ($V=2$) and frozen-whitened RFF-BLR BALD. We test three frozen teachers across $5$ matched seeds ($\{42,137,256,512,1024\}$; cumulative wall time $2{,}218.2$\,s on 6 CPU threads):
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{\texttt{Gemma-3-1B}} (\texttt{google/gemma-3-1b-pt}, Layer~17 \texttt{resid\_post}, Gemma Scope~2 16k JumpReLU, \texttt{apply\_\allowbreak b\_dec\_\allowbreak to\_input=False}, $12{,}480$ evals/arm);
+    \item \textbf{\texttt{Gemma-2-2B} Matryoshka} (\texttt{google/gemma-2-2b}, Layer~20 \texttt{resid\_post}, 32k Matryoshka BatchTopK, \texttt{apply\_\allowbreak b\_dec\_\allowbreak to\_input=True}, $12{,}480$ evals/arm);
+    \item \textbf{$Z_{17}\times Z_{17}$ Algorithmic Torus} ($289$ grid points, $16$ exact harmonic concepts, $7{,}200$ evals/arm; companion to \citealp{nanda2023grokking,zhong2023clockpizza}).
+\end{enumerate}
+Every evolved elite is losslessly ported via \texttt{LayerizedCircuit} and paired with behavioral-parity Dense SGD and ReLU MLP twins, plus Fixed-Goal direct evolution and Flat EFE controls.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Track 1 weight-space FER$\to$UFR distillation showdown ($n=5$ seeds, $\text{mean}\pm\text{SD}$, $\mathrm{ddof}=1$).} Across both real frozen LLM+SAE teachers, autonomous Cascading EFE passes every core H4 gate ($5/5$ seeds, $p_{\text{two}}=0.0625$, $p_{\text{one}}=0.03125$) on lossless porting, twin parity, novel latent reuse, PCA symmetry energy, Adam \texttt{UFR+X} forgetting, Proposition~\ref{prop:adam_ufrx} awakening, and incompatible-edit dissociation. Candid caveats on dense column-sweep $\Fact(r)$ and the $Z_{17}\times Z_{17}$ companion are reported in full.}
+\label{tab:track1}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric (Cascading EFE vs.\ Twins)} & \textbf{Gemma-3-1B (L17 GS2 16k)} & \textbf{Gemma-2-2B (L20 Matryoshka 32k)} & \textbf{$Z_{17}\times Z_{17}$ Algorithmic Torus} \\
+\midrule
+Lossless Port Max $|\Delta|$ ($30$ ports each) & $\le 1.82\times 10^{-6}$ (30/30) & $\le 8.35\times 10^{-7}$ (30/30) & $\le 1.20\times 10^{-7}$ (30/30) \\
+Dense SGD Twin Parity ($R^2$ / PSNR) & $0.9974\pm 0.0028$ / $46.3$\,dB & $0.9950\pm 0.0084$ / $46.3$\,dB & $0.8209\pm 0.3379$ / $38.1$\,dB \\
+\midrule
+Novel Latent Maps $\rho_{\text{novel}}$ (EFE vs.\ SGD) & $\mathbf{0.196\pm 0.057}$ vs.\ $0.875\pm 0.087$ & $\mathbf{0.233\pm 0.078}$ vs.\ $0.903\pm 0.126$ & $\mathbf{0.300\pm 0.182}$ vs.\ $0.784\pm 0.254$ \\
+\quad Ratio / Wins / 95\% Diff CI & $\mathbf{4.46\times}$ ($5/5$) / $[-0.768,-0.586]$ & $\mathbf{3.88\times}$ ($5/5$) / $[-0.738,-0.593]$ & $\mathbf{2.62\times}$ ($5/5$) / $[-0.693,-0.275]$ \\
+Novel Latent Maps (EFE vs.\ ReLU) & $0.196$ vs.\ $0.808$ ($\mathbf{4.12\times}$, $5/5$) & $0.233$ vs.\ $0.819$ ($\mathbf{3.52\times}$, $5/5$) & $0.300$ vs.\ $0.661$ ($2.21\times$, $4/5$) \\
+PCA Symmetry $L_{\mathcal{G}}^{\text{PCA}}$ (EFE vs.\ SGD) & $\mathbf{0.429\pm 0.049}$ vs.\ $0.748\pm 0.113$ & $\mathbf{0.260\pm 0.159}$ vs.\ $0.709\pm 0.104$ & $0.669\pm 0.165$ vs.\ $0.706\pm 0.430$ \\
+\quad $\Delta\%$ / Ratio / Wins / 95\% CI & $\mathbf{-42.7\%}$ ($1.74\times$, $5/5$) / $[-0.413,-0.245]$ & $\mathbf{-63.3\%}$ ($2.72\times$, $5/5$) / $[-0.533,-0.381]$ & $-5.2\%$ ($1.06\times$, $2/5$) / $[-0.271,+0.153]$ \\
+PCA Symmetry (EFE vs.\ ReLU) & $0.429$ vs.\ $0.996$ ($\mathbf{2.32\times}$, $5/5$) & $0.260$ vs.\ $0.824$ ($\mathbf{3.17\times}$, $5/5$) & $0.669$ vs.\ $0.463$ ($1/5$) \\
+Dense Col-Sweep $\Fact(r)$ (EFE vs.\ SGD / Fixed) & $0.353$ vs.\ $0.442$ ($0/5$) / $0.324$ ($4/5$) & $0.322$ vs.\ $0.404$ ($0/5$) / $0.235$ ($4/5$) & $0.426$ vs.\ $0.399$ ($3/5$) / $0.374$ ($4/5$) \\
+\midrule
+Compat Adam MSE: Sparse-DAG EFE & $\mathbf{0.00555\pm 0.00239}$ & $\mathbf{0.00178\pm 0.00232}$ & $0.00316\pm 0.00332$ \\
+Compat Adam MSE: Dense \texttt{UFR+X} & $0.00868\pm 0.00229$ ($\mathbf{1.56\times}$, $5/5$) & $0.00458\pm 0.00173$ ($\mathbf{2.57\times}$, $5/5$) & $0.00240\pm 0.00143$ ($3/5$ wins) \\
+Compat Adam MSE: Dense SGD Twin & $0.00962\pm 0.00274$ ($\mathbf{1.73\times}$, $5/5$) & $0.00574\pm 0.00435$ ($\mathbf{3.22\times}$, $5/5$) & $0.04892\pm 0.06311$ ($15.48\times$, $3/5$) \\
+Compat Adam MSE: ReLU MLP Twin & $0.01307\pm 0.00153$ ($\mathbf{2.35\times}$, $5/5$) & $0.00834\pm 0.00485$ ($\mathbf{4.68\times}$, $5/5$) & $0.06505\pm 0.07826$ ($20.59\times$, $4/5$) \\
+Vanilla SGD vs.\ Adam on Dense \texttt{UFR+X} & $0.00377$ vs.\ $0.00868$ ($\mathbf{2.30\times}$, $5/5$) & $0.00183$ vs.\ $0.00458$ ($\mathbf{2.51\times}$, $5/5$) & $0.07730$ vs.\ $0.00240$ ($3/5$ wins) \\
+Prop.~\ref{prop:adam_ufrx} Step-1 / Step-2 Awakening (Adam vs.\ SGD) & $\mathbf{99.3\%}$ / $\mathbf{94.4\%}$ vs.\ $0.0\%$ / $0.0\%$ & $\mathbf{96.5\%}$ / $\mathbf{96.4\%}$ vs.\ $0.0\%$ / $0.0\%$ & $65.1\%$ / $85.9\%$ vs.\ $0.1\%$ / $0.1\%$ \\
+Incompat Control Adapt (Compat $\to$ Incompat) & $0.292 \to 0.823$ (dissociated) & $0.415 \to 0.816$ (dissociated) & $0.011 \to 0.762$ (dissociated) \\
+\midrule
+Cascading Niches / Retention / Outer Cascades & $52.6\pm 2.2$ / $\mathbf{100\%}$ / $157.2\pm 32.0$ & $48.4\pm 2.3$ / $\mathbf{100\%}$ / $66.4\pm 32.9$ & $14.8\pm 1.1$ / $\mathbf{100\%}$ / $17.4\pm 4.8$ \\
+Cascading vs.\ Flat Max / Top-8 $u_{\text{det}}$ & $\mathbf{0.384}$ vs.\ $0.368$ ($5/5$) / $0.310$ vs.\ $0.306$ & $0.423$ vs.\ $0.397$ ($3/5$) / $\mathbf{0.349}$ vs.\ $0.337$ ($5/5$) & $\mathbf{0.731}$ vs.\ $0.723$ ($5/5$) / $0.585$ vs.\ $0.582$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/track1_ufr_showdown.png}
+\caption{\textbf{Track 1 weight-space FER$\to$UFR distillation showdown.} Across \texttt{Gemma-3-1B} (L17 JumpReLU) and \texttt{Gemma-2-2B} (L20 Matryoshka), autonomous EFE-evolved sparse neural fields construct identical behavior ($R^2 \ge 0.995$, $46.3$\,dB) with $3.88\times$--$4.46\times$ fewer novel internal maps ($5/5$ seeds) and $-42.7\%$ to $-63.3\%$ lower orthonormal PCA symmetry energy ($5/5$ seeds) than identical-architecture Dense SGD and ReLU twins, while achieving $100\%$ burst retention and massive cross-concept cascading.}
+\label{fig:track1_ufr}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/track1_forgetting_flip.png}
+\caption{\textbf{Track 1 continual-edit catastrophic forgetting double dissociation and Proposition~\ref{prop:adam_ufrx} (panel D, labeled ``Prop.~6'') verification.} Preserving the sparse evolved DAG cuts compatible-edit Adam forgetting $1.56\times$--$3.22\times$ vs.\ Dense \texttt{UFR+X} and Dense SGD twins ($5/5$ seeds on both LLM teachers), while Adam immediately awakens $96.5\%$--$99.3\%$ of exact-zero off-support weights on Step~1 ($94.4\%$--$96.4\%$ on Step~2) versus $0.0\%$ under vanilla SGD.}
+\label{fig:track1_forgetting}
+\end{figure}
+
+\paragraph{Results and Candid Caveats.}
+Table~\ref{tab:track1} and Figures~\ref{fig:track1_ufr}--\ref{fig:track1_forgetting} establish our first major positive result: \textbf{every core H4 weight-space gate passes across $5/5$ seeds on both real frozen LLM+SAE teachers}. On \texttt{Gemma-3-1B} and \texttt{Gemma-2-2B} Matryoshka, $60/60$ lossless ports verify $\max|\Delta| \le 1.82\times 10^{-6}$ and $8.35\times 10^{-7}$ respectively, eliminating any under-trained SGD confound ($46.3$\,dB parity). Yet autonomous EFE circuits reuse internal regularities dramatically more compactly ($4.46\times$ and $3.88\times$ fewer novel maps, $5/5$) and exhibit far cleaner rotation-invariant PCA symmetry ($-42.7\%$ and $-63.3\%$, $5/5$). Under localized compatible edits, Sparse-DAG EFE cuts held-out Adam forgetting $1.56\times$/$2.57\times$ vs.\ Dense \texttt{UFR+X} ($5/5$), $1.73\times$/$3.22\times$ vs.\ Dense SGD Twin ($5/5$), and $2.35\times$/$4.68\times$ vs.\ ReLU MLP ($5/5$), while switching Dense \texttt{UFR+X} from Adam to vanilla SGD drops forgetting $2.30\times$/$2.51\times$ ($5/5$), directly validating Proposition~\ref{prop:adam_ufrx} ($99.3\%$/$96.5\%$ Step-1 awakening vs.\ $0.0\%$ under SGD). Moreover, incompatible edits sharply raise Sparse-DAG adaptation error ($0.292\to 0.823$ and $0.415\to 0.816$), confirming Lehman--Stanley double dissociation.
+
+Two candid limitations merit explicit reporting:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \emph{Dense Column-Sweep $\Fact(r)$ Caveat:} When sweeping \emph{dense} random unit vectors $u$ inside the ported \texttt{LayerizedCircuit}, EFE trails Dense SGD on $\Fact(r)$ ($0.353$ vs.\ $0.442$ on \texttt{Gemma-3-1B}, $0.322$ vs.\ $0.404$ on \texttt{Gemma-2-2B}, $0/5$; though beating Fixed-Goal $4/5$ on both). Mechanistically, because $67.7\%$--$69.5\%$ of layerized matrix entries are exact-zero off-support connections, dense $u$ injects perturbations into dormant \texttt{UFR+X} paths that were never evolved, fracturing the sweep exactly as Adam does during \texttt{UFR+X} fine-tuning.
+    \item \emph{$Z_{17}\times Z_{17}$ Compactness Barrier and Sub-Gate Nuance:} On the exact modular torus, evolved NEAT circuits are so compact that Dense SGD twins hit an optimization compactness barrier ($R^2=0.8209\pm 0.3379$), causing high variance on $L_{\mathcal{G}}^{\text{PCA}}$ ($2/5$ wins) and a single outlier seed on Adam \texttt{UFR+X} ($3/5$ wins despite $15.48\times$ lower mean forgetting vs.\ SGD Twin). Importantly, EFE still wins novel-map reuse $5/5$ ($2.62\times$) and active $\Fact(r)$ ($0.426$ vs.\ $0.399$, $3/5$).
+\end{enumerate}
+
+% ============================================================================
+\section{Open-Ended Concept Evolution: Observer Ablation, SAE Traps, and the Mad-Libs Deepity Cure (Track 2A)}
+\label{sec:track2a}
+
+Having proved weight-space FER$\to$UFR on offline teacher fields, we move directly into \emph{live, open-ended text evolution} inside frozen \texttt{Gemma-3-1B} (\texttt{L17 resid\_post}, Gemma Scope~2 16k JumpReLU, BF16; pre-flight isotropy, trap, Loewner, and KV-cache parity checks all pass in Appendix~\ref{app:preflight}). Rather than sanitizing early failures, we report the complete falsification arc---two diagnostic ablations ($432{,}000$ total evaluations) that exposed critical failure modes, followed by the targeted three-part cure that resolved them.
+
+\subsection{Epistemic Observer and Anisotropy Ablation}
+\label{sec:observer_ablation}
+
+We compare five epistemic observer regimes over $5$ seeds $\times$ $150$ generations $\times$ $48$ population ($180{,}000$ evaluations, $273.08$\,min) on compositional Concept-DAG genomes: (1)~\textbf{Full Frozen BatchBALD} (frozen All-but-Top + shrinkage whitening + sequential rank-1 Woodbury BatchBALD + EoT aleatoric variance), (2)~\textbf{Raw Unwhitened RFF}, (3)~\textbf{Online-Whitened RFF} (refitting $P_{\text{white},t}$ every 15 gens), (4)~\textbf{Whitened ASAL $k$-NN} \citep{kumar2024asal}, and (5)~\textbf{LLM-as-Judge (Rubric)} (reproducing \citealp{earle2026vlmpicbreeder}).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Track 2A five-regime epistemic observer ablation ($180{,}000$ evaluations, $n=5$ seeds, $\text{mean}\pm\text{SD}$, $\mathrm{ddof}=1$).} Full Frozen BatchBALD live-confirms Theorem~\ref{thm:loewner}B against Online Whitening ($5.13\times$ lower revisit, $5/5$) and reproduces \texttt{VLM-Picbreeder} mode collapse on LLM-as-Judge ($101.4\times$ higher revisit, $5/5$), while cutting EoT jitter $1.37\times$/$1.51\times$ vs.\ ASAL $k$-NN and Raw Unwhitened ($5/5$). Candidly, H1's kill criterion triggers against Raw Unwhitened on archive Gram $\erank$, Vendi, and niches due to cone-collapsed high-jitter drift.}
+\label{tab:observer}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Observer Regime} & \textbf{Arch.\ Gram $\erank$} & \textbf{Arch.\ Vendi} & \textbf{Winner KoLeo} & \textbf{Lag-10 Revisit} & \textbf{Mean $\hat{V}_{\text{EoT}}$} & \textbf{Valid Niches} & \textbf{Top-8 $u_{\text{det}}$} \\
+\midrule
+\textbf{Full Frozen BatchBALD} & $13.59\pm 1.44$ & $7.04\pm 0.63$ & $\mathbf{-2.993\pm 0.429}$ & $\mathbf{0.00631\pm 0.00278}$ & $\mathbf{0.0435\pm 0.0027}$ & $39.0\pm 5.3$ & $0.939\pm 0.007$ \\
+Online-Whitened RFF & $10.90\pm 1.02$ & $5.66\pm 0.50$ & $-2.512\pm 0.049$ & $0.03238\pm 0.02396$ & $0.0395\pm 0.0039$ & $32.6\pm 3.3$ & $0.943\pm 0.018$ \\
+Whitened ASAL $k$-NN & $13.72\pm 1.94$ & $6.74\pm 0.88$ & $-4.252\pm 0.289$ & $0.01131\pm 0.00469$ & $0.0595\pm 0.0043$ & $43.8\pm 8.0$ & $0.943\pm 0.009$ \\
+Raw Unwhitened RFF & $18.35\pm 1.86$ & $9.17\pm 0.65$ & $-8.237\pm 0.270$ & $0.02417\pm 0.00785$ & $0.0657\pm 0.0056$ & $59.2\pm 7.6$ & $0.921\pm 0.011$ \\
+LLM-as-Judge (Rubric) & $7.97\pm 1.08$ & $4.36\pm 0.54$ & $-9.494\pm 1.184$ & $0.64000\pm 0.14827$ & $0.0501\pm 0.0137$ & $29.2\pm 5.2$ & $0.929\pm 0.023$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/observer_ablation.png}
+\caption{\textbf{Track 2A five-regime epistemic observer ablation ($180{,}000$ evaluations).} Full Frozen BatchBALD is the only regime maintaining lag-10 revisit $<0.01$ on $5/5$ seeds, cleanly beating Online Whitening on Gram $\erank$ ($1.25\times$), Vendi ($1.24\times$), and revisit ($5.13\times$), and crushing LLM-as-Judge ($101.4\times$ lower revisit). Raw Unwhitened achieves broader archive coverage via cone-collapsed, duplicate-heavy ($\text{Winner KoLeo}=-8.24$), high-jitter ($\hat{V}_{\text{EoT}}=0.0657$) drift.}
+\label{fig:observer}
+\end{figure}
+
+Table~\ref{tab:observer} and Figure~\ref{fig:observer} yield three clean theoretical validations and one candid refutation:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Theorem~\ref{thm:loewner}B Live-Confirmed:} Online Whitening suffers $5.13\times$ higher lag-10 revisit ($0.03238$ vs.\ $0.00631$, $5/5$, CI $[-0.0465,-0.0143]$) and loses $5/5$ on Archive Gram $\erank$ ($1.25\times$), Vendi ($1.24\times$), and semantic entropy ($1.18\times$).
+    \item \textbf{\texttt{VLM-Picbreeder} Collapse Reproduced Live:} LLM-as-Judge collapses to $0.64000$ lag-10 revisit ($101.4\times$ worse, $5/5$), $-9.494$ Winner KoLeo, and $58\%$ slower wall-clock time ($920.5$\,s vs.\ $582.4$\,s, $5/5$).
+    \item \textbf{Epistemic Jitter Shield Confirmed:} Full Frozen BatchBALD cuts mean $\hat{V}_{\text{EoT}}$ $1.37\times$ vs.\ ASAL $k$-NN ($5/5$, CI $[-0.0196,-0.0122]$) and $1.51\times$ vs.\ Raw Unwhitened ($5/5$, CI $[-0.0270,-0.0178]$) while winning Winner KoLeo $5/5$ against both ($+1.26$ and $+5.24$\,nats) and remaining the \emph{only} regime with lag-10 revisit $<0.01$ on $5/5$ seeds.
+    \item \textbf{Candid H1 Kill-Criterion Diagnosis:} Unexpectedly, Raw Unwhitened RFF beats Full Frozen BatchBALD $5/5$ on Archive Gram $\erank$ ($18.35$ vs.\ $13.59$), Vendi ($9.17$ vs.\ $7.04$), and valid niches ($59.2$ vs.\ $39.0$). Mechanistic inspection explains why: inside \texttt{Gemma-3-1B}'s extreme cone ($\cos\approx 0.996$), raw BALD collapses rapidly (Theorem~\ref{thm:anisotropy}), turning Boltzmann selection into noisy, shallow-tree ($20.6$ vs.\ $22.3$ nodes, $5/5$), duplicate-heavy ($\text{Winner KoLeo}=-8.24$), high-jitter ($\hat{V}_{\text{EoT}}=0.0657$, $3.83\times$ higher revisit) quasi-random drift that sprays across more templates at lower detail quality ($0.921$ vs.\ $0.939$, $4/5$). We therefore record H1 honestly as \textbf{Partial / Mixed}.
+\end{itemize}
+
+\subsection{SAE Calibration, Live Theorem~\ref{thm:sae_traps} Traps, and the Mad-Libs Deepity Discovery}
+\label{sec:sae_eot_ablation}
+
+Next, we run an 8-regime SAE calibration and discrete EoT ablation ($7$ evolved regimes $\times$ $150$ gens $\times$ $48$ pop $= 252{,}000$ evolved evaluations plus a matched-size Random Mad-Libs Null; $248.07$\,min) on \texttt{Gemma-3-1B} under $V_{\text{audit}}=5$ out-of-sample verification (3 unseen neutral wrappers + 2 perturbations).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Track 2A eight-regime SAE calibration and discrete EoT ablation ($252{,}000$ evolved evaluations, $n=5$ seeds, $\text{mean}\pm\text{SD}$, $\mathrm{ddof}=1$).} Full Curated SAE+EoT sweeps $5/5$ seeds on valid $V_5$ niches against every non-EoT control ($1.76\times$--$11.56\times$), live-exposing Theorem~\ref{thm:sae_traps} traps ($3{,}216$ raw hub / $1{,}442\sigma$ rare-feature explosion), yet triggers H2's kill criterion on both $100\%$ blind Mad-Libs Deepity ($\NLL=5.93$) and a modest $1.25\times$ $V_5$ FP reduction vs.\ No-EoT.}
+\label{tab:sae_eot}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Regime} & \textbf{Valid Niches $V_5$} & \textbf{Arch.\ Yield $V_5$ (\%)} & \textbf{FP Rate $V_5$ (\%)} & \textbf{Top-8 $u_{\text{det}}$ $V_5$} & \textbf{Mean NLL} & \textbf{Gram $\erank$} & \textbf{Lag-10 Revisit} \\
+\midrule
+\textbf{Full Curated SAE + EoT} & $\mathbf{41.6\pm 6.6}$ & $\mathbf{96.8\pm 1.3}$ & $3.21\pm 1.31$ & $\mathbf{0.819\pm 0.039}$ & $5.93\pm 0.10$ & $13.91\pm 1.00$ & $0.0065\pm 0.0031$ \\
+No-EoT Single-View & $36.4\pm 5.6$ & $96.0\pm 2.8$ & $4.03\pm 2.78$ & $0.796\pm 0.022$ & $5.91\pm 0.07$ & $14.29\pm 1.49$ & $0.0077\pm 0.0019$ \\
+No-BALD Pragmatic-Only & $23.6\pm 3.8$ & $95.7\pm 2.7$ & $4.27\pm 2.74$ & $0.779\pm 0.080$ & $6.04\pm 0.05$ & $6.60\pm 0.95$ & $0.8413\pm 0.0389$ \\
+Naive Z-Score SAE (Thm.~\ref{thm:sae_traps}(5)) & $22.4\pm 2.1$ & $92.4\pm 1.4$ & $7.55\pm 1.40$ & $0.539\pm 0.072$ & $5.75\pm 0.13$ & $23.39\pm 0.50$ & $0.0096\pm 0.0045$ \\
+Naive All-SAE LSE (Thm.~\ref{thm:sae_traps}(1)) & $12.0\pm 2.3$ & $92.7\pm 3.4$ & $7.30\pm 3.37$ & $0.449\pm 0.039$ & $5.65\pm 0.17$ & $13.59\pm 2.82$ & $0.0148\pm 0.0121$ \\
+Random Mad-Libs Null & $10.2\pm 2.3$ & $71.3\pm 5.6$ & $2.85\pm 0.87$ & $0.557\pm 0.063$ & $6.24\pm 0.03$ & $14.23\pm 1.13$ & $0.0000\pm 0.0000$ \\
+Pure Epistemic BALD & $8.4\pm 1.5$ & $56.6\pm 5.0$ & $8.12\pm 1.71$ & $0.456\pm 0.049$ & $6.33\pm 0.11$ & $13.56\pm 0.28$ & $0.0001\pm 0.0003$ \\
+Fixed Single-Concept & $3.6\pm 2.2$ & $96.9\pm 2.6$ & $0.00\pm 0.00$ & $0.779\pm 0.021$ & $6.07\pm 0.18$ & $2.39\pm 0.30$ & $0.7919\pm 0.0720$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/sae_eot_ablation.png}
+\caption{\textbf{Track 2A eight-regime SAE calibration and discrete EoT ablation ($252{,}000$ evolved evaluations).} Calibrated SAE+EoT sweeps $5/5$ seeds on valid $V_5$ niches over Pure Epistemic ($4.95\times$), Fixed Single-Concept ($11.56\times$), Naive All-SAE ($3.47\times$), Naive Z-Score ($1.86\times$), No-BALD ($1.76\times$), and Random Mad-Libs Null ($4.08\times$), while live-confirming both Theorem~\ref{thm:sae_traps} collapse modes ($3{,}216$ structural hub dominance and $1{,}442\sigma$ rare-feature explosion).}
+\label{fig:sae_eot}
+\end{figure}
+
+Table~\ref{tab:sae_eot} and Figure~\ref{fig:sae_eot} confirm every quantitative prediction of Theorem~\ref{thm:sae_traps} in live evolution: \texttt{naive\_all\_\allowbreak sae\_lse} locks onto raw structural hubs (\texttt{sae=197} and \texttt{sae=23}, peak activation $3{,}216.0$, $78.5\%$ top-1 dominance, only $0.21\%$ curated overlap), while \texttt{naive\_zscore\_\allowbreak sae} explodes ultra-rare idiosyncratic features (\texttt{sae=12397} and \texttt{12428}, peak \textbf{$1{,}441.9\sigma$}, $57.3\%$ dominance, $0.00\%$ curated overlap). Full Curated SAE+EoT dominates every non-EoT baseline $5/5$ on valid $V_5$ niches ($41.6$ vs.\ $8.4$ Pure Epistemic [$4.95\times$], $3.6$ Fixed [$11.56\times$], $12.0$ Naive All-SAE [$3.47\times$], $22.4$ Naive Z-Score [$1.86\times$], $23.6$ No-BALD [$1.76\times$], $10.2$ Random Null [$4.08\times$]) and cuts revisit $120.9\times$ vs.\ Fixed and $128.5\times$ vs.\ No-BALD ($5/5$).
+
+\textbf{Candid Discovery of the Mad-Libs Deepity Failure (H2 Refutation):}
+Crucially, however, conducting a blind qualitative audit of Seed-42's Top-16 elites exposed an unmistakable failure mode that automated scores missed completely: \textbf{16/16 (100.0\%) of Top-16 elites were semantically surreal ``Mad-Libs Deepity''} (mean $\NLL = 5.93$, just under the loose $\nu_{\text{hi}}=6.5$ gate), assembling grammatically well-formed yet physically nonsensical mechanical jargon onto a single universal carrier skeleton (e.g., Rank~1 \texttt{c066\_weight} [\texttt{sae=1473}]: \emph{``Within a glacier, a serrated coil adapts to a branch, rather than a gyroscope yielding to a canister''}), alongside $5/16$ ($31.3\%$) subword/lexical SAE illusions (\texttt{c032\_ing} [\texttt{sae=2978}], \texttt{c219\_Ref} [\texttt{1779}], \texttt{c248\_Bus} [\texttt{4137}], \texttt{c221\_gigantic} [\texttt{4737}], \texttt{c093\_permanence} [\texttt{2382}]) that slipped past coarse lexicon filters. Second, because the fixed Mad-Libs grammar already prevented unstructured token soup, EoT cut $V_5$ false positives by only $1.25\times$ ($3.21\%$ vs.\ $4.03\%$, $3/5$, below our $2.0\times$ H2 threshold). Rather than hiding this failure, we recorded H2 as \textbf{Refuted (NO-GO)} on the fixed-template substrate and diagnosed its exact three root causes.
+
+\subsection{The Three-Part Deepity Cure, ISTA Grounding, Compositional UFR, and Cross-Family Transfer}
+\label{sec:deepity_cure}
+
+Our root-cause analysis showed that Mad-Libs Deepity arose from three compounding defects: (i)~a loose perplexity cap ($\nu_{\text{hi}}=6.5$, nearly $+2.7$\,nats above WikiText-2 natural English $\NLL=3.82$), (ii)~subword-fragment and proper-noun SAE features surviving coarse curation, and (iii)~a fixed slot-filling grammar incapable of generating genuinely coherent world propositions. We implemented a targeted \textbf{Three-Part Deepity Cure}:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Semantic SAE Scrubber ($M=256\to M_{\text{clean}}=127$):} Eliminates $129$ continuation subword fragments ($69$), proper-noun clusters ($108$), low-whole-word-semantic features ($78$), and single-token lexical collapses ($62$).
+    \item \textbf{Tight WikiText-Calibrated Bandpass ($\nu_{\text{hi}}=4.2$, $\nu_{\text{lo}}=1.6$):} Anchors the upper fluency ceiling directly to \texttt{Gemma-3-1B}'s empirical natural-text distribution ($\NLL=3.82$).
+    \item \textbf{Pure Base-LLM Semantic Mutator (\texttt{google/gemma-3-270m}):} Replaces fixed Mad-Libs templates with a tiny, pure \emph{pre-RLHF} base LLM (zero chat template, zero RLHF mode collapse per \citealp{kirk2024rlhf}, zero concept-name leakage) executing four KV-cached Picbreeder operators (elaborate, compose, recombine, specialize).
+\end{enumerate}
+We compare four arms across $5$ seeds at exact evaluation and $V=2$ forward-pass parity ($1{,}200$ evals / $2{,}400$ passes per run; $109.14$\,min total including ISTA, continual-edit, and cross-family audits): \texttt{Mad-Libs Loose Ref} ($\nu_{\text{hi}}=6.5$), \texttt{Mad-Libs Tight} ($\nu_{\text{hi}}=4.2, M_{\text{clean}}=127$), \texttt{LLM-Mut Flat EFE}, and \texttt{LLM-Mut Cascading EFE}.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Track 2A Three-Part Deepity Cure benchmark ($n=5$ seeds, exact $1{,}200$-eval / $2{,}400$ $V=2$-pass parity, $\text{mean}\pm\text{SD}$, $\mathrm{ddof}=1$).} Tightening $\nu_{\text{hi}}=4.2$ alone collapses Mad-Libs onto $1.8$ niches while remaining $100\%$ Deepity; combining all three fixes cuts blind Deepity $100.0\%\to 12.5\%$ ($87.5\%$ coherent propositions, $\NLL=3.30$), yields $34.0\times$/$38.0\times$ more valid niches ($5/5$), and achieves $100.0\%$ peak-token 5-step ISTA grounding.}
+\label{tab:deepity_cure}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\textbf{Arm (Uniform $M_{\text{clean}}=127, \nu_{\text{hi}}=4.2$ Audit)} & \textbf{Niches $V_5$} & \textbf{Eval $R_{\text{nat}}{=}0$ (\%)} & \textbf{Mean NLL} & \textbf{Top-8 $u_{\text{det}}$ $V_5$} & \textbf{Gram $\erank$} & \textbf{Revisit} & \textbf{Blind Deepity} & \textbf{5-Step ISTA} \\
+\midrule
+Mad-Libs Loose Ref ($\nu_{\text{hi}}=6.5$) & $0.0\pm 0.0$ & $0.0\pm 0.0$ & $5.93\pm 0.12$ & $0.000\pm 0.000$ & $8.22\pm 1.03$ & $0.018\pm 0.012$ & $100.0\%$ ($16/16$) & $100.0\%$ \\
+Mad-Libs Tight ($\nu_{\text{hi}}=4.2$) & $1.8\pm 2.5$ & $21.6\pm 26.4$ & $4.87\pm 1.09$ & $0.303\pm 0.304$ & $2.37\pm 1.24$ & $0.295\pm 0.297$ & $100.0\%$ ($16/16$) & --- \\
+\textbf{LLM-Mut Flat EFE} & $\mathbf{68.4\pm 3.0}$ & $\mathbf{88.3\pm 3.1}$ & $\mathbf{3.23\pm 0.05}$ & $\mathbf{0.895\pm 0.022}$ & $\mathbf{43.19\pm 1.41}$ & $\mathbf{0.000\pm 0.000}$ & --- & $98.8\pm 2.8\%$ \\
+\textbf{LLM-Mut Cascading EFE} & $61.2\pm 2.9$ & $87.7\pm 3.9$ & $3.30\pm 0.07$ & $0.889\pm 0.021$ & $37.76\pm 1.79$ & $0.003\pm 0.006$ & $\mathbf{12.5\%}$ ($2/16$) & $\mathbf{100.0\pm 0.0\%}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Track 2A Compositional UFR continual-edit retention (top, $n=5$ seeds) and held-out cross-family semantic transfer (bottom, $80$ elites across $38$ concepts).} Top: Modular Proposition Libraries eliminate unrelated drift vs.\ Rank-4 LoRA, GCG, and Direct Evolution ($5/5$), while candidly motivating Track~3 because separate-string isolation yields $0.00000$ by construction. Bottom: Cured propositions transfer strongly to strictly unseen model families (\texttt{Pythia-160M} and \texttt{GPT-2}), sharply outperforming Mad-Libs.}
+\label{tab:comp_ufr_transfer}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\multicolumn{7}{l}{\textbf{Panel A: 5-Step Continual-Edit Retention Audit ($n=5$ Seeds, $\text{mean}\pm\text{SD}$, $\mathrm{ddof}=1$)}} \\
+\midrule
+\textbf{Paradigm} & \textbf{$\Delta_{\text{target}}$} & \textbf{Unrel.\ Drift $\Delta_{\text{unrel}}$} & \textbf{Max Unrel.\ Drift} & \textbf{Prev.-Edit Forget.} & \textbf{Held-Out NLL Drift} & \textbf{Selectivity Ratio} \\
+\midrule
+\textbf{Track-2A Modular Prop.\ Library} & $\mathbf{+0.8270\pm 0.2192}$ & $\mathbf{0.00000\pm 0.00000}$ & $\mathbf{0.0000\pm 0.0000}$ & $\mathbf{0.00000\pm 0.00000}$ & $-0.1781\pm 0.0159$ & $\mathbf{8270.3\pm 2191.8}$ \\
+Continual Rank-4 LoRA-SFT & $-0.0548\pm 0.0823$ & $0.00244\pm 0.00093$ & $0.8724\pm 0.1907$ & $0.07960\pm 0.05954$ & $+0.1508\pm 0.0876$ & $-30.2\pm 42.5$ \\
+Discrete GCG Token-Swap & $+0.4105\pm 0.1746$ & $0.03156\pm 0.01055$ & $0.9966\pm 0.0065$ & $0.12945\pm 0.04302$ & $+1.6951\pm 0.3247$ & $13.6\pm 6.0$ \\
+Direct-Objective Evolution & $+0.6440\pm 0.0704$ & $0.06674\pm 0.01429$ & $1.0000\pm 0.0000$ & $0.26530\pm 0.09339$ & $-0.2216\pm 0.0765$ & $9.9\pm 1.9$ \\
+\midrule
+\multicolumn{7}{l}{\textbf{Panel B: Held-Out Cross-Family Transfer (WikiText-2 DiffMean Probes on Strictly Unseen Backbones)}} \\
+\midrule
+\textbf{Unseen External Model Family} & \textbf{Evaluated Arm} & \textbf{Elites (Concepts)} & \textbf{Mean Target $z$} & \textbf{Positive $z$ (\%)} & \textbf{Mean AUROC} & \textbf{Exact Perm.\ $p_{\text{two}}$ / $p_{\text{one}}$} \\
+\midrule
+\texttt{EleutherAI/pythia-160m} (L8) & \textbf{LLM-Mut Cascading} & $80$ ($38$) & $\mathbf{+1.788\pm 1.229}$ & $\mathbf{95.0\%}$ & $\mathbf{0.881}$ & $9.999\times 10^{-5}$ / $9.999\times 10^{-5}$ \\
+\texttt{EleutherAI/pythia-160m} (L8) & LLM-Mut Flat & $80$ ($38$) & $+1.596\pm 1.105$ & $92.5\%$ & $0.859$ & $9.999\times 10^{-5}$ / $9.999\times 10^{-5}$ \\
+\texttt{EleutherAI/pythia-160m} (L8) & Mad-Libs Loose Ref & $80$ ($20$) & $+1.893\pm 1.476$ & $90.0\%$ & $0.749$ & $9.999\times 10^{-5}$ / $9.999\times 10^{-5}$ \\
+\texttt{openai-community/gpt2} (L8) & \textbf{LLM-Mut Cascading} & $80$ ($38$) & $\mathbf{+2.252\pm 1.378}$ & $\mathbf{95.0\%}$ & $\mathbf{0.894}$ & $9.999\times 10^{-5}$ / $9.999\times 10^{-5}$ \\
+\texttt{openai-community/gpt2} (L8) & LLM-Mut Flat & $80$ ($38$) & $+2.044\pm 1.157$ & $93.8\%$ & $\mathbf{0.902}$ & $9.999\times 10^{-5}$ / $9.999\times 10^{-5}$ \\
+\texttt{openai-community/gpt2} (L8) & Mad-Libs Loose Ref & $80$ ($20$) & $+1.510\pm 1.317$ & $85.0\%$ & $0.682$ & $9.999\times 10^{-5}$ / $9.999\times 10^{-5}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/deepity_cure.png}
+\caption{\textbf{Track 2A Three-Part Deepity Cure, ISTA grounding, compositional continual-edit retention, and cross-family transfer.} Tightening $\nu_{\text{hi}}=4.2$ alone collapses Mad-Libs onto $1.8$ niches; pairing scrubbed SAEs ($M_{\text{clean}}=127$), tight bandpass ($\nu_{\text{hi}}=4.2$), and pure base \texttt{Gemma-3-270M} mutation slashes blind Deepity from $100.0\%$ to $12.5\%$ ($87.5\%$ coherent), yields $34.0\times$--$38.0\times$ more valid niches ($5/5$), attains $100\%$ peak-token ISTA grounding, and transfers to unseen \texttt{Pythia-160M} ($\text{AUROC}=0.881$) and \texttt{GPT-2} ($\text{AUROC}=0.894$).}
+\label{fig:deepity_cure}
+\end{figure}
+
+\paragraph{Results, Grounding, and Honest Horizon Nuance.}
+Tables~\ref{tab:deepity_cure}--\ref{tab:comp_ufr_transfer} and Figure~\ref{fig:deepity_cure} confirm that all three cure components are jointly indispensable:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Deepity Cured ($100.0\%\to 12.5\%$):} Tightening $\nu_{\text{hi}}=4.2$ on Mad-Libs alone causes catastrophic niche collapse ($1.8\pm 2.5$ niches, revisit $0.295$) while remaining $100\%$ nonsensical Deepity ($16/16$). By contrast, \texttt{LLM-Mut Cascading} and \texttt{Flat} explode to $61.2\pm 2.9$ and $68.4\pm 3.0$ valid $V_5$ niches ($34.0\times$ and $38.0\times$ vs.\ Tight Mad-Libs, $5/5$, CI $[+57.4,+61.4]$ / $[+63.4,+69.4]$) at fluent Wikipedia-grade perplexity ($\NLL=3.30\pm 0.07$ and $3.23\pm 0.05$). In the Seed-42 blind audit (full verbatim transcripts in Appendix~\ref{app:qualitative}), $14/16$ ($87.5\%$) are genuinely coherent human-meaningful propositions (e.g., \emph{``Trains and buses can move quickly between large cities, which reduces congestion during rush hour''} for \texttt{c004\_timetable}, $\NLL=3.61$; \emph{``In the Arctic, dogs are able to keep their coat warm and dry for their job in the cold and snow''} for \texttt{c013\_intact}, $\NLL=3.38$), with $0\%$ gibberish, $0\%$ keyword spam, $0\%$ subword illusions, and only $2/16$ ($12.5\%\le 15\%$ gate) incoherent logic/concept mismatches.
+    \item \textbf{Closed Amortization Gap (5-Step ISTA) and Cross-Family Generalization:} Addressing \citet{barinpacela2026ood}'s two OOD bottlenecks, 5-step ISTA refinement against frozen $W_{\text{dec}}$ verifies $100.0\pm 0.0\%$ of Cascading peak-token concepts ($98.8\%$ Flat, code cosine $1.000$, target retention $0.999$, recon MSE improved $+21.3\%$). Independently, WikiText-2 DiffMean probes on two completely unseen model families never touched during evolution confirm genuine semantic transfer: \texttt{Pythia-160M} ($\text{AUROC}=0.881$, $z=+1.788$, $95.0\%$ pos) and \texttt{GPT-2} ($\text{AUROC}=0.894$, $z=+2.252$, $95.0\%$ pos; both $p=9.999\times 10^{-5}$), decisively surpassing Mad-Libs ($0.749$ / $0.682$).
+    \item \textbf{Candid Short-Horizon H3 Nuance:} At the short $1{,}200$-eval horizon, Cascading generates rich phylogeny ($80\%$ burst retention, $46.4\pm 4.7$ all-time / $31.8\pm 5.8$ final $\#1$ outer cascades, $2.4\pm 1.3$ multi-hop chains vs.\ $1.2\pm 0.8$ in-burst shifts), ties Flat on Top-8 $u_{\text{det}}$ ($0.889$ vs.\ $0.895$, $3/5$), and trails Flat by $-7.2$ niches ($61.2$ vs.\ $68.4$, $0/5$) because $4$ bursts consume $480$ of only $1{,}200$ evaluations before late niches saturate---motivating our $3\times$ horizon scale-up in Section~\ref{sec:scaleup}.
+    \item \textbf{Candid Structural-Isolation Limitation:} In Table~\ref{tab:comp_ufr_transfer}A, Track-2A Modular Proposition Libraries dominate Rank-4 LoRA-SFT, GCG \citep{zou2023gcg}, and Direct Evolution $5/5$ on unrelated drift ($\Delta_{\text{unrel}}=0.00000$ vs.\ $0.00244$ / $0.03156$ / $0.06674$, prev.-edit forgetting $0.00000$ vs.\ $0.07960$ / $0.12945$ / $0.26530$). However, as noted in Table~\ref{tab:substrates}, modifying one discrete text string inside a proposition library leaves other strings untouched \emph{by syntactic isolation}. Proving non-trivial continual-edit resistance inside a \emph{single shared-weight neural network} over these exact evolved propositions is the objective of Track~3.
+\end{itemize}
+
+% ============================================================================
+\section{Closing the Structural-Isolation Gap: Shared-Weight Modular Concept-Router Bridge (Track 3)}
+\label{sec:bridge}
+
+\paragraph{Motivation and Experimental Design.}
+Track~2A's continual-edit audit (Table~\ref{tab:comp_ufr_transfer}A) demonstrated strong behavioral selectivity, yet modifying isolated strings in a modular proposition library achieves $\Delta_{\text{unrel}}=0$ by syntactic construction rather than weight-space dynamics. To eliminate this structural-isolation critique completely, \textbf{Track~3} distills Track~2A's real evolved \texttt{Gemma-3-1B} concepts directly into a \emph{single unified 8-output shared-weight neural network} $f_\theta: \R^8 \to (0,1)^8$ trained over real Track-2A evolved propositions ($1{,}165$ train corpus items) and audited on $400$ strictly unseen WikiText-2 validation/test passages across $5$ matched seeds ($\{42,137,256,512,1024\}$; wall time $507.1$\,s).
+
+We evolve sparse modular neural concept routers via two-timescale Active Inference (\textbf{EFE Modular Router}) using \citet{clune2013modularity}-inspired structural sparsity pressure paired with whitened RFF-BLR BALD, and compare head-to-head against four exact shared-weight baselines inside the \emph{exact same} multi-output parameter class:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Dense Layerized \texttt{UFR+X}}: exact lossless port ($\max|\Delta|\le 5.07\times 10^{-7}$ across $10/10$ audited ports) of the evolved EFE router into dense matrices with exact-zero off-support weights;
+    \item \textbf{Dense SGD Twin}: identical-architecture dense network trained from scratch to exact functional parity ($R^2 = 0.9965\pm 0.0012$, min concept $R^2 = 0.9808\pm 0.0137$);
+    \item \textbf{Dense Rank-4 LoRA Twin}: identical base backbone augmented with trainable rank-4 low-rank adapters trained to behavioral parity ($R^2 = 0.9882\pm 0.0201$, initial forward diff $0.0$);
+    \item \textbf{Direct Multi-Task NEAT}: objective-driven sparse neuroevolution trained directly on the 8-output concept MSE without Active Inference exploration.
+\end{enumerate}
+Every model undergoes (i)~structural reachability modularity $Q_{\text{reach}}$ and functional Jacobian modularity $Q_{\text{func}}$ audits, (ii)~single-step localized compatible edits on 1 target concept measuring interference across the \emph{Other-7} untouched channels (both Adam and vanilla SGD), (iii)~sequential 3-step continual edits measuring both \emph{Untouched-5} interference and \emph{Previously-Edited} forgetting, and (iv)~an intentionally \emph{UFR-incompatible entangled XOR control} coupling unrelated concept channels.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Track 3 Shared-Weight Modular Concept-Router Bridge ($n=5$ seeds, $\text{mean}\pm\text{SD}$, $\mathrm{ddof}=1$, $11/12$ gates \texttt{CONDITIONAL GO}).} Inside a single unified 8-output neural network over real Track-2A concepts ($10/10$ lossless ports, $\max|\Delta|\le 5.07\times 10^{-7}$), EFE Modular Routers slash Adam continual-edit interference $49.51\times$ vs.\ Dense \texttt{UFR+X} ($5/5$), $18.31\times$ vs.\ Dense SGD Twin ($5/5$), and $7.09\times$ single-step ($4/5$) / $4.75\times$--$6.93\times$ 3-step sequential ($5/5$) vs.\ Rank-4 LoRA, with $100.0\%$ vs.\ $0.0\%$ off-support awakening and $8.48\times$ XOR dissociation. Candid Seed-512 hub and Clune modularity--accuracy Pareto tradeoffs vs.\ Direct NEAT are reported transparently.}
+\label{tab:shared_bridge}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Metric (Unified 8-Output Shared-Weight Router)} & \textbf{EFE Sparse-DAG} & \textbf{Dense \texttt{UFR+X}} & \textbf{Dense SGD Twin} & \textbf{Rank-4 LoRA Twin} & \textbf{Direct Multi-Task NEAT} \\
+\midrule
+Active Edges / Edge Density & $\mathbf{35.6\pm 10.4}$ / $0.098$ & $817.0\pm 349.6$ / $1.00$ & $817.0\pm 349.6$ / $1.00$ & $2572.8\pm 1108$ / $1.00$ & $61.2\pm 10.5$ / $0.085$ \\
+Novel Latent Map Fraction $\rho_{\text{novel}}$ & $\mathbf{0.152\pm 0.099}$ & $0.152\pm 0.099$ & $0.996\pm 0.009$ ($\mathbf{6.54\times}$, $5/5$) & $0.996\pm 0.009$ & $0.141\pm 0.055$ \\
+Structural Modularity $Q_{\text{reach}}$ (Norm.) & $\mathbf{0.406\pm 0.222}$ ($0.464$) & $0.000$ & $0.000$ & $0.000$ & $0.280\pm 0.083$ ($0.320$) \\
+1--2 Concept Specialized / Concepts per Hidden & $\mathbf{83.1\%}$ / $\mathbf{1.63\pm 0.60}$ & $0.0\%$ / $8.00$ & $0.0\%$ / $8.00$ & $0.0\%$ / $8.00$ & $67.4\%$ / $2.21\pm 0.46$ \\
+Functional Jacobian Modularity $Q_{\text{func}}$ (Norm.) & $\mathbf{0.688\pm 0.133}$ ($0.786$) & $0.688\pm 0.133$ & $0.152\pm 0.032$ ($\mathbf{4.52\times}$, $5/5$) & $0.190\pm 0.046$ & $0.744\pm 0.076$ ($0.851$) \\
+Held-Out WikiText Validation $R^2$ (Pareto) & $0.341\pm 0.101$ & $0.341\pm 0.101$ & $0.343\pm 0.103$ & $0.339\pm 0.100$ & $\mathbf{0.461\pm 0.047}$ ($0/5$) \\
+\midrule
+\textbf{Single-Step Adam Other-7 MSE} (All / Unseen Val) & $\mathbf{0.00090}$ / $\mathbf{0.00078}$ & $0.04440$ / $0.04577$ & $0.01642$ / $0.01444$ & $0.00636$ / $0.00555$ & $0.00006$ / $0.00006$ \\
+\quad Ratio vs.\ EFE Sparse-DAG / Wins ($k/5$) & --- & $\mathbf{49.51\times}$ ($5/5$) & $\mathbf{18.31\times}$ ($5/5$) & $\mathbf{7.09\times}$ ($4/5$) & $0.07\times$ ($1/5$, $2$ ties) \\
+Single-Step Adam Target Adapt Ratio (lower better) & $0.117\pm 0.154$ & $0.005\pm 0.003$ & $0.032\pm 0.033$ & $0.005\pm 0.003$ & $0.250\pm 0.195$ \\
+Single-Step Vanilla SGD Other-7 MSE & $0.00141\pm 0.00315$ & $\mathbf{0.00018\pm 0.00038}$ & $0.00154\pm 0.00100$ & $0.00042\pm 0.00041$ & $0.00007\pm 0.00013$ \\
+Prop.~\ref{prop:adam_ufrx} Step-1 / Step-2 Awakening (Adam) & $\mathbf{0.0\%}$ / $\mathbf{0.0\%}$ & $\mathbf{100.0\%}$ / $\mathbf{97.7\%}$ & $0.0\%$ / $0.0\%$ & $0.0\%$ / $0.0\%$ & $0.0\%$ / $0.0\%$ \\
+\midrule
+\textbf{Seq.\ 3-Step Adam Untouched-5 MSE} & $\mathbf{0.00639\pm 0.01051}$ & $0.15095\pm 0.06469$ & $0.03889\pm 0.02460$ & $0.03032\pm 0.02024$ & $0.00112\pm 0.00114$ \\
+\quad Ratio vs.\ EFE Sparse-DAG / Wins ($k/5$) & --- & $\mathbf{23.64\times}$ ($5/5$) & $\mathbf{6.09\times}$ ($5/5$) & $\mathbf{4.75\times}$ ($5/5$) & $0.17\times$ \\
+\textbf{Seq.\ 3-Step Adam Prev.-Edited Forgetting MSE} & $\mathbf{0.00305\pm 0.00407}$ & $0.04937\pm 0.03025$ & $0.00459\pm 0.00171$ & $0.02115\pm 0.01265$ & $0.00631\pm 0.01009$ \\
+\quad Ratio vs.\ EFE Sparse-DAG / Wins ($k/5$) & --- & $\mathbf{16.19\times}$ ($5/5$) & $1.50\times$ & $\mathbf{6.93\times}$ ($5/5$) & $\mathbf{2.07\times}$ \\
+\midrule
+Incompat.\ Entangled XOR Control Adapt Ratio & $\mathbf{0.990\pm 0.003}$ ($\mathbf{8.48\times}$, $5/5$) & $0.526\pm 0.118$ & $0.551\pm 0.138$ & $0.299\pm 0.091$ & $0.958\pm 0.052$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/shared_bridge.png}
+\caption{\textbf{Track 3 Shared-Weight Modular Concept-Router Bridge over real Track-2A evolved propositions ($n=5$ seeds).} Inside one unified 8-output neural network, EFE Modular Routers achieve $6.54\times$ leaner novel-map reuse ($5/5$), $4.52\times$ higher Jacobian modularity $Q_{\text{func}}$ ($5/5$), $49.51\times$/$18.31\times$/$7.09\times$ lower single-step Adam forgetting vs.\ Dense \texttt{UFR+X}/SGD/LoRA, $4.75\times$--$6.93\times$ lower 3-step sequential forgetting vs.\ Rank-4 LoRA ($5/5$), $100\%$ vs.\ $0\%$ Proposition~\ref{prop:adam_ufrx} (panel F, labeled ``Prop.~6'') awakening, and $8.48\times$ XOR double dissociation.}
+\label{fig:shared_bridge}
+\end{figure}
+
+\paragraph{Results and Candid Tradeoff Analysis.}
+Table~\ref{tab:shared_bridge} and Figure~\ref{fig:shared_bridge} close the structural-isolation gap decisively ($11/12$ gates pass, \texttt{CONDITIONAL GO}):
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{True Shared-Weight Modularity and Parsimony:} With just $35.6\pm 10.4$ active edges ($9.8\%$ density), EFE Modular Routers achieve $6.54\times$ fewer novel maps than Dense SGD Twins ($0.152$ vs.\ $0.996$, $5/5$, CI $[-0.917,-0.762]$), $4.52\times$ higher functional Jacobian modularity $Q_{\text{func}}$ ($0.688$ vs.\ $0.152$, $5/5$, CI $[+0.447,+0.605]$; vs.\ $0.190$ for Rank-4 LoRA), and $1.45\times$ higher structural reachability modularity $Q_{\text{reach}}$ than Direct Multi-Task NEAT ($0.406$ vs.\ $0.280$, $4/5$, $83.1\%$ vs.\ $67.4\%$ 1--2-concept specialized hidden units, $1.63$ vs.\ $2.21$ concepts/hidden) using $41.8\%$ fewer connections ($35.6$ vs.\ $61.2$).
+    \item \textbf{Single-Step and Sequential Continual-Edit Protection vs.\ Dense SGD, \texttt{UFR+X}, and LoRA:} On single-step localized Adam edits, EFE Sparse-DAG cuts Other-7 interference to $0.00090\pm 0.00190$ (unseen WikiText $0.00078$)---beating Dense \texttt{UFR+X} by $\mathbf{49.51\times}$ ($5/5$, CI $[-0.0632,-0.0243]$), Dense SGD Twin by $\mathbf{18.31\times}$ ($5/5$, CI $[-0.0273,-0.0050]$), and Rank-4 LoRA Twin by $\mathbf{7.09\times}$ ($4/5$, CI $[-0.00809,-0.00179]$). Switching Dense \texttt{UFR+X} from Adam to vanilla SGD drops Other-7 MSE $\mathbf{250.15\times}$ ($0.04440\to 0.00018$, $5/5$), while Proposition~\ref{prop:adam_ufrx} awakening hits $100.0\%$ on Step~1 and $97.7\%$ on Step~2 versus $0.0\%$ under vanilla SGD. Under 3-step sequential Adam edits, EFE Sparse-DAG beats Dense \texttt{UFR+X} ($\mathbf{23.64\times}$, $5/5$), Dense SGD Twin ($\mathbf{6.09\times}$, $5/5$), and Rank-4 LoRA ($\mathbf{4.75\times}$, $5/5$, CI $[-0.0352,-0.0131]$) on Untouched-5 MSE, AND cuts previously-edited forgetting MSE $\mathbf{6.93\times}$ vs.\ Rank-4 LoRA ($0.00305$ vs.\ $0.02115$, $5/5$, CI $[-0.0307,-0.0080]$) and $2.07\times$ vs.\ Direct NEAT ($0.00631$).
+    \item \textbf{Double Dissociation on Entangled XOR Control:} On the UFR-incompatible XOR target, EFE Sparse-DAG's target adaptation ratio collapses from $0.117$ to $0.990$ ($\mathbf{8.48\times}$, $5/5$, CI $[+0.732,+0.976]$), proving that forgetting resistance arises genuinely from factorized topology alignment rather than frozen plasticity.
+    \item \textbf{Candid Seed-512 Hub Outlier and Clune Modularity--Accuracy Pareto Tradeoff:} Two honest nuances distinguish EFE from Direct Multi-Task NEAT: (a)~on single-step Adam Other-7 MSE, EFE loses in mean ($0.00090$ vs.\ $0.00006$; $1/5$ wins, $2/5$ exact $0.0$ ties) solely because Seed~512 evolved one shared multi-concept hub ($0.00429$, while Direct's sparse networks adapted more weakly [$0.250$ vs.\ $0.117$] and suffered $2.07\times$ higher sequential prev.-edited forgetting); and (b)~EFE trades raw held-out validation $R^2$ ($0.341$ vs.\ Direct's $0.461$, $0/5$, CI $[-0.218,-0.044]$) for $1.45\times$ higher structural modularity and $41.8\%$ leaner wiring---a direct empirical manifestation of \citet{clune2013modularity} and \citet{ellefsen2015forgetting}'s modularity--accuracy Pareto frontier.
+\end{enumerate}
+
+% ============================================================================
+\section{Horizon Scaling and Matryoshka vs.\ JumpReLU Dictionaries}
+\label{sec:scaleup}
+
+Two open questions left by Track~2A's short $1{,}200$-evaluation budget (Section~\ref{sec:deepity_cure}) require targeted scale-up evaluation ($n=5$ matched seeds, exact $V=2$ forward-pass parity verified across every seed, zero target-concept leakage across $29/29$ scanned files, $7{,}268.4$\,s cumulative wall time on 6 pinned CPU cores plus $62.9$\,s cross-family transfer audits):
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Experiment A ($3\times$ Horizon Scaling on \texttt{Gemma-3-1B} L17):} Tripling matched Track-2A evolution from $1{,}200$ to $3{,}600$ evaluations ($7{,}200$ $V=2$ passes/arm/seed, $M_{\text{clean}}=127$, $\nu_{\text{hi}}=4.2$) directly tests whether closed-loop cascading exaptation ($6$ bursts $\times 216 = 1{,}296$ evaluations, $36.0\%$ burst share) overtakes Flat branching on Top-8 $u_{\text{detail,EoT}}$ once concept niches begin saturating.
+    \item \textbf{Experiment B (Tier-2 \texttt{Gemma-2-2B} L20 Matryoshka 32k vs.\ JumpReLU 16k):} Scaling to a distinct $2.6$\,B teacher truncated at $21$ layers with a shared frozen whitener (held-out \texttt{IsoScore} $0.702$, random cosine $0.7922\to 0.0013$, Gram $\erank$ $13.15\to 125.37$, $9.53\times$ lift) and a freshly calibrated tight NLL ceiling $\nu_{\text{hi}}=4.0$ (WikiText-2 mean $3.257\pm 0.788$, $82.4\%$ pass vs.\ $0.0\%$ Mad-Libs), we pit nested \textbf{32k Matryoshka BatchTopK} ($L_0{=}40$, \texttt{apply\_b\_dec\_to\_input=True}, $M_{\text{clean}}{=}128$; \citealp{bussmann2025matryoshka}) against \textbf{16k JumpReLU} ($L_0{=}38$, \texttt{apply\_b\_dec\_to\_input=False}, $M_{\text{clean}}{=}128$; \citealp{lieberum2024gemmascope}) at exact $960$-evaluation ($1{,}920$ $V=2$-pass, $4$ bursts $\times 96 = 384$ burst evaluations) parity to test whether nested dictionaries suppress live hierarchical feature absorption \citep{chanin2024absorption} and expand clean concept discovery.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Horizon scaling ($3{,}600$ evaluations on \texttt{Gemma-3-1B}) and Tier-2 \texttt{Gemma-2-2B} Matryoshka 32k vs.\ JumpReLU 16k showdown ($n=5$ seeds, $\text{mean}\pm\text{SD}$, $\mathrm{ddof}=1$, exact $V=2$ parity).} Experiment~A resolves H3 candidly as substrate-dependent: cascading builds massive multi-hop phylogeny ($74.0$ outer cascades, $4.4$ chains) while Flat keeps $+11.2$ broader niches ($0/5$). Experiment~B yields a decisive Tier-2 GO: Matryoshka 32k sweeps JumpReLU 16k $5/5$ on valid niches ($1.30\times$), Top-16 detail ($1.07\times$), outer cascades ($1.23\times$), decoder orthogonality ($1.35\times$ lower $W_{\text{dec}}$ $|\cos|$), max co-firing Jaccard ($1.33\times$ lower), and asymmetric absorption $P(b\mid a)$ ($1.12\times$ lower), with $100.0\%$ ISTA and $12.5\%$ Deepity.}
+\label{tab:scaleup}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Exp.\ A: $3\times$ Horizon (\texttt{Gemma-3-1B} L17, $3{,}600$ evals)}} & \multicolumn{2}{c}{\textbf{Exp.\ B: Tier-2 (\texttt{Gemma-2-2B} L20, $960$ evals)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Metric ($n=5$ Matched Seeds, $\mathrm{ddof}=1$)} & \textbf{Cascading ($6$ bursts)} & \textbf{Flat Branching} & \textbf{Matryoshka 32k ($L_0{=}40$)} & \textbf{JumpReLU 16k ($L_0{=}38$)} \\
+\midrule
+Valid Occupied Niches ($V_5$ Tight; identical at $\nu{=}4.2$) & $80.2\pm 2.4$ & $\mathbf{91.4\pm 5.8}$ ($0/5$, $1.14\times$) & $\mathbf{57.4\pm 3.6}$ ($\mathbf{5/5}$, $\mathbf{1.30\times}$) & $44.0\pm 4.7$ \\
+$V_5$ Detail $u_{\text{detail,EoT}}$: Max / Top-8 & $\mathbf{0.962}$ / $\mathbf{0.932}$ ($3/5$) & $0.958$ / $0.931$ & $\mathbf{0.769}$ ($4/5$) / $\mathbf{0.651}$ ($3/5$) & $0.747$ / $0.618$ \\
+$V_5$ Detail $u_{\text{detail,EoT}}$: Top-16 & $0.906\pm 0.006$ & $\mathbf{0.915\pm 0.008}$ ($0/5$) & $\mathbf{0.603\pm 0.025}$ ($\mathbf{5/5}$, $\mathbf{1.07\times}$) & $0.565\pm 0.029$ \\
+Whitened Gram $\erank$ / Vendi ($\mathrm{qVS}$) & $48.57$ / $36.56$ & $\mathbf{56.19}$ / $\mathbf{42.18}$ ($0/5$) & $\mathbf{29.00}$ ($4/5$) / $19.33$ & $26.26$ / $19.39$ \\
+KoLeo Entropy / Lag-10 Revisit Rate & $-0.678$ / $0.0011$ & $\mathbf{-0.475}$ / $0.0009$ & $-0.885$ / $0.0018$ & $-0.813$ / $0.0000$ \\
+Archive Mean NLL / Eval $R_{\text{nat}}{=}0$ (\%) & $3.24\pm 0.07$ / $89.0\%$ & $3.29\pm 0.10$ / $91.0\%$ & $3.48\pm 0.46^\dagger$ / $81.9\%$ & $3.21\pm 0.10$ / $80.8\%$ \\
+Mean Dark Matter / $V_5$ vs.\ $V_1$ FP Rate & $0.0952$ / $3.43\%$ & $0.0952$ / $3.02\%$ & $\mathbf{0.4123}$ ($\mathbf{5/5}$) / $6.24\%$ & $0.4170$ / $5.23\%$ \\
+Bursts / $\#1$ Retention / All-Time Outer Cascades (Final $\#1$) & $6.0$ / $83.3\%$ / $\mathbf{74.0}$ ($54.0$) & $0$ / --- / $0$ ($0$) & $4.0$ / $90.0\%$ / $\mathbf{48.2}$ ($\mathbf{5/5}$; $34.0$, $4/5$) & $4.0$ / $95.0\%$ / $39.2$ ($28.8$) \\
+In-Burst Shifts / Multi-Hop Burst-to-Burst Chains & $1.8\pm 0.8$ / $\mathbf{4.4\pm 2.2}$ & $0$ / $0$ & $1.4\pm 1.1$ / $2.4\pm 2.1$ & $1.0\pm 0.7$ / $2.6\pm 1.5$ \\
+\midrule
+\textbf{Absorption Proxies (Tier-2, lower = cleaner):} & & & & \\
+\quad Discovered $W_{\text{dec}}$ Mean $|\cos|$ / Frac $>0.25$ & --- & --- & $\mathbf{0.0215}$ / $\mathbf{0.00125}$ ($\mathbf{5/5}$, $\mathbf{1.35\times}$ / $\mathbf{3.95\times}$) & $0.0290$ / $0.00493$ \\
+\quad Discovered $W_{\text{dec}}$ Max $|\cos|$ / Active Niches/Elite & --- & --- & $\mathbf{0.4452}$ ($\mathbf{5/5}$) / $11.57\pm 0.28$ & $0.4715$ / $\mathbf{9.35\pm 0.18}$ \\
+\quad Evolved Co-Firing Jaccard: Max / Mean & --- & --- & $\mathbf{0.451\pm 0.055}$ ($\mathbf{5/5}$, $\mathbf{1.33\times}$) / $0.1009$ & $0.600\pm 0.039$ / $\mathbf{0.0960}$ \\
+\quad Evolved Asym.\ Containment $P(b\mid a)$ (Absorption) & --- & --- & $\mathbf{0.271\pm 0.011}$ ($\mathbf{5/5}$, $\mathbf{1.12\times}$) & $0.305\pm 0.032$ \\
+\midrule
+5-Step Peak-Token ISTA Verified (Code Cosine / Recon Gain) & $\mathbf{100.0\%}$ ($0.9999$ / $+21.4\%$) & $\mathbf{100.0\%}$ ($0.9999$ / $+21.6\%$) & $\mathbf{100.0\%}$ ($0.9980$ / $+69.4\%$) & $95.0\pm 5.2\%$ ($0.9491$ / $+25.7\%$) \\
+Seed-42 Blind Top-16: Deepity / Coherent Meaningful & $\mathbf{12.5\%}$ / $\mathbf{87.5\%}$ & --- & $\mathbf{12.5\%}$ / $\mathbf{87.5\%}$ & $\mathbf{12.5\%}$ / $\mathbf{87.5\%}$ \\
+Cross-Family \texttt{Pythia-160M} AUROC ($z$, concepts; $p_1{=}10^{-4}$) & $0.846$ ($+1.59$, $37$) & $\mathbf{0.881}$ ($+1.81$, $39$) & $0.817$ ($+1.61$, $\mathbf{44}$) & $\mathbf{0.853}$ ($+2.01$, $32$) \\
+Cross-Family \texttt{GPT-2} AUROC ($z$, concepts; $p_1{=}10^{-4}$) & $0.892$ ($+1.99$, $37$) & $\mathbf{0.910}$ ($+2.23$, $39$) & $0.802$ ($+1.66$, $\mathbf{44}$) & $\mathbf{0.860}$ ($+2.21$, $32$) \\
+\bottomrule
+\multicolumn{5}{@{}l@{}}{\footnotesize $^\dagger$Matryoshka archive Mean NLL reflects one Seed-42 raw-archive outlier ($4.304$; other four seeds $3.256$--$3.289$); evaluated-candidate mean NLL matches JumpReLU ($3.415$ vs.\ $3.410$).}
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/horizon_matryoshka.png}
+\caption{\textbf{Horizon scaling ($3{,}600$ evaluations on \texttt{Gemma-3-1B}) and Tier-2 \texttt{Gemma-2-2B} Matryoshka 32k vs.\ JumpReLU 16k comparison ($n=5$ seeds).} \textbf{(A--B)} Tripling the Track-2A horizon preserves Flat branching's breadth advantage ($91.4$ vs.\ $80.2$ $V_5$ niches) while Cascading matches Top-8 detail ($0.932$ vs.\ $0.931$) and drives $74.0$ outer cascades and $4.4$ burst-to-burst chains. \textbf{(C--D)} On Tier-2 \texttt{Gemma-2-2B} (L20), 32k Matryoshka beats 16k JumpReLU $5/5$ on valid niches ($57.4$ vs.\ $44.0$), Top-16 detail ($0.603$ vs.\ $0.565$), decoder orthogonality ($W_{\text{dec}}$ $|\cos|$ $0.0215$ vs.\ $0.0290$), and asymmetric absorption $P(b\mid a)$ ($0.271$ vs.\ $0.305$). \textbf{(E--F)} All audited arms clear the $\le 15\%$ Deepity gate identically at $12.5\%$ ($87.5\%$ coherent) and transfer strongly to unseen \texttt{Pythia-160M} and \texttt{GPT-2} ($p_1=9.999\times 10^{-5}$).}
+\label{fig:horizon_matryoshka}
+\end{figure}
+
+\paragraph{Experiment A Takeaway: Why H3 Is Substrate-Dependent in Text vs.\ Visual CPPNs.}
+Table~\ref{tab:scaleup} and Figure~\ref{fig:horizon_matryoshka}(A--B) settle the longer-horizon H3 question with complete candor. Tripling the budget from $1{,}200$ to $3{,}600$ evaluations lifts archive breadth substantially along both trajectories (at checkpoints $1{,}200\to 2{,}400\to 3{,}600$, live niches climb $61.5\to 69.7\to 82.4$ for Cascading and $73.9\to 85.2\to 93.6$ for Flat) while sustaining near-zero revisit ($0.0011$ vs.\ $0.0009$), $100.0\%$ 5-step ISTA grounding, and $12.5\%$ blind Deepity ($87.5\%$ human-meaningful propositions). Cascading bursts achieve $83.3\%$ $\#1$ retention, trigger $74.0\pm 5.1$ all-time ($54.0\pm 10.0$ final $\#1$, $699.0$ events) true outer cross-concept cascades and $4.4\pm 2.2$ multi-hop burst-to-burst chains per seed, sweep $V_2$ Max detail ($0.987$ vs.\ $0.981$, $5/5$, CI $[+0.0029,+0.0076]$), and edge $V_5$ Max ($0.962$ vs.\ $0.958$, $3/5$, CI $[-0.0052,+0.0162]$) and Top-8 ($0.932$ vs.\ $0.931$, $3/5$, CI $[-0.0039,+0.0057]$). Yet Flat branching decisively wins valid $V_5$ niches ($91.4$ vs.\ $80.2$, $1.140\times$, $0/5$, CI $[-16.00,-6.40]$, $p_2=0.0625$), Top-16 $V_5$ detail ($0.915$ vs.\ $0.906$, $0/5$, CI $[-0.0132,-0.0032]$), Gram $\erank$ ($56.19$ vs.\ $48.57$, $0/5$), and unseen-model transfer (\texttt{Pythia-160M} $0.881$ vs.\ $0.846$; \texttt{GPT-2} $0.910$ vs.\ $0.892$). The mechanistic explanation illuminates a key contrast with visual \texttt{EFE\_Picbreeder} \citep{efepicbreeder2026visual}: whereas raw pixel CPPN-NEAT \emph{needs} intensive local burst refinement to carve coherent geometric structure out of sinusoidal coordinates (and likewise our Track~1 neural weights swept $5/5$ under bursts), a pretrained base-LLM mutator already supplies fluent, locally refined natural-language propositions on every outer branching step, so committing $36.0\%$ of evaluations to single-niche bursts trades $-11.2$ concept breadth for deeper multi-hop lineage phylogeny.
+
+\paragraph{Experiment B Takeaway: Tier-2 \texttt{Gemma-2-2B} Matryoshka Unanimously Suppresses Absorption and Expands Discovery.}
+Switching to Tier-2 \texttt{Gemma-2-2B} (L20) confirms both architectural generality and the empirical advantage of nested Matryoshka dictionaries \citep{bussmann2025matryoshka} over flat JumpReLU \citep{lieberum2024gemmascope} during live evolution (Table~\ref{tab:scaleup}, Figure~\ref{fig:horizon_matryoshka}(C--F)). Under matched $128$-concept scrubbed banks and exact $960$-evaluation parity, Matryoshka 32k achieves a unanimous $5/5$ sweep ($p_1=0.03125$, $p_2=0.0625$) over JumpReLU 16k on: valid $V_5$ niches ($57.4$ vs.\ $44.0$, $\mathbf{1.305\times}$, CI $[+8.80,+18.00]$), Top-16 $V_5$ detail ($0.603$ vs.\ $0.565$, $\mathbf{1.067\times}$, CI $[+0.0124,+0.0690]$), all-time outer cascades ($48.2$ vs.\ $39.2$, $\mathbf{1.230\times}$, CI $[+5.40,+12.40]$), lower reconstruction dark matter ($0.4123$ vs.\ $0.4170$), discovered decoder orthogonality ($W_{\text{dec}}$ mean $|\cos|$ $0.0215$ vs.\ $0.0290$, $\mathbf{1.351\times}$ lower, CI $[-0.00802,-0.00710]$; high-overlap fraction $>0.25$ cut $\mathbf{3.95\times}$, $0.00125$ vs.\ $0.00493$), worst-case evolved co-firing Jaccard ($0.451$ vs.\ $0.600$, $\mathbf{1.331\times}$ lower, CI $[-0.199,-0.099]$), and asymmetric parent--child containment $P(b\mid a)$ ($0.271$ vs.\ $0.305$, $\mathbf{1.123\times}$ lower, CI $[-0.0562,-0.0108]$). Matryoshka also lifts 5-step peak-token ISTA grounding to $100.0\%$ ($\cos=0.9980$, $+69.4\%$ reconstruction gain) versus $95.0\%$ for JumpReLU, while both arms clear the blind Seed-42 Top-16 coherence audit identically at $12.5\%$ Deepity / $87.5\%$ coherent meaningful propositions ($0\%$ gibberish, keyword spam, or subword illusions). Two candid nuances complete the picture: (i)~Matryoshka's mean co-firing Jaccard is slightly higher ($0.1009$ vs.\ $0.0960$, $1/5$; WikiText-2 val $0.1053$ vs.\ $0.0846$) because nested multi-scale prefixes legitimately co-activate coarser and finer concepts per elite ($11.57$ vs.\ $9.35$ active niches/elite) while strictly suppressing worst-case feature-splitting collisions (Max Jaccard $5/5$) and asymmetric absorption ($5/5$); and (ii)~on held-out cross-family probes ($p_1=9.999\times 10^{-5}$ everywhere), JumpReLU achieves slightly sharper per-elite AUROC (\texttt{Pythia-160M} $0.853$ vs.\ $0.817$; \texttt{GPT-2} $0.860$ vs.\ $0.802$) over $32$ concepts, whereas Matryoshka transfers across $\mathbf{1.38\times}$ more distinct concepts ($44$ vs.\ $32$).
+
+% ============================================================================
+\section{Discussion, Limitations, and Conclusion}
+\label{sec:discussion}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Falsification-first scientific scorecard across Hypotheses H1--H5.} Rather than presenting selective wins, we summarize both confirmed mechanisms and candid empirical refutations uncovered by our pre-registered kill criteria.}
+\label{tab:scorecard}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{6.7cm}>{\raggedright\arraybackslash}p{5.9cm}@{}}
+\toprule
+\textbf{Hyp.} & \textbf{Status} & \textbf{Decisively Confirmed Findings} & \textbf{Candid Refutations / Limitations} \\
+\midrule
+\textbf{H1} & \textbf{Partial} & Pre-flight isotropy/Loewner/BatchBALD pass; live Thm.~\ref{thm:loewner}B vs.\ Online Whitening ($5.13\times$ revisit, $5/5$); live \texttt{VLM-Picbreeder} collapse on LLM-Judge ($101.4\times$ revisit); cuts $\hat{V}_{\text{EoT}}$ $1.37\times$/$1.51\times$ ($5/5$). & Raw Unwhitened wins raw niche count ($59.2$ vs.\ $39.0$, $0/5$) via cone-collapsed, duplicate-heavy ($\text{KoLeo}=-8.24$), high-jitter drift. \\
+\textbf{H2} & \textbf{Cured (GO)} & Live Thm.~\ref{thm:sae_traps} traps ($3{,}216$ hub / $1{,}442\sigma$ z-score); 3-part Deepity Cure cuts Deepity $100\%\to 12.5\%$ ($87.5\%$ coherent, $\NLL=3.30$, $34\times$--$38\times$ niches vs.\ tight Mad-Libs, $5/5$), $100\%$ ISTA. Tier-2 \texttt{Gemma-2-2B} Matryoshka sweeps JumpReLU $5/5$ on niches ($1.30\times$), $W_{\text{dec}}$ $|\cos|$ ($1.35\times$), Max Jaccard ($1.33\times$), and absorption $P(b\mid a)$ ($1.12\times$) at $12.5\%$ Deepity. & Initial fixed-template Mad-Libs failed $16/16$ Deepity ($\NLL=5.93$) and $1.25\times$ FP cut, proving grammar + tight $\nu_{\text{hi}}$ + scrubbed SAEs are jointly mandatory; Matryoshka's nested prefixes slightly raise mean co-firing Jaccard ($0.1009$ vs.\ $0.0960$, $1/5$). \\
+\textbf{H3} & \textbf{Substrate-Dep.} & Track~1 achieves $100\%$ burst retention and sweeps Max/Top-8 $u_{\text{det}}$ ($5/5$ on \texttt{Gemma-3-1B}/\texttt{2-2B}, respectively); Track~2A $3{,}600$-eval scale-up drives $74.0$ all-time / $54.0$ final $\#1$ outer cascades, $4.4$ chains/seed, $83.3\%$ retention, and edges $V_2$ Max ($5/5$) and $V_5$ Max/Top-8 ($3/5$). & Even at $3{,}600$ evals, Flat branching wins breadth ($91.4$ vs.\ $80.2$ niches, $0/5$) and Top-16 $V_5$ detail ($0.915$ vs.\ $0.906$, $0/5$) because pretrained LLM mutators already supply local fluency on every outer step, unlike raw pixel CPPNs. \\
+\textbf{H4} & \textbf{Confirmed (GO)} & Track~1 (\texttt{Gemma-3-1B}/\texttt{2-2B}, $60/60$ lossless ports): $3.88\times$--$4.46\times$ fewer novel maps ($5/5$), $-42.7\%$ to $-63.3\%$ PCA $L_{\mathcal{G}}$ ($5/5$), $1.56\times$--$3.22\times$ lower Adam forgetting ($5/5$), $96.5\%$--$99.3\%$ Prop.~\ref{prop:adam_ufrx} awakening. Track~3 Shared Bridge ($11/12$ gates): $49.51\times$/$18.31\times$ ($5/5$) and $7.09\times$ ($4/5$) single-step plus $4.75\times$--$6.93\times$ 3-step ($5/5$) forgetting vs.\ LoRA, $8.48\times$ XOR dissociation. & Dense column-sweep $\Fact(r)$ perturbed $67.7\%$--$69.5\%$ dormant zero weights in Track~1; $Z_{17}\times Z_{17}$ SGD compactness barrier; Track~3 shows Seed-512 hub outlier and Clune modularity--accuracy Pareto ($R^2=0.341$ vs.\ $0.461$). \\
+\textbf{H5} & \textbf{Split (2A GO / 2B NO-GO)} & Track~2A beats LoRA/GCG/Direct $5/5$ on continual edit and transfers cross-family (\texttt{Pythia-160M} $0.881$, \texttt{GPT-2} $0.894$, $p=9.999\times 10^{-5}$). Track~2B achieves $2.31\times$ lossless \texttt{Stitch} MDL compression and $0\%$ degenerate archive. & Track~2A separate-string isolation yields $\Delta_{\text{unrel}}=0$ by construction (solved by Track~3). Track~2B exposes the \textbf{BPE Digitization Cliff} ($\Fact(r)=0.150$ vs.\ $0.291$ Null, $\Mono=0.180$ vs.\ $0.357$ Null). \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Synthesis: When Does FER-Teacher $\to$ UFR-Student Succeed?}
+Table~\ref{tab:scorecard} synthesizes our experimental evidence across all five hypotheses. Taken together, Tracks~1, 2A, 2B, and~3 provide rigorous, falsification-tested support for the \textbf{Principle of Representational Asymmetry}: a frozen, internally superposed FER foundation model \emph{can} serve as an autonomous conceptual environment that evolves clean, factored, forgetting-resistant UFR neural circuits---even beating matched behavioral-parity Dense SGD and Rank-4 LoRA twins by $18.3\times$ and $4.75\times$--$7.09\times$ inside a single shared-weight 8-output network (Track~3) and by $1.73\times$--$3.22\times$ on offline teacher fields (Track~1).
+
+Equally important are the three mechanistic boundary conditions exposed by our refutations:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \emph{Coherence Requires Generative Alignment, Not Merely Perplexity Floors:} Tightening $\nu_{\text{hi}}=4.2$ on a fixed template grammar collapses coverage ($1.8$ niches) without removing Mad-Libs Deepity; combining scrubbed semantic SAEs, calibrated bandpass NLL, and a pure pre-RLHF base mutator is required to yield genuinely human-meaningful, cross-family-transferable propositions.
+    \item \emph{Modularity Carries an Explicit Accuracy Pareto Frontier:} Consistent with biological and neuroevolutionary modularity theory \citep{kashtan2005mvg,clune2013modularity,ellefsen2015forgetting,mengistu2016hierarchy}, sparse modular concept routers protect untouched channels by $18\times$--$49\times$ against continual Adam updates at a measurable held-out $R^2$ tradeoff relative to denser multi-task networks ($0.341$ vs.\ $0.461$), and even a single shared hub (Seed~512) re-introduces cross-channel leakage.
+    \item \emph{Tokenization Interfaces Can Fracture Smooth Latent Geometry:} Our executable AST-DAG companion (Appendix~\ref{app:track2b}) demonstrates that even when a student's internal computation and numeric execution trace vary smoothly under continuous parameter sweeps $\theta_{\text{const}}$, BPE subword digitization of decimal strings introduces sharp non-monotonic SAE cliffs ($\Mono=0.180$ vs.\ $0.357$ Null), identifying subword tokenization as a key bottleneck for continuous-to-discrete foundation-model distillation.
+\end{enumerate}
+
+\paragraph{Limitations and Future Work.}
+All experiments were executed on a 6-core CPU workstation in BF16/FP32 using 124M--2.6B open-weights teachers (\texttt{GPT-2}, \texttt{Gemma-3-270M/1B}, \texttt{Gemma-2-2B}) and 8-to-128 concept banks (up to $3{,}600$ matched evaluations per seed in Track~2A and Tier-2 \texttt{Gemma-2-2B} Matryoshka vs.\ JumpReLU). Scaling the shared-weight modular router bridge (Track~3) from $8$ concepts to $64$--$256$ hierarchical concepts paired with Matryoshka nested prefixes, testing larger $7\text{B}$--$27\text{B}$ teachers on GPU accelerators, and investigating whether hybrid sparse-router plus dense-residual architectures can soften the Clune modularity--accuracy Pareto frontier remain compelling directions for future work.
+
+\paragraph{Conclusion.}
+LLM Latent-Space Picbreeder demonstrates that representational optimism need not be rescued by hoping gradient descent alone becomes modular: by treating frozen SGD-trained foundation models strictly as calibrated, EoT-hardened perceptual-epistemic environments under exact Active Inference, open-ended complexification can bootstrap compact, unified, forgetting-resistant neural students directly from today's FER teachers.
+
+% ============================================================================
+\FloatBarrier
+\appendix
+\renewcommand{\thetable}{A\arabic{table}}
+\setcounter{table}{0}
+\renewcommand{\thefigure}{A\arabic{figure}}
+\setcounter{figure}{0}
+
+\section{Complete Mathematical Proofs and Executable Numerical Verification}
+\label{app:proofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:anisotropy}]
+Since $z_i, z_j \in \Sunit^{d_{\text{model}}-1}$ satisfy $\langle z_i, z_j\rangle \ge 1 - \varepsilon$, their squared chord distance obeys $\|z_i - z_j\|_2^2 = 2(1-\langle z_i, z_j\rangle) \le 2\varepsilon$. Using $1 - e^{-s} \le s$ for $s \ge 0$:
+\[
+1 - k(z_i, z_j) = \frac{1}{|\mathcal{L}_{\text{rff}}|}\sum_{\ell\in\mathcal{L}_{\text{rff}}}\!\left(1 - \exp\!\left(-\frac{\|z_i-z_j\|_2^2}{2\ell^2}\right)\right) \le \frac{1}{|\mathcal{L}_{\text{rff}}|}\sum_{\ell}\frac{2\varepsilon}{2\ell^2} = \bar{\kappa}\varepsilon.
+\]
+Hence $1-\bar{\kappa}\varepsilon \le K_{ij} \le 1$, so $\|K - \mathbf{1}\mathbf{1}^\top\|_F \le n\bar{\kappa}\varepsilon$. By the Rayleigh quotient on $n^{-1/2}\mathbf{1}$, $\lambda_1(K) \ge \frac{1}{n}\mathbf{1}^\top K \mathbf{1} \ge n(1-\bar{\kappa}\varepsilon)$. Because $\operatorname{tr}(K)=n$, normalized eigenvalues $p_i = \lambda_i/n$ satisfy $p_1 \ge 1-\bar{\kappa}\varepsilon$, so Shannon entropy obeys $H(p) \le h_2(\bar{\kappa}\varepsilon) + \bar{\kappa}\varepsilon\log(n-1) = O(\bar{\kappa}\varepsilon\log(n/\bar{\kappa}\varepsilon))$, giving $\erank(K) = e^{H(p)} \le 1 + O(\bar{\kappa}\varepsilon\log(n/\bar{\kappa}\varepsilon))$.
+
+For Part~2, let $\hat{\psi} = \frac{1}{n_0}\sum_{i=1}^{n_0}\psi(z_i)$ and $\Delta' = \psi(z_{\text{new}}) - \hat{\psi}$. In the GP limit $\|\psi(u)-\psi(v)\|_2^2 = 2(1-k(u,v)) \le 2\bar{\kappa}\varepsilon$. By convexity, $\|\Delta'\|_2^2 \le \frac{1}{n_0}\sum_i \|\psi(z_{\text{new}})-\psi(z_i)\|_2^2 \le 2\bar{\kappa}\varepsilon$. Since $\|\psi(z_{\text{new}})\|_2^2 = 1$, $2\hat{\psi}^\top \Delta' = 1 - \|\hat{\psi}\|_2^2 - \|\Delta'\|_2^2 \le 1 - \|\hat{\psi}\|_2^2 = \frac{1}{2n_0^2}\sum_{i,j}\|\psi(z_i)-\psi(z_j)\|_2^2 \le \bar{\kappa}\varepsilon$. Evaluating the variational ridge upper bound against the empirical precision matrix with noise $\le \sigma_{\max}^2$ gives $\sigma^2_{\text{epi},t}(z_{\text{new}}) \le \frac{\sigma_{\max}^2}{n_0+\lambda\sigma_{\max}^2} + \frac{1-c_0}{\lambda}(2\hat{\psi}^\top\Delta') + \frac{1}{\lambda}\|\Delta'\|_2^2 \le \frac{\sigma_{\max}^2}{n_0+\lambda\sigma_{\max}^2} + \frac{3\bar{\kappa}\varepsilon}{\lambda}$ since $0\le 1-c_0\le 1$. Part~3 follows immediately from Pythagorean orthogonality $\Pi_{\text{rogue}} \perp \Pi_{\text{sem}}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:loewner}]
+\textbf{Part A:} Because $R_{S_t} = \operatorname{diag}(\hat{\sigma}^2_{\text{alea}}(o_i))_{i\in S_t} \succeq \sigma_0^2 I_{M_{\text{par}}} \succ 0$, $\Delta\Lambda_t = \Psi_{S_t}^\top R_{S_t}^{-1}\Psi_{S_t} \succeq 0$, so $\Lambda_{t+1} = \Lambda_t + \Delta\Lambda_t \succeq \Lambda_t \succ 0$. By operator antitonicity of matrix inversion on $\Sunit_{++}^p$, $\Sigma_{t+1} = \Lambda_{t+1}^{-1} \preceq \Lambda_t^{-1} = \Sigma_t$. Under strictly frozen $(W_{\text{white}},\mu_{\text{ref}},\Omega_\ell,b_\ell)$, $\Psi_{\text{obs}}(o)$ is time-invariant, so $\sigma^2_{\text{epi},t+1}(o) = \Psi_{\text{obs}}(o)^\top \Sigma_{t+1}\Psi_{\text{obs}}(o) \le \Psi_{\text{obs}}(o)^\top \Sigma_t\Psi_{\text{obs}}(o) = \sigma^2_{\text{epi},t}(o)$ and monotonicity of $\frac{1}{2}\log(1+\cdot/\hat{\sigma}^2_{\text{alea}})$ yields $I_{t+1}(o;\theta) \le I_t(o;\theta)$. Rank-$M_{\text{par}}$ Woodbury updates cost $\mathcal{O}(p^2 M_{\text{par}} + M_{\text{par}}^3)$ per step in $\mathcal{O}(p^2)$ memory, and degenerate cluster contraction follows identically to Part~2 of Theorem~\ref{thm:anisotropy}.
+
+\textbf{Part B:} Expose $\Lambda_t$ to $n$ copies of winner $o^*$ at $z_0 = P_{\text{white},0}(h(o^*))$, driving $\sigma^2_{\text{epi},t}(z_0) = \frac{\sigma_0^2}{n + \lambda\sigma_0^2}\to 0$ along $\mathrm{span}\{\psi(z_0)\}$ while leaving $\mathrm{span}\{\psi(z_0)\}^\perp$ at prior variance $\lambda^{-1}$. Any online whitening refit shifting $z_0 \mapsto z_1$ with $\langle z_0,z_1\rangle < 1$ yields $\|\Pi_\perp\psi(z_1)\|_2^2 = 1 - k(z_0,z_1)^2 > 0$, immediately lifting $\sigma^2_{\text{epi},t+1}(o^*) \ge \lambda^{-1}(1-k(z_0,z_1)^2) > \sigma^2_{\text{epi},t}(o^*)$ for sufficiently large $n$, so $I_{t+1}(o^*;\theta) > I_t(o^*;\theta)$. Finally, because $z\mapsto c\cos(\Omega z + b)$ is nonlinear and not equivariant under $\mathrm{GL}(d')$ (or even $O(d')$ for finite $\Omega$), no fixed matrix $B\in\R^{p\times p}$ satisfies $\psi(Az) = B\psi(z)$ for all $z$, precluding linear transport of $\Lambda_t$ without storing and re-encoding all $t M_{\text{par}}$ historical winners.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sae_traps} and Proposition~\ref{prop:calibration}]
+For Theorem~\ref{thm:sae_traps}(1), $\sum_{b\in\mathcal{B}} e^{\tau a_b} \ge |\mathcal{B}| e^{\tau(a_{\text{sem}}+\Delta s)}$ and $\sum_{j\notin\mathcal{B}} e^{\tau a_j} \le (D_{\text{SAE}}-|\mathcal{B}|)e^{\tau a_{\text{sem}}}$; dividing numerator and denominator by $|\mathcal{B}|e^{\tau(a_{\text{sem}}+\Delta s)}$ yields the lower bound. Part~(2) holds because $\hat{h} = \sum_k (c_k a_k)(c_k^{-1}d_k) + b_{\text{dec}}$ is invariant under arbitrary $c_k>0$ whereas $u_{\text{naive}}(c\odot a)$ changes nonlinearly and is unbounded as $a_k\to\infty$. Part~(3) substitutes $m_c$ active terms $e^{\tau s}$ and $D_{\text{SAE}}-m_c$ zero terms $e^0=1$ into $u_{\text{naive}}$, giving $\tau^{-1}\log\frac{m_c e^{\tau s} + D_{\text{SAE}}-m_c}{e^{\tau s} + D_{\text{SAE}}-1} \to \tau^{-1}\log m_c$ as $e^{\tau s}\gg D_{\text{SAE}}$. Part~(4) splits the LogSumExp sum into $\{a_k=0\}$ ($D_{\text{SAE}}-s_0$ terms equal to $1$) vs.\ $\{a_k>0\}$. For Part~(5), applying the law of total variance to $a_k = B_k X_k$ gives $\mu_k = f_k \mu_k^+$ and $\sigma_k^2 = \E[\Var(B_k X_k\mid B_k)] + \Var(\E[B_k X_k\mid B_k]) = f_k(\sigma_k^+)^2 + f_k(1-f_k)(\mu_k^+)^2 = f_k(\mu_k^+)^2(\mathrm{CV}_k^2 + 1 - f_k)$; evaluating $(a_k-\mu_k)/\sigma_k$ at $a_k=\mu_k^+$ yields Eq.~\eqref{eq:zscore_explosion}. Proposition~\ref{prop:calibration} follows immediately because positive rescaling $a_k\mapsto c_k a_k$ multiplies $s_k^+\mapsto c_k s_k^+$, canceling identically in $a_k/s_k^+$, while $\tanh(1)\approx 0.7616$ is independent of $f_k$ and $\tanh:\R_{\ge 0}\to[0,1)$ is zero-preserving, strictly increasing, and bounded.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:rkhs_eot} and Theorem~\ref{thm:eot_cancel}]
+For Proposition~\ref{prop:rkhs_eot}, $\Var_T(w^\top\psi_v) = \frac{1}{V}\sum_v (w^\top(\psi_v-\bar{\psi}))^2$, whose expectation under $\E[ww^\top]=\lambda^{-1}I_p$ is $\frac{1}{\lambda V}\sum_v \|\psi_v-\bar{\psi}\|_2^2 = \lambda^{-1}\hat{V}_{\text{EoT}}^{\psi}(o)$. Expanding $\frac{1}{V}\sum_v \|\psi_v-\bar{\psi}\|_2^2 = \frac{1}{2V^2}\sum_{u,v}\|\psi_u-\psi_v\|_2^2 = \frac{1}{V^2}\sum_{u,v}(1-k(z_u,z_v))$ and applying $0 \le 1 - e^{-s} \le \min(1, s)$ at $s = \|z_u-z_v\|_2^2/(2\ell^2)$ with $\frac{1}{2V^2}\sum_{u,v}\|z_u-z_v\|_2^2 = \hat{V}_{\text{EoT}}^z(o)$ yields $0 \le \hat{V}_{\text{EoT}}^{\psi}(o) \le \min(1, \bar{\kappa}\hat{V}_{\text{EoT}}^z(o))$.
+
+For Theorem~\ref{thm:eot_cancel}, Part~(1) follows directly from monotonicity of $\log(1+\sigma^2_{\text{epi}}/(\cdot))$ in Eq.~\eqref{eq:bald}. For Part~(2), substituting $u_1 = u_{\text{lo}}+\Delta$ and $u_{2:V}=u_{\text{lo}}$ gives $\bar{u} = u_{\text{lo}} + \Delta/V$ and $\Var_v^{\text{pop}}[u_v] = \frac{1}{V}[(\frac{V-1}{V}\Delta)^2 + (V-1)(-\frac{\Delta}{V})^2] = \frac{V-1}{V^2}\Delta^2$, so $\SD_v^{\text{pop}}[u_v] = \frac{\sqrt{V-1}}{V}\Delta$. Hence $u_{\text{EoT}}^{\text{sd}}(o_{\text{adv}}) = u_{\text{lo}} + \frac{\Delta}{V}(1-\kappa_{\text{amb}}\sqrt{V-1}) \le u_{\text{lo}}$ for all $\Delta\ge 0$ iff $\kappa_{\text{amb}} \ge (V-1)^{-1/2}$. At $V=2$, $\SD_v^{\text{pop}} = \frac{1}{2}|u_1-u_2|$, so $\bar{u} - \SD_v^{\text{pop}} = \frac{u_1+u_2}{2} - \frac{|u_1-u_2|}{2} \equiv \min(u_1,u_2)$. By contrast, using sample SD (\texttt{correction=1}) yields $\SD_v^{(1)} = \frac{1}{\sqrt{2}}|u_1-u_2|$, producing $\min(u_1,u_2) - (\frac{1}{\sqrt{2}}-\frac{1}{2})|u_1-u_2| < \min(u_1,u_2)$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:archive_mono} and Proposition~\ref{prop:adam_ufrx}]
+For Proposition~\ref{prop:archive_mono}, an in-place update requires $u_{\text{detail,EoT}}(o;c) > u_{\text{detail,EoT}}(e^*;c) + \delta_{\text{clone}} \ge u_{\text{detail,EoT}}(e^*;c)$, while bottom replacement leaves the top slot intact unless exceeded, guaranteeing $u^*_{t+1,c} \ge u^*_{t,c}$. Because $u_{\text{detail,EoT}}$ is the primary sort key identically for outer and burst candidates, any vague silhouette with $u_{\text{detail,EoT}}(g_{\text{sil}};c) < u_{\text{detail,EoT}}(g_{\text{burst}}^*;c)$ cannot outrank $g_{\text{burst}}^*$. Any clone with $\cos\ge 0.9995 \ge 0.995$ hits the in-place branch, capping clone occupancy at $1$.
+
+For Proposition~\ref{prop:adam_ufrx}, starting from $m^{(0)}=0, v^{(0)}=0$, Adam computes $m^{(1)}=(1-\beta_1)g^{(1)}$ and $v^{(1)}=(1-\beta_2)(g^{(1)})^2$, so bias correction gives $\hat{m}^{(1)}=g^{(1)}$ and $\hat{v}^{(1)}=(g^{(1)})^2$. Hence every off-support weight $(i,j)\in\bar{\Omega}_L$ with $g_{ij}^{(1)}\neq 0$ jumps by $\Delta W_{ij}^{(L,1)} = -\eta g_{ij}^{(1)}/(|g_{ij}^{(1)}|+\epsilon) \approx -\eta\,\mathrm{sign}(g_{ij}^{(1)})$. On Step~2, any off-support weight in $\bar{\Omega}_{L-1}$ with $g^{(1)}=0$ and newly backpropagated $g^{(2)}\neq 0$ satisfies $\hat{m}^{(2)} = \frac{1-\beta_1}{1-\beta_1^2}g^{(2)} = \frac{1}{1+\beta_1}g^{(2)}$ and $\sqrt{\hat{v}^{(2)}} = \frac{1}{\sqrt{1+\beta_2}}|g^{(2)}|$, giving step magnitude $\eta\frac{\sqrt{1+\beta_2}}{1+\beta_1} \approx 0.744\,\eta$ (at $\beta_1=0.9,\beta_2=0.999$) independent of $|g^{(2)}|$.
+\end{proof}
+
+Table~\ref{tab:num_verify} summarizes our executable \texttt{float64} verification suite confirming every analytical prediction to machine precision.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Executable numerical verification log of Theorems~\ref{thm:anisotropy}--\ref{thm:eot_cancel} and Propositions~\ref{prop:calibration}--\ref{prop:adam_ufrx} (\texttt{float64}, $5/5$ test suites passed).}}
+\label{tab:num_verify}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllc@{}}
+\toprule
+\textbf{Test} & \textbf{Theoretical Quantity} & \textbf{Analytical Prediction} & \textbf{Executed Numerical Result} & \textbf{Status} \\
+\midrule
+1a (Thm.~\ref{thm:sae_traps}(1)) & Naive LSE softmax weight ($D_{\text{SAE}}=16{,}384$) & $w_{\text{struct}}\to 1$, $w_{\text{sem}}\to 0$ & $w_{\text{struct}}=1.000000$, $w_{\text{sem}}=9.43\times 10^{-115}$ & PASS \\
+1b (Thm.~\ref{thm:sae_traps}(3)) & Feature-splitting bias ($m_c=50, \tau=20$) & $\frac{\log 50}{20}=0.195601150271$ & $0.195601150271$ ($|\Delta|=5.55\times 10^{-17}$) & PASS \\
+1c (Thm.~\ref{thm:sae_traps}(5)) & Naive $z$-score rare ($f_k=4.58\times 10^{-5}$) vs.\ $2\times$ sem. & $139.48$ vs.\ $24.76$ & $139.48$ (rare) vs.\ $24.76$ ($2\times$ semantic) & PASS \\
+1d (Prop.~\ref{prop:calibration}) & $\tilde{s}_k^+=\tanh(a_k/s_k^+)$ gauge \& freq.\ invariance & Error $=0$; equal across $f_k$ & Max err $=1.11\times 10^{-16}$; $0.629592$ across all $f_k$ & PASS \\
+2a (Thm.~\ref{thm:anisotropy}, \ref{thm:loewner}A) & Cone whitening $\erank$ lift \& Loewner (30 steps) & $\Sigma_t-\Sigma_{t+1}\succeq 0$, $\Delta I_t\le 0$ & $\erank$: $6.54\to 119.58$ ($18.3\times$); $\min\lambda=-1.04\times 10^{-15}$ & PASS \\
+2b (Thm.~\ref{thm:loewner}B) & Online-whitening counterexample on $o^*$ & Strict $I_{t+1}(o^*) > I_t(o^*)$ & BALD jumps $0.0243\to 1.4060$ ($\mathbf{57.76\times}$ violation) & PASS \\
+3a (Prop.~\ref{prop:rkhs_eot}) & RKHS EoT variance bound $\hat{V}_{\text{EoT}}^{\psi}/\hat{V}_{\text{EoT}}^z$ & $\le \bar{\kappa} = 2.774235$ & $\max = 2.769785 \le 2.774235$ (200 trials) & PASS \\
+3b (Thm.~\ref{thm:eot_cancel}) & 1-view spike ($V=3, \kappa_{\text{amb}}=1/\sqrt{2}$, $\mathrm{ddof}=0$) & Peak gain $\le 0$ for all $\Delta\in[0,2]$ & SD peak $=1.39\times 10^{-16}$; Quad peak $=0.005000$ & PASS \\
+4 (Prop.~\ref{prop:adam_ufrx}) & Step-1/Step-2 Adam \texttt{UFR+X} awakening & $100\%$ $W^{(2)}$; cascade $W^{(1)}$ & $10/10$ $W^{(2)}$ (err $4.66\times 10^{-10}$, $17.1\times$ SGD); $18/18$ $W^{(1)}$ & PASS \\
+5 (Prop.~\ref{prop:archive_mono}) & Symmetric $u_{\text{detail,EoT}}$ + $0.995$ dedup & Retains $\#1$; clones $\le 1/3$ & Mismatched evicted; Symmetric $\#1$ retained, $1/3$ clones & PASS \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ============================================================================
+\section{Pre-Flight Diagnostics and Zero-Dependency CPU Engineering Guards}
+\label{app:preflight}
+
+Before launching multi-seed evolution, every frozen LLM+SAE stack must pass four automated pre-flight sanity gates (mirroring \citealp{efepicbreeder2026visual}) on a 6-core CPU (\texttt{PureTorchSAE}, zero \texttt{triton}/\texttt{CUDA} dependencies, BF16 forward + FP32 numerical parity audits). Table~\ref{tab:preflight} reports all four gates across both our Tier-0A prototype (\texttt{GPT-2 Small} L8 + \texttt{jbloom} 24k ReLU SAE, \texttt{apply\_b\_dec\_to\_input=True}, $34.21$\,s) and Tier-1 workhorse (\texttt{Gemma-3-1B} L17 + \texttt{Gemma Scope 2} 16k JumpReLU SAE, \texttt{apply\_b\_dec\_to\_input=False}, $125.89$\,s).
+
+Crucially, flipping the SAE centering convention \texttt{apply\_b\_dec\_to\_input} causes catastrophic dark-matter corruption ($0.318\to 4.972$ on \texttt{GPT-2}; $0.101\to 8.545$ on \texttt{Gemma-3-1B}), demonstrating why locking exact checkpoint metadata inside \texttt{PureTorchSAE} is essential ($0.00\times 10^0$ FP32 parity error against reference encoders, $0.407$--$0.673$\,ms sliced latency). Both models also live-validate Theorem~\ref{thm:anisotropy} ($26.92\times$ and $100.95\times$ held-out Gram $\erank$ restoration; \texttt{IsoScore} \citep{rudman2022isoscore} $0.062\to 0.718$ and $0.036\to 0.719$), Theorem~\ref{thm:loewner}A ($98.4\%$ 20-step decay, $58.40\times$--$59.41\times$ novel repulsion, $1.6\%$ 30-step retention, $\min\lambda \ge -1.58\times 10^{-14}$), Theorem~\ref{thm:loewner}B ($56.29\times$ and $55.70\times$ live online-whitening BALD violation), and exact KV-prefix + tail-continuation NLL parity ($3.17\times$--$3.50\times$ speedup).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Pre-flight sanity gates across \texttt{GPT-2 Small} (L8) and \texttt{Gemma-3-1B} (L17).} All four gates pass on both architectures (\texttt{overall\_go=True}), with strict rounded-up $\le$ numerical parity upper bounds and live confirmation of the \texttt{apply\_b\_dec\_to\_input} dark-matter guard and online-whitening violation.}
+\label{tab:preflight}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Pre-Flight Diagnostic Gate} & \textbf{GPT-2 Small (L8, 24k ReLU)} & \textbf{Gemma-3-1B (L17, GS2 16k JumpReLU)} \\
+\midrule
+\textbf{Gate 1 (Isotropy, Held-Out Val $N=512$):} & & \\
+\quad Mean Random Pairwise Cosine (Raw $\to$ Whitened) & $0.8983 \to 0.0009$ & $0.9899 \to 0.0008$ \\
+\quad \texttt{IsoScore} (Raw $\to$ Whitened) & $0.062 \to 0.718$ & $0.036 \to 0.719$ \\
+\quad RBF Gram $\erank$ Lift (Raw $\to$ Whitened) & $4.86 \to 130.79$ ($\mathbf{26.92\times}$) & $1.27 \to 128.42$ ($\mathbf{100.95\times}$) \\
+\midrule
+\textbf{Gate 2 (Adversarial Trap Separation, $8/8$ Strict):} & & \\
+\quad Structured vs.\ Trap BALD Ratio & $\mathbf{3.72\times}$ ($0.780$ vs.\ $0.209$, $8/8$) & $\mathbf{4.26\times}$ ($0.813$ vs.\ $0.191$, $8/8$) \\
+\quad Total Aleatoric / Pure $\hat{V}_{\text{EoT}}$ Ratio & $5.71\times$ / $1.11\times$ & $8.88\times$ / $2.32\times$ \\
+\quad Structured $R_{\text{nat}}\equiv 0$ / Mean WikiText NLL & True / $4.59$ & True / $3.82$ \\
+\midrule
+\textbf{Gate 3 (Loewner Contraction \& Thm.~\ref{thm:loewner}B):} & & \\
+\quad 20-Step Decay / Novel Repulsion / 30-Step Retention & $98.4\%$ / $58.40\times$ / $1.6\%$ & $98.4\%$ / $59.41\times$ / $1.6\%$ \\
+\quad Min Loewner Eigenvalue $\lambda_{\min}(\Sigma_t-\Sigma_{t+1})$ & $\ge -1.58\times 10^{-14}$ (strictly mono.) & $\ge -1.54\times 10^{-14}$ (strictly mono.) \\
+\quad Live Online-Whitening BALD Violation Jump & $\mathbf{56.29\times}$ ($0.0243\to 1.368$) & $\mathbf{55.70\times}$ ($0.0243\to 1.354$) \\
+\midrule
+\textbf{Gate 4 (BatchBALD, KV-Cache, Tail-NLL \& SAE Parity):} & & \\
+\quad BatchBALD vs.\ Naive Top-$M$ Joint MI (Clusters, ms) & $16.26$ vs.\ $10.37$ ($12$ vs.\ $6$, $1.25$\,ms) & $16.35$ vs.\ $9.06$ ($12$ vs.\ $5$, $1.37$\,ms) \\
+\quad KV-Cache Truncation Speedup ($B=48$) & $\mathbf{3.17\times}$ ($403.2\to 127.3$\,ms) & $\mathbf{3.50\times}$ ($2430.3\to 694.2$\,ms) \\
+\quad KV-Cache FP32 Max Diff (Unit / Rel $L_2$) & $\le 2.29\times 10^{-5}$ (raw FP32) & $\le 1.20\times 10^{-7}$ / $\le 1.86\times 10^{-7}$ \\
+\quad Tail-Continuation Top-16 NLL Max Diff (Overhead) & $\le 4.30\times 10^{-6}$ ($19.4\%$ of $V{=}2$) & $\le 9.54\times 10^{-7}$ ($18.2\%$ of $V{=}2$) \\
+\quad \texttt{PureTorchSAE} Parity / Latency ($M=256$) & $0.00\times 10^0$ / $0.407$\,ms & $0.00\times 10^0$ / $0.673$\,ms ($0.496$\,ms at $M{=}128$) \\
+\quad \texttt{apply\_b\_dec} Correct vs.\ Flipped Dark Matter & $0.318$ vs.\ $4.972$ & $0.101$ vs.\ $8.545$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ============================================================================
+\section{Executable AST-DAG Companion and the BPE Digitization Cliff (Track 2B)}
+\label{app:track2b}
+
+To evaluate Hypothesis~H5 on a completely non-linguistic substrate with \textbf{zero English words, zero string literals, and zero templates}, Track~2B evolves typed executable arithmetic/cellular AST-DAGs with continuous numeric constants $\theta_{\text{const}}$ and top-down \texttt{Stitch} macro extraction \citep{ellis2021dreamcoder,bowers2023stitch} inside frozen \texttt{Gemma-3-1B} (\texttt{L17}, $241$ filtered concepts; $5$ matched seeds, exact $2{,}176$-eval / $4{,}352$ $V=2$-pass parity; $4{,}856.6$\,s total wall time). Programs execute deterministically into an integer sequence and an $8\times 8$ cellular ASCII trace evaluated under $V_{\text{audit}}=5$ AST $\alpha$-renaming + seed-jitter EoT.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Track 2B zero-template executable AST-DAG benchmark ($n=5$ seeds, $\text{mean}\pm\text{SD}$, $\mathrm{ddof}=1$, verdict \texttt{NO\_GO} due to BPE Digitization Cliff).} Zero-template evolution passes $4/6$ gates ($100\%$ zero English, $2.09\times$ more valid niches than Null, $0.0\%$ archive degenerate, $2.31\times$ lossless \texttt{Stitch} compression, $98.2\%$ ISTA) but candidly fails continuous $\theta_{\text{const}}$ sweep $\Fact(r)$ due to BPE decimal tokenization cliffs.}
+\label{tab:track2b}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Metric (Zero-Template Executable AST-DAG)} & \textbf{Cascading AST + Stitch} & \textbf{Flat Branching AST} & \textbf{Direct-Goal AST} & \textbf{Random AST Null} \\
+\midrule
+Valid Occupied Niches ($V_{\text{audit}}=5$, Trace-Only identical) & $\mathbf{9.60\pm 0.89}$ & $9.40\pm 0.55$ & $1.00\pm 0.00$ & $4.60\pm 1.82$ \\
+Verified Max / Top-8 $u_{\text{detail,EoT}}$ ($V_{\text{audit}}=5$) & $0.888\pm 0.025$ / $0.734\pm 0.053$ & $0.906\pm 0.007$ / $0.786\pm 0.042$ & $0.898\pm 0.048$ / $0.898\pm 0.048$ & $0.764\pm 0.067$ / $0.627\pm 0.121$ \\
+Archive Degenerate / Final Pop Degenerate (\%) & $\mathbf{0.00\%}$ / $\mathbf{3.75\%}$ & $0.00\%$ / $8.75\%$ & $0.00\%$ / $2.50\%$ & $0.00\%$ / $11.9\%$ \\
+Multi-View $V_5$ FP Rate / 5-Step ISTA Verified & $\mathbf{0.00\%}$ / $98.2\pm 4.1\%$ & $0.00\%$ / $100.0\%$ & $0.00\%$ / $100.0\%$ & $0.00\%$ / $100.0\%$ \\
+Whitened Cov $\erank$ / Vendi Score ($\mathrm{qVS}$) & $5.38\pm 0.77$ / $\mathbf{1.40\pm 0.04}$ & $5.55\pm 0.97$ / $1.36\pm 0.10$ & $1.00$ / $1.00$ & $3.11\pm 1.47$ / $1.18\pm 0.08$ \\
+\texttt{Stitch} Macros / Live \& Lossless Compression & $\mathbf{11.40\pm 0.89}$ / $1.92\times$ ($\mathbf{2.31\times}$) & --- & --- & --- \\
+Bursts / Retention / Final $\#1$ Outer Cascades & $4.0$ / $65.0\%$ / $\mathbf{2.80\pm 1.10}$ & --- & --- & --- \\
+\textbf{Continuous $\theta_{\text{const}}$ Sweep $\Fact(r)$ (Kill Gate)} & $0.1496\pm 0.0665$ (\textbf{FAIL}) & $0.2216\pm 0.0624$ & $0.2712\pm 0.0919$ & $\mathbf{0.2910\pm 0.0671}$ \\
+Cross-Family Transfer: \texttt{GPT-2} / \texttt{Pythia-160M} AUROC & $0.624$ ($p_1{=}0.0087$) / $0.526$ & $0.559$ / $0.429$ & $0.693$ / $0.743$ & $0.637$ / $0.614$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/track2b_dsl.png}
+\caption{\textbf{Track 2B zero-template executable AST-DAG companion and BPE Digitization Cliff ($n=5$ seeds).} Zero-template evolution yields $2.09\times$ more valid niches than Null ($5/5$), $0\%$ archive degeneracy, $98.2\%$ ISTA grounding, and $2.31\times$ lossless \texttt{Stitch} MDL compression ($975.8$ bits saved/seed), while revealing a non-monotonic BPE Digitization Cliff when sweeping continuous AST constants $\theta_{\text{const}}$.}
+\label{fig:track2b}
+\end{figure}
+
+\paragraph{Discovery of the BPE Digitization Cliff.}
+As Table~\ref{tab:track2b} and Figure~\ref{fig:track2b} document, Track~2B cleanly passes zero-template emergence ($9.60$ vs.\ $4.60$ Null and $1.00$ Direct niches, $5/5$), $0\%$ degeneracy, $98.2\%$ ISTA verification, and $2.31\times$ lossless \texttt{Stitch} compression ($11.40$ macros/seed, $2.41$ live calls/elite, $975.8$ MDL bits saved/seed), yet \textbf{fails both continuous $\theta_{\text{const}}$ sweep $\Fact(r)$ gates} ($0.1496$ vs.\ $0.2712$ Direct [$1/5$] and $0.2910$ Null [$0/5$]). Table~\ref{tab:bpe_cliff} exposes the exact root cause on Seed-42 Genome~\#352: as $\theta_j$ increases smoothly from $-3.180$ to $-0.180$, the executed integer trace evolves monotonically without a single glitch (\texttt{[-1,-4,-6,-7] -> [0,0,0,0]}), yet \texttt{Gemma-3-1B}'s SAE score jumps violently (\texttt{0.523 -> 0.137 -> 0.368 -> 0.062 -> 0.296}, $\Mono=0.196$, $\mathrm{Str}=0.116$) every time decimal digits cross discrete BPE subword merge boundaries.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Anatomy of the BPE Digitization Cliff (Seed-42 Genome~\#352, \texttt{const\_node \#488}, $\Fact(r)=0.1607$, $\mathrm{Hoyer}=0.821$, $\Mono=0.196$).} Even while the executed numeric trace transitions smoothly and monotonically with zero runtime error ($R_{\text{exec}}=0$), BPE subword boundary jumps cause severe non-monotonic SAE oscillations.}
+\label{tab:bpe_cliff}
+\small
+\begin{tabular}{@{}ccccl@{}}
+\toprule
+\textbf{Step} & $\Delta$ & $\theta_j$ & \textbf{Calibrated SAE Score} & \textbf{Executed Trace ($t=0,2,\dots,14$)} \\
+\midrule
+0 & $-1.50$ & $-3.180$ & $0.5226$ & \texttt{[-1, -4, -6, -7, 1, 1, 2, 2]} \\
+1 & $-1.20$ & $-2.880$ & $0.1370$ & \texttt{[-1, -3, -5, -7, 1, 1, 2, 2]} \\
+4 & $-0.30$ & $-1.980$ & $0.3683$ & \texttt{[-1, -2, -4, -5, 1, 1, 2, 2]} \\
+7 & $+0.60$ & $-1.080$ & $0.0623$ & \texttt{[ 0, -1, -2, -3, 1, 1, 2, 2]} \\
+10 & $+1.50$ & $-0.180$ & $0.2963$ & \texttt{[ 0,  0,  0,  0, 1, 1, 2, 2]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Qualitative Blind Top-16 Audit: Cured Propositions vs.\ Mad-Libs Deepity}
+\label{app:qualitative}
+
+Table~\ref{tab:qualitative} contrasts verbatim Seed-42 Top-16 archive elites from Track~2A's Three-Part Deepity Cure (\texttt{LLM-Mut Cascading EFE}: $14/16$ [$87.5\%$] coherent, $2/16$ [$12.5\%$] failed) against the tight-NLL fixed-template control (\texttt{Mad-Libs Tight}, $\nu_{\text{hi}}=4.2$: $16/16$ [$100.0\%$] Mad-Libs Deepity collapsed onto a single niche \texttt{c033\_weight}).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Verbatim Seed-42 blind Top-16 qualitative audit (representative passes, both candid fails, and Tight Mad-Libs Deepity control).} Complete $16/16$ audit yields $14/16$ ($87.5\%$) coherent human-meaningful propositions for \texttt{LLM-Mut Cascading EFE} vs.\ $0/16$ ($0.0\%$) for \texttt{Mad-Libs Tight}.}
+\label{tab:qualitative}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}clcc>{\raggedright\arraybackslash}p{9.6cm}@{}}
+\toprule
+\textbf{Rank} & \textbf{Concept (\texttt{sae\_id})} & \textbf{NLL} & \textbf{Verdict} & \textbf{Verbatim Evolved Proposition (Seed 42)} \\
+\midrule
+\multicolumn{5}{l}{\textbf{A. Three-Part Deepity Cure (\texttt{LLM-Mut Cascading EFE}: $14/16$ PASS, $2/16$ FAIL = $12.5\%$ Deepity)}} \\
+\midrule
+2 & \texttt{c033\_weight} (\texttt{1473}) & $2.60$ & \textbf{PASS} & ``A jet-powered aircraft that can reach speeds over 2,500 mph can fly in the air at low altitudes.'' \\
+3 & \texttt{c022\_alternatives} (\texttt{1193}) & $3.57$ & \textbf{PASS} & ``The railroads are a cheaper way to transport goods than are the larger freights, as the railroads offer shorter distances and easier delivery.'' \\
+4 & \texttt{c013\_intact} (\texttt{365}) & $3.38$ & \textbf{PASS} & ``In the Arctic, dogs are able to keep their coat warm and dry for their job in the cold and snow.'' \\
+6 & \texttt{c084\_barriers} (\texttt{1455}) & $4.12$ & \textbf{PASS} & ``The Suez Canal helps move large containers safely across the Red Sea.'' \\
+8 & \texttt{c027\_tunnels} (\texttt{3394}) & $3.60$ & \textbf{FAIL} & ``The helicopter can also carry cargo, and it can land and drop into a river to ferry cargo safely across a wide area.'' \emph{(incoherent physics + off-topic)} \\
+9 & \texttt{c004\_timetable} (\texttt{1131}) & $3.61$ & \textbf{PASS} & ``Trains and buses can move quickly between large cities, which reduces congestion during rush hour.'' \\
+11 & \texttt{c040\_decipher} (\texttt{198}) & $3.07$ & \textbf{FAIL} & ``Trains can run for longer distances by adding fuel to cars that can take longer to get from one end of the station to the other, increasing fuel efficiency.'' \emph{(confused causal logic)} \\
+13 & \texttt{c002\_sight} (\texttt{731}) & $3.62$ & \textbf{PASS} & ``A drone can fly autonomously and quickly across terrain without any human intervention.'' \\
+14 & \texttt{c085\_camping} (\texttt{4712}) & $3.33$ & \textbf{PASS} & ``In colder climates, dogs spend most of their time sleeping in a cozy shelter or in an outside living area.'' \\
+16 & \texttt{c012\_settlers} (\texttt{4857}) & $3.22$ & \textbf{PASS} & ``Bison were introduced to the United States as a food source.'' \emph{(outer cascade; minor factual slip)} \\
+\midrule
+\multicolumn{5}{l}{\textbf{B. Fixed-Template Tight-NLL Control (\texttt{Mad-Libs Tight}, $\nu_{\text{hi}}=4.2$: $0/16$ PASS, $16/16$ FAIL = $100\%$ Deepity)}} \\
+\midrule
+1 & \texttt{c033\_weight} (\texttt{1473}) & $4.11$ & \textbf{FAIL} & ``Within an archipelago, a faceted, flexible filament is triggered by a clockwork, so that a pendulum is counterbalanced by a fluted, beveled blade; and it is in tension with a chain; and it is anchored to itself.'' \\
+2 & \texttt{c033\_weight} (\texttt{1473}) & $4.12$ & \textbf{FAIL} & ``A faceted, flexible collar is triggered by a clockwork, so that a pendulum is counterbalanced by a fine, pliant blade; and it is in tension with a chain; and it is driven by itself.'' \\
+12 & \texttt{c033\_weight} (\texttt{1473}) & $4.14$ & \textbf{FAIL} & ``Within an atrium, a faceted, flexible collar is triggered by a clockwork, so that a pendulum is counterbalanced by a fluted, beveled blade; and it is in tension with a chain; and it is beneath itself anchored to it.'' \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\FloatBarrier
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
