@@ -1,0 +1,814 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.78in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[round,authoryear]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{titlesec}
+
+\setlength{\emergencystretch}{2em}
+
+\titlespacing*{\section}{0pt}{9pt plus 2pt minus 1pt}{3pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 1pt minus 1pt}{2pt}
+\titlespacing*{\paragraph}{0pt}{4pt plus 1pt minus 1pt}{0.7em}
+
+% Balanced float parameters to avoid sparse float-only pages
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.82}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.78}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+\definecolor{linkBlue}{HTML}{1E3A8A}
+\definecolor{citeTeal}{HTML}{115E59}
+\definecolor{diagBlue}{HTML}{2B4C7E}
+\definecolor{diagTeal}{HTML}{1F6F6B}
+\definecolor{diagPlum}{HTML}{5B3E7A}
+\definecolor{diagAmber}{HTML}{92400E}
+\definecolor{diagSlate}{HTML}{334155}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkBlue,
+    citecolor=citeTeal,
+    urlcolor=linkBlue,
+    pdftitle={Evolutionary Sparse-DAG Adapter Grafting into Frozen Language Models: On-Manifold Geometry, Continual Forgetting, and the Plasticity-Stability Frontier},
+    pdfauthor={Robert C. Dennis}
+}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Sunit}{\mathbb{S}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\ReLU}{\mathrm{ReLU}}
+\newcommand{\sign}{\mathrm{sign}}
+\newcommand{\sech}{\mathrm{sech}}
+\newcommand{\SD}{\mathrm{SD}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\CE}{\mathrm{CE}}
+\newcommand{\PPL}{\mathrm{PPL}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\col}{\mathrm{col}}
+
+\title{Evolutionary Sparse-DAG Adapter Grafting into Frozen Language Models: On-Manifold Geometry, Continual Forgetting, and the Plasticity-Stability Frontier}
+\author{Robert C. Dennis}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Pretrained language models organize many latent factors into linear residual subspaces, yet standard continual adaptation injects dense weight or activation updates that accumulate intruder dimensions, leak off-topic perplexity drift, and overwrite earlier skills. We test whether a single shared-weight sparse directed acyclic graph (DAG) evolved via Active Inference and grafted inside a curated Sparse Autoencoder (SAE) decoder span can provide conditionally dormant steering and forgetting-resistant continual editing without modifying base parameters. We prove four results: a scale-invariant SAE-span residual graft law combining a $C^1$ odd deadzone gate and $C^\infty$ smooth radial cap (resolving $128\times$ cross-model residual norm divergence and hard-cap gradient extinction); a sharp tail-KL bound ($\KL \le \frac{1}{4}L_{\mathrm{tail}}^2\|\Delta h\|_2^2$) separating $\Omega(\alpha^2)$ static drift from exact dormancy; an Augmented Null-Anchor RFF-BLR BALD observer with exact float64 Loewner contraction and population-SD split-prompt EoT; and a live-tail Adam-versus-SGD off-support awakening theorem under lossless dense porting. Across five matched seeds on frozen Gemma-3-1B (Layer~17, 16k JumpReLU SAE) and Gemma-2-2B (Layer~20, 32k Matryoshka BatchTopK SAE), we report all five pre-registered hypotheses without revising kill criteria. In single-shot steering, the 37--51 parameter sparse-DAG graft achieves zero SAE-span orthogonal leakage, $20.0\times$--$41.1\times$ lower WikiText-2 KL than LoReFT ($r=4$), $210\times$--$808\times$ lower KL than soft prompts, and $2.89\times$--$4.77\times$ higher functional modularity than dense MLPs, while missing strict $10\times$ static KL cuts ($5.06\times$--$7.84\times$) and single-shot CAST accuracy. Across six live-tail continual tasks, Adam awakens $97.1\%$--$100\%$ (Step~1) and $89.9\%$--$95.2\%$ (Step~2) of dense UFR+X off-support weights versus $0.0\%$--$1.4\%$ for vanilla SGD. Sparse-DAG UFR cuts within-span forgetting KL $5.26\times$--$24.85\times$ below dense UFR+X and dense MLPs ($5/5$ seeds, matched by random sparse masks) and $681\times$--$3{,}672\times$ below LoReFT, LoRA, and O-LoRA (with $24.5\times$--$2{,}145\times$ lower WikiText-2 KL and zero intruders), while exposing a fundamental plasticity ceiling: all bounded 8-atom SAE-span adapters plateau at $25.3\%$--$26.1\%$ current-task top-1 accuracy versus $53.0\%$--$88.2\%$ for unrestricted PEFT.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Adapting frozen Large Language Models (LLMs) across multiple behavioral skills without degrading general capabilities remains an unresolved tension between plasticity and stability. Weight-space Low-Rank Adaptation \citep[LoRA;][]{hu2022lora} and orthogonal continual variants \citep[O-LoRA;][]{wang2023olora} modify projections globally across all tokens, accumulating spectral intruder dimensions that degrade pretraining distributions across sequential tasks \citep{shuttleworth2024intruder} and facing an orthogonality dilemma on overlapping skills \citep{liu2026codelora}. Representation-space interventions such as Low-rank Representation Finetuning \citep[LoReFT;][]{wu2024reft} offer higher parameter efficiency, yet apply globally active dense affine maps that shift off-topic next-token distributions and couple sequential updates inside shared subspaces. Static activation steering \citep{panickssery2024caa,templeton2024scaling} cannot turn off on unrelated prompts, whereas linear threshold gates \citep{lee2025cast,li2025fairsteer} scale linearly with skill count and lack nonlinear continual plasticity.
+
+A separate line of representational work suggests a structural route toward interference-free adaptation. Pretrained transformers naturally factor conditionally independent latent variables into approximately orthogonal linear subspaces of their mid-to-late residual stream \citep{shai2026factored}. Meanwhile, comparative studies of neural evolution versus stochastic gradient descent (SGD) distinguish Unified Factored Representations (UFRs), which organize attributes into compact, reusable, forgetting-resistant sub-circuits, from Fractured Entangled Representations (FERs) produced by dense gradient optimization \citep{kumar2025fer,lehman2026ufr}. Companion studies established that autonomous Active Inference neuroevolution breeds visual UFR circuits from frozen vision backbones \citep{dennis2026visual} and distills offline shared-weight sparse concept routers from frozen LLM and Sparse Autoencoder (SAE) concept spaces \citep{dennis2026llm}. Neither study, however, grafted an evolved sparse UFR module live into a frozen transformer's residual stream to control real next-token distributions and autoregressive text generation.
+
+In this work we close that loop and evaluate evolutionary sparse-DAG adapter grafting directly inside live frozen LLMs. We formulate a single shared-weight sparse feedforward DAG evolved via NeuroEvolution of Augmenting Topologies \citep[NEAT;][]{stanley2002neat} and losslessly ported into a dense layerized representation \citep{dennis2026llm} for direct backpropagation through frozen transformer tail layers. To prevent off-manifold soft-prompt hijacking \citep{fort2023scaling,schwinn2024softprompt}, avoid SAE reconstruction dark-matter loss \citep{engels2024darkmatter}, and maintain portability across architectures whose residual norms differ by two orders of magnitude, the graft operates as a strictly additive residual perturbation confined to a curated, causal-output-verified $K=8$ SAE decoder span \citep{arad2025output}. Each output channel passes through a $C^1$-smooth odd bipolar deadzone gate (enabling exact off-topic dormancy and signed bidirectional steering) followed by a $C^\infty$-smooth relative radial cap that avoids single-channel gradient extinction during live tail backpropagation.
+
+We test this architecture through four formal theorems and a pre-registered 5-seed experimental suite across two distinct transformer and SAE families: frozen Gemma-3-1B at Layer~17 paired with a 16k Gemma Scope~2 JumpReLU SAE \citep{rajamanoharan2024jumprelu,lieberum2024gemmascope,mcdougall2025gemmascope2}, and frozen Gemma-2-2B at Layer~20 paired with a 32k Matryoshka BatchTopK SAE \citep{bussmann2024batchtopk,bussmann2025matryoshka}. All five pre-registered hypotheses (P3-H1 through P3-H5) and their hard kill criteria are reported verbatim without post-hoc threshold adjustment, revealing a clear empirical picture that separates verified mechanisms from genuine refutations.
+
+Three main findings emerge from our theory and experiments. First, our geometric and optimization mechanisms replicate cleanly inside live frozen transformers: scale-invariant smooth radial capping maintains exact zero SAE-span orthogonal leakage (versus $42.7\%$ leakage under rigid spherical norm-locking), lossless dense porting reaches $\max|\Delta| \le 1.79\times 10^{-7}$ across all seeds, and live-tail Adam fine-tuning reproduces the exact Step-1 ($97.1\%$--$100.0\%$) and Step-2 ($89.9\%$--$95.2\%$) off-support awakening cascade predicted by Theorem~\ref{thm:ufrx} versus $0.0\%$ and $0.1\%$--$1.4\%$ for vanilla SGD. Second, within the bounded SAE span (holding deadzone gating and dormancy regularization strictly identical across controls), sparse-DAG UFR cuts 6-task cumulative forgetting KL $5.26\times$--$17.75\times$ below dense UFR+X (Adam) and $5.37\times$--$24.85\times$ below dense MLPs on $5/5$ seeds across both models, while a matched-sparsity random mask matches sparse-DAG retention, isolating structural sparsity itself as the dominant within-span stabilizer. Third, comparing bounded-span grafting against unrestricted continual PEFT exposes a sharp plasticity-stability frontier: sparse-DAG UFR cuts 6-task forgetting KL $681\times$--$3{,}672\times$ and held-out WikiText-2 collateral KL $24.5\times$--$2{,}145\times$ below LoReFT, LoRA, and O-LoRA while preserving reasoning/refusal integrity and 48-token off-topic text fidelity, yet every bounded 8-atom SAE-span adapter (including 9,230-parameter dense MLPs) plateaus near base top-1 accuracy ($25.3\%$--$26.1\%$) versus $53.0\%$--$88.2\%$ for unrestricted PEFT.
+
+Section~\ref{sec:related} situates our approach within activation steering, representation finetuning, continual LoRA, and UFR theory. Section~\ref{sec:theory} presents the architecture and Theorems~\ref{thm:span}--\ref{thm:ufrx}. Section~\ref{sec:protocol} details pre-flight calibration, causal atom curation, and zero-leakage controls. Sections~\ref{sec:suite_a}--\ref{sec:suite_b2} report 5-seed evaluations on single-shot steering (Suite~A), live-tail UFR+X double-dissociation (Suite~B1), and 6-task continual editing (Suite~B2). Section~\ref{sec:discussion} synthesizes the pre-registered scorecard, limitations, and future directions; full proofs, numerical checks, extended statistical tables, cross-architecture plots, and qualitative generation excerpts appear in Appendices~\ref{app:proofs}--\ref{app:visuals}.
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Activation steering, SAE clamping, and conditional gating.}
+Linear representation interventions steer model behavior by adding fixed directions to intermediate residual states or attention heads, including Inference-Time Intervention \citep{li2023iti}, Activation Addition \citep{turner2023actadd}, Representation Engineering \citep{zou2023repe}, and Contrastive Activation Addition \citep[CAA;][]{panickssery2024caa}. Clamping monosemantic SAE decoder features \citep{templeton2024scaling} provides interpretable levers, yet AxBench \citep{wu2025axbench} showed that unsupervised static SAE clamping trails supervised representation finetuning and simple mean-difference baselines. Subsequent diagnoses traced these failures to four causes: mismatch between input-activating and output-causal SAE features \citep{arad2025output}, downstream superposition side effects \citep{chalnev2024saets}, non-negative encoder blindness to inhibitory steering directions \citep{mayne2024sae}, and pervasive per-prompt anti-steerability reversals \citep{tan2024reliability}. Conditional steering methods reduce off-topic drift via cosine condition gates \citep[CAST;][]{lee2025cast}, linear bias probes \citep[FairSteer;][]{li2025fairsteer}, logistic safety gates \citep[AdaSteer;][]{zhao2025adasteer}, dense hypernetworks \citep[HyperSteer;][]{sun2025hypersteer}, heterogeneous optimal transport \citep[CHaRS;][]{abdullaev2026chars}, or input-dependent retrieval \citep{harkness2026input}, while geometric analyses clarify the angle-norm stability trade-off \citep{dang2026selective,wurgaft2026manifold,aparin2026anglenorm} and permanent component redistribution \citep[Steer2Edit;][]{sun2026steer2edit}. None of these methods evolve a single shared-weight sparse nonlinear circuit inside a curated SAE span or evaluate continual weight-space forgetting.
+
+\paragraph{Representation finetuning, circuit grafting, and SAE subspace adapters.}
+Parallel side modules \citep{houlsby2019adapters,zhang2020sidetuning,pfeiffer2021adapterfusion} and Low-rank Representation Finetuning \citep[LoReFT;][]{wu2024reft} adapt frozen transformers directly in activation space, with recent continual extensions via regularized linear subspaces \citep[CoRe;][]{luo2026core} and activation-routed Sparse Memory Finetuning \citep[SMF;][]{lin2025smf}, which slashes continual forgetting but requires pretraining custom memory layers. Replacing residual states with SAE or transcoder reconstructions \citep{dunefsky2024transcoders} incurs an irreducible nonlinear dark-matter cross-entropy tax \citep{engels2024darkmatter}, whereas strictly additive perturbations avoid reconstruction loss. SAILS \citep{wang2025sails} constrains static LoRA safety updates to an SAE subspace, and zero-gradient circuit compilation \citep{sah2026cpu} embeds exact symbolic circuits into pretrained weights. Unconstrained continuous residual or soft-prompt updates remain vulnerable to high-dimensional off-manifold hijacking \citep{fort2023scaling,schwinn2024softprompt}; our additive SAE-span graft pairs subspace containment with odd deadzone dormancy and held-out KL control.
+
+\paragraph{Continual LoRA, lifelong model editing, and sequential collapse.}
+Sequential LoRA updates \citep{hu2022lora} exhibit a distinct forgetting regime \citep{biderman2024lora}: spectral audits show that LoRA introduces orthogonal intruder dimensions whose accumulation across tasks degrades pretraining distributions more severely than full fine-tuning \citep{shuttleworth2024intruder}. Orthogonal subspace methods such as O-LoRA \citep{wang2023olora} and InfLoRA \citep{liang2024inflora} incur linear $\mathcal{O}(T)$ adapter growth, suffer intra-LoRA factor misalignment \citep[Janus-LoRA;][]{chen2026januslora}, and encounter the orthogonality dilemma on overlapping skills \citep[CoDe-LoRA;][]{liu2026codelora}, while single-adapter merging remains order-sensitive \citep[Merge before Forget;][]{qiao2026mbf}. Similarly, locate-and-edit methods \citep[ROME, MEMIT;][]{meng2022rome,meng2023memit} undergo two-phase gradual-then-abrupt collapse \citep{gupta2024forgetting}, erode reasoning and inference benchmarks \citep{gu2024harm}, and exhibit few-edit perplexity explosions tracked by ME-PPL \citep{yang2024butterfly}. Even dual-memory \citep[WISE;][]{wang2024wise} and null-space projection \citep[AlphaEdit;][]{fang2025alphaedit} decay over long horizons on general reasoning and benign refusal \citep{suresh2026alphaedit} and under conflicting edits \citep{liu2026alphaeditplus}. At the optimizer level, Adam frequently exacerbates forgetting relative to vanilla SGD \citep{ashley2021adam}, and prolonged gradient descent loses plasticity \citep{dohare2024plasticity}.
+
+\paragraph{Evolutionary LLM adaptation and Unified Factored Representations.}
+Gradient-free LLM adaptation has scaled via self-adaptive singular-value experts \citep[Transformer$^2$;][]{sun2025transformer2}, full-parameter evolution strategies \citep{qiu2026es}, and low-rank hyperscale ES \citep[EGGROLL;][]{sarkar2025eggroll}, while distinct GRAFT methods target gradient-routed RL safety \citep{ward2026graft} or cross-backbone LoRA transfer \citep{dinh2026graft}. In contrast, complexifying neuroevolution \citep[NEAT;][]{stanley2002neat,stanley2007cppn,secretan2008picbreeder} under connection costs spontaneously evolves sparse modular topologies that isolate sub-circuits against catastrophic forgetting \citep{clune2013modularity,ellefsen2015forgetting}. \citet{kumar2025fer} and \citet{lehman2026ufr} formalized this UFR-versus-FER divide and demonstrated compatible-versus-incompatible forgetting dissociation on synthetic 1D and 2D CPPNs, while \citet{shai2026factored} showed that pretrained transformer residual streams factor latent variables into orthogonal linear subspaces. Building on our visual and offline LLM Active Inference studies \citep{dennis2026visual,dennis2026llm}, we test whether an evolved sparse-DAG UFR residual graft transfers these structural properties into live frozen transformers.
+
+% ============================================================================
+\section{Architecture and Theory of On-Manifold Sparse-DAG Grafting}
+\label{sec:theory}
+
+Figure~\ref{fig:arch} depicts the closed-loop architecture. A frozen pretrained LLM prefix ($0\dots\ell$) maps an input sequence $x_{1:T}$ to layer-$\ell$ residual activations $H^{(\ell)} \in \R^{T \times d_{\mathrm{model}}}$. A strictly frozen whitening projection $P_{\mathrm{white}}^{(\ell)}$ maps each non-BOS residual vector $h_t^{(\ell)}$ onto isotropic coordinates $u_t \in \Sunit^{r-1}$ ($r=16$), feeding a single shared-weight sparse feedforward NEAT DAG $f_g: \R^r \to \R^K$ ($K=8$). Each output channel passes through a $C^1$ odd deadzone gate $\phi_{\mathrm{deadzone}}$, weights a curated unit-norm SAE decoder atom $\hat{d}_k \in \Sunit^{d_{\mathrm{model}}-1}$, and enters a scale-invariant $C^\infty$ smooth radial cap $\tilde{\Pi}_{R_t}$ before strictly additive injection $h'^{(\ell)}_t = h^{(\ell)}_t + \Delta h^{(\ell)}_t$ into the frozen tail ($\ell+1\dots L-1$ plus unembedding head). The architecture supports two closed loops: gradient-free Active Inference evolution (Suite~A) and live frozen-tail backpropagation after lossless porting of $f_g$ into a layerized dense DAG $M_g = \iota(g)$ (Suites~B1 and~B2). Table~\ref{tab:contrast} summarizes the structural contrast against existing adaptation families.
+
+\begin{figure}[t]
+\centering
+\resizebox{0.99\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1.10cm and 1.38cm,
+    box/.style={
+        rectangle, rounded corners=4pt, draw=#1!85!black, fill=#1!6,
+        thick, minimum height=0.98cm, minimum width=2.55cm, align=center,
+        font=\small\sffamily
+    },
+    smallbox/.style={
+        rectangle, rounded corners=4pt, draw=#1!85!black, fill=#1!8,
+        thick, minimum height=0.92cm, minimum width=2.55cm, align=center,
+        font=\footnotesize\sffamily
+    },
+    arrow/.style={-{Stealth[length=2.1mm,width=1.5mm]}, thick, color=diagSlate},
+    darrow/.style={-{Stealth[length=2.1mm,width=1.5mm]}, thick, dashed, color=diagAmber}
+]
+\node[box=diagSlate] (pref) {\textbf{Frozen LLM Prefix}\\Layers $0\dots\ell$ (frozen)\\{\scriptsize Cached $h_t^{(\ell)}\in\R^{d_{\mathrm{model}}}$}};
+\node[box=diagBlue, right=of pref] (white) {\textbf{Frozen Whitening}\\$u_t=P_{\mathrm{in}}(P_{\mathrm{white}}^{(\ell)}(h_t^{(\ell)}))$\\{\scriptsize Isotropic $u_t\in\Sunit^{15}$}};
+\node[box=diagBlue, right=of white] (dag) {\textbf{Sparse-DAG UFR $f_g$}\\NEAT $\hookrightarrow$ Layerized Dense\\{\scriptsize 37--51 active params, $K\!=\!8$}};
+\node[box=diagTeal, right=of dag] (cap) {\textbf{SAE Span + Smooth Cap}\\$\tilde{\Pi}_{R_t}(\|h_t\|_2\sum_k\tilde{\gamma}_k\phi_{\mathrm{dz}}(f_{g,k})\hat{d}_k)$\\{\scriptsize $\Delta h_1\!\equiv\!0$ (BOS), $\Delta h\in\mathcal{S}_D$}};
+
+\node[box=diagSlate, below=1.08cm of cap] (tail) {\textbf{Frozen LLM Tail $T_{\mathrm{tail}}$}\\$h'^{(\ell)}_t = h^{(\ell)}_t + \Delta h^{(\ell)}_t$\\{\scriptsize Layers $\ell\!+\!1\dots L\!-\!1$ + last-$k$ head}};
+\node[box=diagPlum, below=1.08cm of dag] (evo) {\textbf{Loop 1: Grafting EFE}\\Null-Anchor RFF-BLR BALD\\{\scriptsize + $V\!=\!2$ (\texttt{ddof=0}) Split-Prompt EoT}};
+\node[smallbox=diagAmber, below=1.08cm of white] (edit) {\textbf{Loop 2: Live Tail Backprop}\\$\mathcal{L}_{\mathrm{edit}}=\CE + \lambda_{\mathrm{reg}}\mathcal{L}_{\mathrm{dorm}}$\\{\scriptsize Support mask $\Omega$ vs.\ Dense UFR+X}};
+
+\draw[arrow] (pref)--node[above,font=\scriptsize\sffamily]{$h_t^{(\ell)}$} (white);
+\draw[arrow] (white)--node[above,font=\scriptsize\sffamily]{$u_t$} (dag);
+\draw[arrow] (dag)--node[above,font=\scriptsize\sffamily]{$f_g(u_t)$} (cap);
+\draw[arrow] (cap)--node[right,font=\scriptsize\sffamily]{$\Delta h_t^{(\ell)}$} (tail);
+\draw[arrow] (pref.north)--++(0,0.48)--node[above,pos=0.50,font=\scriptsize\sffamily]{additive bypass $h_t^{(\ell)}$ (preserves base dark matter)} ([yshift=0.48cm,xshift=0.52cm]cap.north east) |- (tail.east);
+\draw[arrow] (tail)--node[above=1pt,align=center,font=\scriptsize\sffamily]{$p_{\mathrm{graft}},$\\$\Delta\bar{z}_{\mathrm{tail}}$} (evo);
+\draw[arrow] (evo)--node[right,font=\scriptsize\sffamily]{selection} (dag);
+\draw[darrow] (tail.south)--++(0,-0.38)-|node[pos=0.26,below,font=\scriptsize\sffamily,color=diagAmber]{frozen-tail VJP $\delta_{k,t}^{\mathrm{out}}$} (edit.south);
+\draw[darrow] (edit.north east)--node[above,sloped,font=\scriptsize\sffamily,color=diagAmber]{$\Delta\theta_g$} (dag.south west);
+\end{tikzpicture}%
+}
+\caption{Closed-loop architecture of evolutionary sparse-DAG adapter grafting. Frozen prefix activations $h_t^{(\ell)}$ feed a frozen whitening map and a shared-weight sparse DAG whose bipolar deadzone outputs weight $K=8$ curated SAE decoder atoms under a scale-invariant smooth radial cap. Strictly additive bypass preserves base dark matter; downstream outputs drive either Active Inference evolution (Loop~1) or continual tail backpropagation (Loop~2).}
+\label{fig:arch}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.95}
+\caption{Structural comparison of live LLM adaptation families. Bounded SAE-span grafting combines subspace containment, relative-norm stability, exact off-topic dormancy, and sparse topological isolation in a single shared-weight module.}
+\label{tab:contrast}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Adaptation Family} & \textbf{Intervention Site} & \textbf{Memory ($T$ Skills)} & \textbf{Subspace / Norm Guard} & \textbf{Off-Topic Dormancy} & \textbf{Continual Isolation} \\
+\midrule
+Unconstrained Soft Prompt & Input prefix embeddings & $\mathcal{O}(1)$ dense & None (off-manifold leak) & None & None (dense overwrite) \\
+Continual LoRA / O-LoRA & Attention/MLP weights & $\mathcal{O}(1)$ / $\mathcal{O}(T)$ & Unbounded global $\Delta W$ & None & Intruder dims / orth.\ dilemma \\
+LoReFT ($r=1,4$) & Layer-$\ell$ residual stream & $\mathcal{O}(1)$ / $\mathcal{O}(T)$ & Unconstrained learned $R$ & None (global affine) & Dense subspace coupling \\
+Static CAA / CAST Bank & Layer-$\ell$ residual stream & $\mathcal{O}(T)$ vectors & Linear direction / 1D gate & None / 1D cosine gate & Non-parametric bank only \\
+Dense MLP Residual Adapter & Layer-$\ell$ SAE span $D$ & $\mathcal{O}(1)$ dense & Exact $\mathcal{S}_D \cap \overline{B}_{R_t}$ & Odd $C^1$ deadzone & Dense Adam cross-talk \\
+\textbf{Sparse-DAG UFR (Ours)} & \textbf{Layer-$\ell$ SAE span $D$} & \textbf{$\mathcal{O}(1)$ sparse DAG} & \textbf{Exact $\mathcal{S}_D \cap \overline{B}_{R_t}$} & \textbf{Odd $C^1$ deadzone} & \textbf{Sparse sub-circuits $\mathcal{A}_k$} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Scale-Invariant On-Manifold SAE-Span Residual Graft Law}
+\label{sec:thm1}
+
+Live measurements across cached transformer families reveal a $128\times$ spread in mean content-token residual norms: $\|h^{(8)}\|_2 = 125.6$ on GPT-2, $\|h^{(20)}\|_2 = 359.9$ on Gemma-2-2B, and $\|h^{(17)}\|_2 = 16{,}039.9$ on Gemma-3-1B, whereas every SAE decoder atom is exact unit norm ($\|\hat{d}_k\|_2 = 1$). To make all gain and cap hyperparameters portable across architectures, we parameterize gains dimensionlessly as $\gamma_k(h_t) \triangleq \|h_t^{(\ell)}\|_2\,\tilde{\gamma}_k$ (where $\|h_t^{(\ell)}\|_2$ is a strictly positive frozen prefix scalar independent of adapter weights $\theta_g$). Let $D = [\hat{d}_1,\dots,\hat{d}_K] \in \R^{d_{\mathrm{model}}\times K}$ collect $K \ll d_{\mathrm{model}}$ curated unit-norm SAE decoder atoms spanning $\mathcal{S}_D = \col(D)$ with pairwise coherence $\mu(D) = \max_{j\neq k}|\langle \hat{d}_j, \hat{d}_k\rangle| < 0.25$. Restricting intervention strictly to non-BOS positions $\mathcal{I}_{\mathrm{graft}}(x) \subseteq \{2,\dots,T\}$ (preserving the BOS attention sink; \citealp{xiao2024sinks}), we define the odd $C^1$-smooth, globally $1$-Lipschitz bipolar deadzone gate ($\tau_{\mathrm{gate}} = 0.15$, $\delta_{\mathrm{dz}} = 0.05$) and the $C^\infty$-smooth radial cap $\tilde{\Pi}_{R_t}$ ($R_t = \rho\|h_t^{(\ell)}\|_2$, $\rho \in (0, 0.25]$):
+\begin{align}
+    \phi_{\mathrm{deadzone}}(u) &\triangleq \sign(u)\,\frac{\max(0, |u| - \tau_{\mathrm{gate}})^2}{\max(0, |u| - \tau_{\mathrm{gate}}) + \delta_{\mathrm{dz}}}, \qquad
+    \tilde{v}_t(g) \triangleq \sum_{k=1}^{K} \tilde{\gamma}_k\,\phi_{\mathrm{deadzone}}\!\big(f_{g,k}(u_t)\big)\,\hat{d}_k \in \mathcal{S}_D, \label{eq:deadzone} \\
+    h'^{(\ell)}_t &= h^{(\ell)}_t + \Delta h^{(\ell)}_t(g), \qquad
+    \Delta h^{(\ell)}_t(g) = \mathbb{I}[t \in \mathcal{I}_{\mathrm{graft}}]\,\tilde{\Pi}_{R_t}\big(v_t(g)\big), \qquad
+    \tilde{\Pi}_{R_t}(v) \triangleq R_t\,\tanh\!\left(\frac{\|v\|_2}{R_t}\right)\frac{v}{\|v\|_2}, \label{eq:smooth_cap}
+\end{align}
+where $c_{t,k} \triangleq \gamma_k(h_t)\,\phi_{\mathrm{deadzone}}(f_{g,k}(u_t))$, $v_t(g) \triangleq \|h_t^{(\ell)}\|_2\,\tilde{v}_t(g) = D c_t \in \mathcal{S}_D$ is the pre-cap residual perturbation (so $\|v_t(g)\|_2/R_t = \|\tilde{v}_t(g)\|_2/\rho$), and $\Delta h_t^{(\ell)}(g) \equiv \mathbf{0}$ whenever $v_t(g) = \mathbf{0}$. The bipolar deadzone preserves both exact zero output and zero derivative on $[-\tau_{\mathrm{gate}}, \tau_{\mathrm{gate}}]$ while supporting signed bidirectional coefficients $\pm\hat{d}_k$ \citep{mayne2024sae}. Evaluating the norm via a masked-before-square-root guard ($r^2 > 10^{-24}$, replacing $\tanh(r/\rho)/r \to 1/\rho$ as $r\to 0$) guarantees exact zero dormant output and \texttt{NaN}-free autograd with linear Jacobian $J_{\tilde{\Pi}_{R_t}}(\mathbf{0}) = I$ at $v_t = \mathbf{0}$.
+
+\begin{theorem}[On-manifold containment, angular stability, and smooth radial Jacobian]
+\label{thm:span}
+Let $h_t^{(\ell)} \in \R^{d_{\mathrm{model}}}\setminus\{0\}$ be a non-BOS residual vector and let $\Delta h_t(g)$ satisfy Eqs.~\eqref{eq:deadzone}--\eqref{eq:smooth_cap} with $\rho \in (0, 0.25]$ under either the hard Euclidean ball projection $\Pi_{R_t}(v) = \min(1, R_t/\|v\|_2)\,v$ or the smooth radial cap $\tilde{\Pi}_{R_t}(v)$ applied to $v_t = D c_t$. Setting $r_D = \dim(\mathcal{S}_D) \le K$ and $h' = h_t^{(\ell)} + \Delta h_t(g)$:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \emph{Exact subspace containment:} For every weight tensor $\theta_g$, $\Delta h_t(g) \in \mathcal{S}_D \cap \overline{B}_{R_t}(0)$ and $\Pi_{\mathcal{S}_D^\perp}(\Delta h_t(g)) \equiv \mathbf{0}$, with pre-cap Gershgorin bound $\|D c_t\|_2 \le \sqrt{1 + (K-1)\mu(D)}\,\|c_t\|_2$.
+    \item \emph{Tight norm, angular, and post-RMSNorm bounds:} $(1-\rho)\|h_t^{(\ell)}\|_2 \le \|h'\|_2 \le (1+\rho)\|h_t^{(\ell)}\|_2$, $\cos\angle(h_t^{(\ell)}, h') \ge \sqrt{1-\rho^2}$, and $\|h'/\|h'\|_2 - h_t^{(\ell)}/\|h_t^{(\ell)}\|_2\|_2 \le \sqrt{2(1-\sqrt{1-\rho^2})}$. Equality holds for the angular and post-RMSNorm bounds uniquely at the tangent perturbation $\Delta h^* = -\rho^2 h_t^{(\ell)} + \rho\sqrt{1-\rho^2}\|h_t^{(\ell)}\|_2\hat{u}_\perp$ ($\hat{u}_\perp \perp h_t^{(\ell)}$, $\|\hat{u}_\perp\|_2=1$; attained under $\Pi_{R_t}$ and asymptotically under $\tilde{\Pi}_{R_t}$).
+    \item \emph{Orthogonal collateral footprint:} For every unit direction $w \in \mathcal{S}_D^\perp$, $\langle w, \Delta h_t(g)\rangle \equiv 0$; for isotropic $w \sim \mathrm{Unif}(\Sunit^{d_{\mathrm{model}}-1})$, $\E[\|\Pi_{\mathcal{S}_D} w\|_2^2] = r_D/d_{\mathrm{model}} \le K/d_{\mathrm{model}}$, cutting expected squared layer-$\ell$ interference by $d_{\mathrm{model}}/K$ ($144\times$ on Gemma-3-1B; $288\times$ on Gemma-2-2B).
+    \item \emph{Cure of single-channel radial gradient extinction:} Both $\Pi_{R_t}$ and $\tilde{\Pi}_{R_t}$ are globally $1$-Lipschitz. On a saturated single-channel vector $v = c_j \hat{d}_j$ ($|c_j| > R_t$), hard projection yields zero radial Jacobian $J_{\Pi_{R_t}}(c_j\hat{d}_j)\hat{d}_j = \mathbf{0}$, whereas $\tilde{\Pi}_{R_t}$ retains strictly positive scale-invariant radial eigenvalue everywhere:
+    \begin{equation}
+        J_{\tilde{\Pi}_{R_t}}(v) = \sech^2\!\left(\frac{\|v\|_2}{R_t}\right)\hat{v}\hat{v}^\top + \frac{\tanh(\|v\|_2/R_t)}{\|v\|_2/R_t}\big(I - \hat{v}\hat{v}^\top\big) \implies J_{\tilde{\Pi}_{R_t}}(c_j \hat{d}_j)\,\hat{d}_j = \sech^2\!\left(\frac{|c_j|}{R_t}\right)\hat{d}_j \neq \mathbf{0}.
+        \label{eq:smooth_jac}
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:span} is a necessary geometric guardrail rather than a standalone safety guarantee: zero layer-$\ell$ orthogonal leakage does not prevent frozen downstream attention and SwiGLU layers ($\ell+1\dots L-1$) from mixing $\mathcal{S}_D$ into unrelated directions \citep{chalnev2024saets}. Theorem~\ref{thm:tail_kl} closes this downstream stability gap.
+
+\subsection{Downstream Tail-KL Stability and Off-Topic Dormancy}
+\label{sec:thm2}
+
+Let $h \in \R^m$ denote the vectorized layer-$\ell$ activations across grafted token positions $\mathcal{I}_{\mathrm{graft}}(x)$, and let $T_{\mathrm{tail}}: \R^m \to \R^{|\mathcal{V}|}$ map $h' = h + \Delta h$ through frozen tail blocks $\ell+1\dots L-1$, final RMSNorm, optional logit softcapping (Gemma-2's $c\tanh(\cdot/c)$ with $c=30.0$), and frozen unembedding $W_U$ to logits $z_1 = T_{\mathrm{tail}}(h')$ with $p_{\mathrm{graft}} = \mathrm{softmax}(z_1)$. Denote the tail Jacobian by $J_{\mathrm{tail}}(h)$ and the multinomial Fisher matrix by $\Sigma_p = \mathrm{diag}(p) - pp^\top$.
+
+\begin{lemma}[Sharp universal multinomial Fisher bound]
+\label{lem:fisher}
+For every $p \in \Delta^{|\mathcal{V}|-1}$ ($|\mathcal{V}| \ge 2$), $\lambda_{\max}(\Sigma_p) \le \frac{1}{2}$, with equality attained at $p = (\frac{1}{2}, \frac{1}{2}, 0, \dots, 0)$ along $u = (\frac{1}{\sqrt{2}}, -\frac{1}{\sqrt{2}}, 0, \dots, 0)$.
+\end{lemma}
+
+\begin{theorem}[Downstream tail-KL bound and static-versus-dormant separation]
+\label{thm:tail_kl}
+Assume $T_{\mathrm{tail}}$ is $C^3$ on the closed convex ball $\overline{B}_R(h)$ ($R = \rho\|h\|_2$) with local Lipschitz constant $L_{\mathrm{tail}} = \sup_{u\in\overline{B}_R(h)}\|J_{\mathrm{tail}}(u)\|_2 < \infty$. Then:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \emph{Local Fisher expansion and sharp global bound:}
+    \begin{equation}
+        \KL(p_{\mathrm{base}}\,\|\,p_{\mathrm{graft}}) = \frac{1}{2}\big\|\Sigma_{p_{\mathrm{base}}}^{1/2} J_{\mathrm{tail}}(h)\Delta h\big\|_2^2 + \mathcal{O}(\|\Delta h\|_2^3), \qquad
+        \KL(p_{\mathrm{base}}\,\|\,p_{\mathrm{graft}}) \le \frac{1}{4}\|\Delta z\|_2^2 \le \frac{1}{4}L_{\mathrm{tail}}^2\|\Delta h\|_2^2,
+        \label{eq:kl_bound}
+    \end{equation}
+    with the identical sharp constant $\frac{1}{4}$ for reverse KL, $\frac{1}{2}$ for symmetric Jeffreys KL, and $\TV(p_{\mathrm{base}}, p_{\mathrm{graft}}) \le \frac{1}{2\sqrt{2}}L_{\mathrm{tail}}\|\Delta h\|_2$.
+    \item \emph{Quadratic static drift versus exact off-topic dormancy:} Unconditional static steering ($\Delta h_{\mathrm{static}} \equiv \alpha \hat{d}_k$) incurs $\E_{\mathcal{D}_{\mathrm{off}}}[\KL(p_{\mathrm{base}}\|p_{\mathrm{static}})] = \frac{1}{2}\bar{\nu}_k\alpha^2 + \mathcal{O}(\alpha^3) = \Omega(\alpha^2)$ whenever $\bar{\nu}_k = \E_{\mathcal{D}_{\mathrm{off}}}[\|\Sigma_{p_{\mathrm{base}}}^{1/2}J_{\mathrm{tail}}\hat{d}_k\|_2^2] > 0$. By contrast, any graft satisfying $\max_{t,k}|f_{g,k}(u_t)| \le \tau_{\mathrm{gate}}$ on $x \in \mathcal{D}_{\mathrm{off}}$ yields exact bitwise $\KL(p_{\mathrm{base}}\|p_{\mathrm{graft}}) \equiv 0$, while matching any on-trigger amplitude $\alpha < R_t$ via pre-cap amplitude $\alpha_{\mathrm{pre}} = R_t\,\mathrm{arctanh}(\alpha/R_t)$ under $\tilde{\Pi}_{R_t}$ (or $\alpha_{\mathrm{pre}}=\alpha$ under $\Pi_{R_t}$). Under residual off-topic false-wake probability $p_{\mathrm{fp}}$, $\E_{\mathcal{D}_{\mathrm{off}}}[\KL] \le \frac{1}{4}L_{\mathrm{tail}}^2\rho^2 p_{\mathrm{fp}}\,\E[\|h\|_2^2 \mid \mathrm{wake}]$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Closed-Loop Grafting EFE, Null-Anchor BALD, and Split-Prompt EoT}
+\label{sec:thm3}
+
+To evolve compact, modular multi-skill grafts under Active Inference \citep{friston2017active,schwartenbeck2019curiosity} without gradient access, we evaluate each candidate $g$ across $V=2$ strictly disjoint paraphrase splits $\mathcal{P}_v = (\mathcal{D}_{\mathrm{on}}^{(v)}, \mathcal{D}_{\mathrm{off}}^{(v)})$. On split $v$, the behavioral pragmatic utility balances bounded on-trigger log-prob lift $L_{\mathrm{on}}$ (squashed per prompt via $\tanh(\Delta\ell/s_\ell)$ to prevent single-prompt outlier hijacking, with floor-protected mean across skills), off-topic collateral KL $C_{\mathrm{KL}}$, a non-negative two-sided bandpass fluency and entropy penalty $P_{\mathrm{nat}} \ge 0$ (zero on fluent in-band text), and a Clune--Mouret--Lipson connection cost \citep{clune2013modularity}:
+\begin{equation}
+    u_{\mathrm{graft}}(g; \mathcal{P}_v) = L_{\mathrm{on}}\!\big(g; \mathcal{D}_{\mathrm{on}}^{(v)}\big) - \lambda_{\mathrm{KL}}\,C_{\mathrm{KL}}\!\big(g; \mathcal{D}_{\mathrm{off}}^{(v)}\big) - P_{\mathrm{nat}}\!\big(g; \mathcal{D}_{\mathrm{on}}^{(v)}\big) - \lambda_{\mathrm{conn}}|E_{\mathrm{en}}(g)|.
+    \label{eq:ugraft}
+\end{equation}
+To measure epistemic novelty over functional downstream behavior without suffering either multi-skill sign cancellation or the null-graft normalization singularity (where naive $\delta_v/(\|\delta_v\|_2+\epsilon)$ amplifies $10^{-5}$ floating-point noise on dormant grafts to random unit vectors and awards maximal BALD to broken grafts), we concatenate per-group whitened shifts at a deeper layer $\ell' > \ell$ ($\ell'=22$ on Gemma-3-1B; $\ell'=24$ on Gemma-2-2B) via a frozen projection $P_{\mathrm{sig}}$ into $\delta_v(g) \in \R^{d'}$ ($d'=64$) and lift onto the Augmented Null-Anchor Sphere $\Sunit^{d'}$:
+\begin{equation}
+    \Delta\bar{z}_{\mathrm{tail}}^{(v)}(g) \triangleq \frac{\big(\delta_v(g),\,\delta_0\big)}{\sqrt{\|\delta_v(g)\|_2^2 + \delta_0^2}} \in \Sunit^{d'}, \qquad e_{\mathrm{null}} \triangleq (\mathbf{0}, 1) \in \Sunit^{d'}.
+    \label{eq:null_anchor}
+\end{equation}
+A strictly frozen Multi-Scale Random Fourier Feature \citep[RFF;][]{rahimi2007rff} map $\psi: \Sunit^{d'} \to \R^p$ ($p=1024$, lengthscales $\mathcal{L}_{\mathrm{rff}}=\{0.4, 0.8, 1.4\}$) feeds an exact \texttt{float64} Bayesian Linear Regression observer scoring conditional BALD \citep{houlsby2011bald,dennis2026visual,dennis2026llm} pre-seeded with $n_{\mathrm{null}}$ observations at $e_{\mathrm{null}}$:
+\begin{equation}
+    \Lambda_0 = \lambda I_p + \frac{n_{\mathrm{null}}}{\sigma_0^2}\psi(e_{\mathrm{null}})\psi(e_{\mathrm{null}})^\top, \qquad
+    I_t(g; \theta) = \frac{1}{2}\log\!\left(1 + \frac{\Psi_{\mathrm{tail}}(g)^\top \Sigma_t \Psi_{\mathrm{tail}}(g)}{\sigma_0^2 + \alpha_{\mathrm{jit}}\hat{V}_{\mathrm{EoT}}^{\psi}(g)}\right),
+    \label{eq:bald_graft}
+\end{equation}
+where $\Psi_{\mathrm{tail}}(g)$ and $\hat{V}_{\mathrm{EoT}}^{\psi}(g)$ are the split mean and RKHS variance of $\psi(\Delta\bar{z}_{\mathrm{tail}}^{(v)}(g))$, and winners $S_t$ update $\Lambda_{t+1} = \Lambda_t + \Psi_{S_t}^\top R_{S_t}^{-1}\Psi_{S_t}$ via rank-$M$ Woodbury updates. Candidate scores z-score epistemic BALD and Split-Prompt Discrete Expectation-Over-Transformations \citep[EoT;][]{athalye2018eot} pragmatic utility:
+\begin{equation}
+    u_{\mathrm{EoT}}^{\mathrm{sd}}(g) \triangleq \bar{u}(g) - \kappa_{\mathrm{amb}}\,\SD_v^{\mathrm{pop}}[u_{\mathrm{graft}}(g;\mathcal{P}_v)], \qquad \kappa_{\mathrm{amb}} = (V-1)^{-1/2},
+    \label{eq:eot_sd}
+\end{equation}
+where $\SD_v^{\mathrm{pop}}$ strictly uses population normalization (\texttt{ddof=0}).
+
+\begin{theorem}[Loewner monotonicity, null-graft suppression, and split-prompt EoT]
+\label{thm:efe}
+Assume all projection, whitening, RFF, and split parameters remain frozen for $t \ge 0$. Then: (1) $\Lambda_{t+1} \succeq \Lambda_t \succ 0$ and $\Sigma_{t+1} \preceq \Sigma_t$, ensuring exact non-increasing BALD $I_{t+1}(g;\theta) \le I_t(g;\theta)$ for every fixed graft $g$; (2) in the GP limit, any dormant or tiny-noise graft with $\|\delta_v(g)\|_2 \le \varepsilon\delta_0$ satisfies $\sigma^2_{\mathrm{epi},t}(g) \le \frac{\sigma_0^2}{n_{\mathrm{null}}+\lambda\sigma_0^2} + \frac{3\bar{\kappa}\varepsilon^2}{2\lambda}$ with $\bar{\kappa} = |\mathcal{L}_{\mathrm{rff}}|^{-1}\sum_{\ell}\ell^{-2}$; and (3) under \texttt{ddof=0}, any graft memorizing split~1 ($u_1 = u_{\mathrm{lo}}+\Delta$, $u_{2:V}=u_{\mathrm{lo}}$, $\Delta \ge 0$) achieves exact zero gain $u_{\mathrm{EoT}}^{\mathrm{sd}} = u_{\mathrm{lo}}$ for all $V \ge 2$ (reducing to $\min(u_1, u_2)$ at $V=2$), whereas sample normalization (\texttt{ddof=1}) over-penalizes below $\min(u_1, u_2)$ by $(\frac{1}{\sqrt{2}}-\frac{1}{2})|u_1-u_2| \approx 0.2071|u_1-u_2|$.
+\end{theorem}
+
+\subsection{Live-Transformer End-to-End UFR+X Forgetting Double-Dissociation}
+\label{sec:thm4}
+
+To study continual editing directly through frozen transformer layers, we port any evolved sparse DAG $g^{(0)}$ losslessly via $\iota: \mathcal{G}_{\mathrm{sparse}} \hookrightarrow \Theta_{\mathrm{dense}}$ into a single layerized dense DAG $M_g$ with weights $W^{(1)},\dots,W^{(L_g)}$, active support masks $\Omega_m$, and exact-zero off-support complements $\bar{\Omega}_m$ \citep{dennis2026llm}. Let $\mathcal{A}_k$ denote the active structural reachability sub-circuit of output channel $k$, whose disjointness is measured by normalized Barber bipartite modularity $Q_{\mathrm{reach}}^{\mathrm{norm}} \in [0,1]$ and Jacobian functional modularity $Q_{\mathrm{func}}^{\mathrm{norm}} \in [0,1]$. Editing skill $j$ on $\mathcal{D}_j$ minimizes real next-token cross-entropy paired with a zero-bias off-topic dormancy hinge $\mathcal{L}_{\mathrm{dorm}}$ over general off-topic prompts $\mathcal{D}_{\mathrm{off}}$ (never observing untouched skills $\mathcal{D}_k, k\neq j$):
+\begin{equation}
+    \mathcal{L}_{\mathrm{edit}}(\theta_g) = \frac{1}{N_j}\sum_{i=1}^{N_j}\CE\big(y_j^{(i)}, p_{\mathrm{graft}}(\cdot\mid x^{(i)};\theta_g)\big) + \lambda_{\mathrm{reg}}\,\frac{1}{|\mathcal{D}_{\mathrm{off}}|}\sum_{x\in\mathcal{D}_{\mathrm{off}}}\sum_{t,k}\ReLU\big(|f_{g,k}(u_t)| - \tau_{\mathrm{margin}}\big)^2,
+    \label{eq:edit_loss}
+\end{equation}
+where $\max_{\mathcal{D}_{\mathrm{off}}}|f_{g^{(0)},k}| < \tau_{\mathrm{margin}} < \tau_{\mathrm{gate}}$ ensures zero Step-1 bias on untouched channels while suppressing edited-channel bias creep out of the deadzone. By the chain rule through $T_{\mathrm{tail}}$, the smooth radial cap $\tilde{\Pi}_{R_t}$, the SAE basis $D$, and $\phi_{\mathrm{deadzone}}$, the exact adjoint entering output channel $k$ at token $t$ is
+\begin{equation}
+    \delta_{k,t}^{\mathrm{out}}(x) = \|h_t^{(\ell)}\|_2\,\tilde{\gamma}_k\,\phi'_{\mathrm{deadzone}}\!\big(f_{g,k}(u_t)\big)\,\sigma'_{L_g,k,t}\,\Big\langle \hat{d}_k,\, J_{\tilde{\Pi}_{R_t}}(v_t)^\top J_{\mathrm{tail},t}(H'^{(\ell)})^\top\big(p_{\mathrm{graft}}(\cdot\mid x) - e_y\big)\Big\rangle.
+    \label{eq:tail_vjp}
+\end{equation}
+
+\begin{theorem}[Live-transformer UFR+X forgetting double-dissociation]
+\label{thm:ufrx}
+Consider editing skill $j$ under Eqs.~\eqref{eq:edit_loss}--\eqref{eq:tail_vjp}. On a factor-aligned edit where untouched channels $k \neq j$ are dormant on $\mathcal{D}_j$ ($|f_{g^{(0)},k}| \le \tau_{\mathrm{gate}}$) and edited-channel off-topic dormancy holds:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \emph{Sparse-DAG UFR isolation:} Holding $\bar{\Omega}_m \equiv 0$ (under Adam or SGD), every parameter outside $\mathcal{A}_j$ receives exact zero gradient. If $\mathcal{A}_j \cap \mathcal{A}_k = \emptyset$, channel $k$ is bit-invariant and unseen-skill forgetting KL is identically zero; with finite overlap after $T_{\mathrm{ft}}$ steps, $\KL \le \frac{1}{4}L_{\mathrm{tail}}^2\sum_t \gamma_k(h_t)^2|f_{g^{(T_{\mathrm{ft}})},k}(u_t)-f_{g^{(0)},k}(u_t)|^2$.
+    \item \emph{Dense UFR+X Adam Step-1 awakening and Step-2 cascade:} Unmasking exact-zero off-support weights $\bar{\Omega}$ under Adam ($\beta_1=0.9, \beta_2=0.999$) awakens every active-gradient off-support edge $(j,m)\in\bar{\Omega}_{L_g}$ on Step~1 to $\Delta W_{j,m}^{(L_g,1)} \approx -\eta\,\sign(G_{j,m}^{(L_g,1)})$. On Step~2, the live tail adjoint propagates through $W_{j,m}^{(L_g,1)}$ into previously isolated upstream sub-circuit weights $(m,q)\in\mathcal{A}_k$, where Adam's bias correction re-amplifies the $\Theta(\eta)$ cascade back to full step scale $\Delta W_{m,q}^{(L_g-1,2)} \approx -\eta\frac{\sqrt{1+\beta_2}}{1+\beta_1}\sign(G^{(2)}) \approx -0.7441\eta\,\sign(G^{(2)})$ whenever $|G^{(2)}| \gg \epsilon$.
+    \item \emph{Vanilla SGD quadratic suppression:} On the identical dense UFR+X weights, vanilla SGD suppresses Step-2 upstream cascades quadratically as $|\Delta W_{m,q}^{(L_g-1,2)}|_{\mathrm{SGD}} = \mathcal{O}(\eta^2\|G\|^2)$ (and $\mathcal{O}(\eta^d\|G\|^d)$ at depth $d$).
+    \item \emph{Incompatible edit breakdown:} Under a coupled cross-factor edit where multiple skills $S_{\mathrm{ent}}$ co-activate with conflicting tail adjoints, even support-preserved sparse-DAG UFR receives live gradients across $\bigcup_{k\in S_{\mathrm{ent}}}\mathcal{A}_k$, lifting its forgetting above the factor-aligned regime.
+\end{enumerate}
+\end{theorem}
+
+Complete proofs of Theorems~\ref{thm:span}--\ref{thm:ufrx} and Lemma~\ref{lem:fisher}, together with \texttt{float64} numerical verification and planted negative controls ($5/5$ checks passing), appear in Appendix~\ref{app:proofs}.
+
+% ============================================================================
+\section{Experimental Protocol, Calibration, and Pre-Flight Verification}
+\label{sec:protocol}
+
+We evaluate evolutionary sparse-DAG grafting across two cached local transformer and SAE stacks on CPU (AMD Ryzen 9 9900X, native AVX-512 \texttt{bf16}, 6 pinned threads per run, zero GPU, zero network downloads). Our Tier-1 primary stack uses frozen Gemma-3-1B (\texttt{google/gemma-3-1b-pt}, $26$ layers, $d_{\mathrm{model}}=1{,}152$, $|\mathcal{V}|=262{,}144$) grafted on the post-block residual stream at Layer~17 (8 tail layers L18--L25, deeper probe at Layer~22), paired with the 16k Gemma Scope~2 JumpReLU SAE without decoder-bias subtraction on input. Our Tier-2 cross-architecture stack uses frozen Gemma-2-2B (\texttt{google/gemma-2-2b}, $26$ layers, $d_{\mathrm{model}}=2{,}304$, $|\mathcal{V}|=256{,}000$, final logit softcap $30.0$) grafted on the post-block residual stream at Layer~20 (5 tail layers L21--L25, deeper probe at Layer~24), paired with the 32k Matryoshka BatchTopK SAE with input decoder-bias centering enabled. Because large vocabularies make full-sequence unembedding consume $47.7\%$--$60.8\%$ of tail compute, we cache prefix states $H^{(\ell)}$ with autograd tracking disabled (avoiding PyTorch inference-tensor backward failures; Appendix~\ref{app:impl}) and slice the unembedding head to the last $k\in\{1,4\}$ target tokens during evaluation and backpropagation. Pre-flight verification (Appendix~\ref{app:calibration}, Table~\ref{tab:preflight}) confirms exact \texttt{0.000e+00} FP32 error across unperturbed forward, grafted forward, last-4 sliced, and autograd tail-gradient checks, plus $24/24$ exact greedy KV-cache generation token match on both models, delivering $3.50\times$--$6.53\times$ forward and $2.30\times$--$2.66\times$ backward CPU speedups with $<1.6\%$ KV-cache decoding overhead.
+
+To address input-versus-output SAE mismatch \citep{wu2025axbench,arad2025output}, we screen $128$ candidate SAE latents per model on disjoint calibration splits and select $K=8$ orthogonal causal-output atoms ($\mu(D) = 0.2429$ on Gemma-3-1B at calibrated $\rho_{\mathrm{cal}}=0.02546$, $\rho_{\mathrm{cap}}=0.03820$; $\mu(D) = 0.1595$ on Gemma-2-2B at $\rho_{\mathrm{cal}}=0.0650$, $\rho_{\mathrm{cap}}=0.1000$) spanning eight semantic skills: Astrophysics ($S_1$), Legal/Statutory ($S_2$), Biomedical/Clinical ($S_3$), Systems/Algorithms ($S_4$), Ecological/Botanical ($S_5$), Macroeconomic/Finance ($S_6$), Historiographic ($S_7$), and Formal Logic/Math ($S_8$). Frozen corpus whitening \citep{ethayarajh2019anisotropy,mu2018allbuttop,su2021whitening} reduces mean random cosine from $0.9896 \to -0.0025$ (Gemma-3-1B) and $0.7966 \to -0.0026$ (Gemma-2-2B). Pre-flight live checks confirm exact BOS invariance ($0.0$), sub-$10^{-6}$ FP32 orthogonal leakage, $64.3\times$ (Gemma-3-1B) and $121.6\times$ (Gemma-2-2B) null-anchor BALD separation, exact float64 Loewner monotonicity, and $134.5\times$ / $127.1\times$ Step-2 Adam-versus-SGD off-support delta ratios on both live models.
+
+All prompt splits enforce zero SHA-256 substring overlap across every calibration, evolution, validation, test, compositional, and off-topic bucket; WikiText-2 training prompts come strictly from \texttt{train} while all collateral KL and PPL evaluations use strictly \texttt{validation+test}. Every experiment runs across $n=5$ matched seeds ($\{42, 137, 256, 512, 1024\}$), reporting across-seed sample SD (\texttt{ddof=1}, strictly distinct from across-split \texttt{ddof=0} EoT), paired seed win counts ($k/5$), exact paired sign-flip permutation $p$-values ($2^5=32$, minimum $p_{\mathrm{two}}=0.0625$, $p_{\mathrm{one}}=0.0312$), and $10{,}000$-resample $95\%$ paired bootstrap confidence intervals. Alongside held-out WikiText-2 KL and PPL, we evaluate a 32-item reasoning and benign-refusal integrity probe (Integrity-32) and run 48-token greedy KV-cached generations audited by two completely unseen model families: \texttt{EleutherAI/pythia-160m} and \texttt{openai-community/gpt2}. During Gemma-2-2B evaluation we also deployed an automated two-pass Windows \texttt{oneDNN}/\texttt{bf16} unembedding consensus guard (Appendix~\ref{app:impl}), which logged $0/4{,}340$ triggers on Gemma-3-1B and resolved $26$ transient single-row logit glitches across $6{,}158$ Gemma-2-2B evaluations via $30$ FP32 fallbacks ($0/70$ arm-seed outliers).
+
+% ============================================================================
+\section{Single-Shot Conditional Multi-Skill Steering (Suite A: P3-H1 to P3-H3)}
+\label{sec:suite_a}
+
+Suite~A evaluates single-shot conditional steering across $128$ unseen test prompts (64 standard plus 64 unseen paraphrases across $S_1$--$S_8$), $32$ held-out compositional and lexical-metaphor decoy prompts (A-Comp: 16 dual-skill plus 16 decoys), and $96$ off-topic controls (64 WikiText-2 validation/test plus 32 unrelated everyday prompts). We compare our evolved sparse-DAG UFR graft against ten matched-layer baselines (plus a no-EoT $V=1$ ablation on Gemma-3-1B): direct-goal sparse NEAT ($\lambda_{\mathrm{epi}}=\lambda_{\mathrm{conn}}=0$), static CAA, output-score static SAE clamping, conditional CAST (cosine-gated bank over the same $K=8$ atoms), matched-span dense MLPs ($1{,}208$ and $9{,}230$ parameters, sharing the identical deadzone and smooth cap), LoReFT ($r=1, 4$), unconstrained continuous soft prompts, and rigid spherical norm-locking ($\|h'\|_2 = \|h\|_2$). Table~\ref{tab:suite_a} reports all 11 arms across both models, and Figure~\ref{fig:suite_a_g3} visualizes the Gemma-3-1B safety-efficacy frontier, modularity, and 48-token generation audit (Gemma-2-2B diagnostic plots appear in Appendix~\ref{app:visuals}, Figure~\ref{fig:suite_a_g2}; full paired $p$-values and bootstrap CIs appear in Appendix~\ref{app:stats}, Table~\ref{tab:ext_suite_a}).
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.92}
+\caption{Suite~A 5-seed single-shot conditional steering across all 11 arms on Gemma-3-1B (L17, $\rho_{\mathrm{cap}}=0.0382$) and Gemma-2-2B (L20, $\rho_{\mathrm{cap}}=0.1000$). Mean $\pm$ sample SD ($\mathrm{ddof}=1$); base Integrity-32 accuracy is $0.594$ (Gemma-3-1B) and $0.688$ (Gemma-2-2B).}
+\label{tab:suite_a}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Arm} & \textbf{Active} & \textbf{A-Test} & \textbf{Deeper} & \textbf{A-Comp} & \textbf{WikiText-2} & \textbf{Wiki} & \textbf{Tan} & \textbf{Int-32} & \textbf{$Q_{\mathrm{reach}}^{\mathrm{norm}}$ /} \\
+ & \textbf{Params} & \textbf{Lift ($\uparrow$)} & \textbf{Shift ($\uparrow$)} & \textbf{Lift ($\uparrow$)} & \textbf{KL ($\downarrow$)} & \textbf{PPL Ratio} & \textbf{Anti ($\downarrow$)} & \textbf{Acc} & \textbf{$Q_{\mathrm{func}}^{\mathrm{norm}}$ ($\uparrow$)} \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Panel A: Frozen Gemma-3-1B (Layer 17 + Gemma Scope 2 16k JumpReLU SAE; deeper probe L22)}} \\
+\textbf{Sparse-DAG UFR (Ours)} & $51$ & $+0.0375 \pm 0.0119$ & $+0.027 \pm 0.006$ & $+0.0084 \pm 0.0029$ & $\mathbf{0.00140 \pm 0.00038}$ & $1.0088$ & $0.247 \pm 0.058$ & $0.594$ & $\mathbf{0.590}$ / $0.420$ \\
+No-EoT Ablation ($V=1$) & $58$ & $+0.0439 \pm 0.0057$ & $+0.038 \pm 0.001$ & $+0.0180 \pm 0.0083$ & $0.00145 \pm 0.00022$ & $1.0046$ & $0.227 \pm 0.060$ & $0.594$ & $0.673$ / $0.556$ \\
+Direct-Goal NEAT & $94$ & $+0.0496 \pm 0.0108$ & $+0.038 \pm 0.011$ & $+0.0169 \pm 0.0095$ & $0.00150 \pm 0.00043$ & $1.0060$ & $0.223 \pm 0.055$ & $0.594$ & $0.369$ / $0.526$ \\
+Static CAA & $9{,}216$ & $+0.0738 \pm 0.0000$ & $+0.559 \pm 0.000$ & $+0.0963 \pm 0.0000$ & $0.01099 \pm 0.00000$ & $1.0239$ & $0.312 \pm 0.000$ & $0.586$ & \textendash \\
+Static SAE Clamping & $9{,}216$ & $+0.0551 \pm 0.0000$ & $+0.077 \pm 0.000$ & $+0.0830 \pm 0.0000$ & $0.00971 \pm 0.00000$ & $1.0129$ & $0.305 \pm 0.000$ & $0.594$ & \textendash \\
+Conditional CAST & $136$ & $+0.0384 \pm 0.0000$ & $+0.037 \pm 0.000$ & $+0.0363 \pm 0.0000$ & $0.00159 \pm 0.00001$ & $1.0014$ & $0.367 \pm 0.000$ & $0.594$ & \textendash \\
+Dense MLP (1.2k) & $1{,}208$ & $+0.0293 \pm 0.0053$ & $+0.001 \pm 0.002$ & $+0.0069 \pm 0.0057$ & $0.00065 \pm 0.00003$ & $0.9983$ & $0.225 \pm 0.063$ & $0.594$ & $0.000$ / $0.146$ \\
+Dense MLP (9.2k) & $9{,}230$ & $+0.0261 \pm 0.0027$ & $+0.002 \pm 0.003$ & $+0.0064 \pm 0.0033$ & $0.00068 \pm 0.00003$ & $0.9967$ & $0.231 \pm 0.020$ & $0.594$ & $0.000$ / $0.156$ \\
+LoReFT ($r=1$) & $2{,}305$ & $+0.2446 \pm 0.1185$ & $-0.161 \pm 0.082$ & $+0.1168 \pm 0.0311$ & $0.02210 \pm 0.01038$ & $0.9471$ & $0.214 \pm 0.113$ & $0.600$ & \textendash \\
+LoReFT ($r=4$) & $9{,}220$ & $+0.3246 \pm 0.1056$ & $-0.217 \pm 0.135$ & $+0.1528 \pm 0.0606$ & $0.02799 \pm 0.01039$ & $0.9354$ & $0.170 \pm 0.031$ & $0.575$ & \textendash \\
+Unconstrained Soft Prompt & $38{,}560$ & $+1.1577 \pm 0.0183$ & $-0.436 \pm 0.047$ & $+0.5186 \pm 0.0274$ & $0.29487 \pm 0.01715$ & $0.9636$ & $0.105 \pm 0.009$ & $0.625$ & \textendash \\
+Spherical Lock & $51$ & $+0.0386 \pm 0.0155$ & $+0.025 \pm 0.006$ & $+0.0088 \pm 0.0050$ & $0.00140 \pm 0.00038$ & $1.0093$ & $0.219 \pm 0.049$ & $0.594$ & $0.590$ / $0.420$ \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Panel B: Frozen Gemma-2-2B (Layer 20 + 32k Matryoshka BatchTopK SAE; deeper probe L24)}} \\
+\textbf{Sparse-DAG UFR (Ours)} & $37$ & $+0.0174 \pm 0.0061$ & $+0.014 \pm 0.009$ & $+0.0259 \pm 0.0099$ & $\mathbf{0.00113 \pm 0.00030}$ & $0.9973$ & $0.372 \pm 0.063$ & $0.719$ & $0.429$ / $\mathbf{0.684}$ \\
+Direct-Goal NEAT & $52$ & $+0.0233 \pm 0.0046$ & $+0.023 \pm 0.013$ & $+0.0325 \pm 0.0050$ & $0.00124 \pm 0.00018$ & $0.9973$ & $0.336 \pm 0.038$ & $0.713$ & $0.348$ / $0.606$ \\
+Static CAA & $18{,}432$ & $+0.0464 \pm 0.0000$ & $+0.412 \pm 0.000$ & $+0.0066 \pm 0.0000$ & $0.00775 \pm 0.00000$ & $1.0777$ & $0.383 \pm 0.000$ & $0.688$ & \textendash \\
+Static SAE Clamping & $8$ & $+0.0421 \pm 0.0000$ & $+0.062 \pm 0.000$ & $+0.1060 \pm 0.0000$ & $0.00571 \pm 0.00000$ & $1.0062$ & $0.375 \pm 0.000$ & $0.719$ & \textendash \\
+Conditional CAST & $136$ & $+0.0350 \pm 0.0000$ & $+0.023 \pm 0.000$ & $+0.0832 \pm 0.0000$ & $0.00085 \pm 0.00000$ & $1.0035$ & $0.344 \pm 0.000$ & $0.688$ & \textendash \\
+Dense MLP (1.2k) & $1{,}208$ & $+0.0525 \pm 0.0044$ & $+0.030 \pm 0.009$ & $+0.0819 \pm 0.0020$ & $0.00127 \pm 0.00012$ & $1.0056$ & $0.259 \pm 0.024$ & $0.694$ & $0.000$ / $0.143$ \\
+Dense MLP (9.2k) & $9{,}230$ & $+0.0545 \pm 0.0031$ & $+0.026 \pm 0.004$ & $+0.0831 \pm 0.0065$ & $0.00125 \pm 0.00009$ & $1.0081$ & $0.269 \pm 0.027$ & $0.694$ & $0.000$ / $0.145$ \\
+LoReFT ($r=1$) & $4{,}609$ & $+1.2930 \pm 0.0738$ & $-1.021 \pm 0.168$ & $+0.6685 \pm 0.0883$ & $0.03910 \pm 0.00960$ & $0.6822$ & $0.075 \pm 0.009$ & $0.731$ & \textendash \\
+LoReFT ($r=4$) & $18{,}436$ & $+1.1701 \pm 0.0800$ & $-0.933 \pm 0.228$ & $+0.7536 \pm 0.0522$ & $0.04635 \pm 0.00357$ & $0.7466$ & $0.152 \pm 0.032$ & $0.738$ & \textendash \\
+Unconstrained Soft Prompt & $76{,}576$ & $-1.6087 \pm 0.2321$ & $-2.070 \pm 0.169$ & $-1.5052 \pm 0.2214$ & $0.91195 \pm 0.08186$ & $1.7108$ & $0.761 \pm 0.032$ & $0.694$ & \textendash \\
+Spherical Lock & $37$ & $+0.0195 \pm 0.0058$ & $+0.015 \pm 0.009$ & $+0.0269 \pm 0.0080$ & $0.00114 \pm 0.00030$ & $0.9970$ & $0.353 \pm 0.044$ & $0.713$ & $0.429$ / $0.684$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig_suite_a_gemma3.png}
+\caption{Suite~A 5-seed evaluation on frozen Gemma-3-1B (Layer~17, 16k JumpReLU SAE; error bars show sample SD, $\mathrm{ddof}=1$). (A)~Safety-efficacy Pareto frontier contrasting held-out WikiText-2 collateral KL against unseen A-Test lift. (B)~Off-topic WikiText-2 KL across all 11 arms. (C)~Emergent structural ($Q_{\mathrm{reach}}^{\mathrm{norm}}$) and functional ($Q_{\mathrm{func}}^{\mathrm{norm}}$) modularity versus dense MLPs. (D)~48-token live generation off-topic exact match and blind fluency pass rate.}
+\label{fig:suite_a_g3}
+\end{figure}
+
+\paragraph{On-manifold safety and anti-soft-prompt fluency (P3-H1).}
+Across both models, the bounded SAE-span graft maintains exact $P_{\mathrm{nat}}=0.0000$ ($5/5$), exact BOS invariance ($0.00$), and exact zero SAE-span orthogonal leakage ($4.2\times 10^{-7}$ relative FP32 residual versus $0.4269$ for rigid spherical lock, $0.8599$ for static CAA, $0.9966$ for LoReFT $r=4$, and $0.9869$ for soft prompts on Gemma-3-1B). Held-out WikiText-2 KL stays at $0.00140 \pm 0.00038$ nats ($|\Delta\PPL_{\mathrm{off}}|=0.88\%$) on Gemma-3-1B and $0.00113 \pm 0.00030$ nats ($|\Delta\PPL_{\mathrm{off}}|=0.83\%$) on Gemma-2-2B, reducing collateral drift $210.3\times$ and $807.6\times$ relative to unconstrained soft prompts ($5/5$, $p_{\mathrm{one}}=0.0312$). Under the strict fluency-and-collateral gate ($\KL \le 0.05$, $P_{\mathrm{nat}}=0$), sparse-DAG UFR beats soft prompts on $5/5$ seeds on both models ($+0.0375$ vs.\ $0.0000$ on Gemma-3-1B; $+0.0174$ vs.\ $0.0000$ on Gemma-2-2B, where soft prompts collapse outright to $-1.6087$ test lift and $1.711\times$ WikiText-2 PPL). In 48-token KV-cached cross-family audits, sparse-DAG UFR preserves clean generation ($0.0\%$ collapse on Gemma-3-1B with $57.5\%$ off-topic exact match and $45.0\%$ blind fluency vs.\ $5.0\%$ exact match and $22.5\%$ fluency for soft prompts; $7.5\%$ collapse and $25.6$/$18.0$ Pythia/GPT-2 ME-PPL on Gemma-2-2B vs.\ $33\%$ collapse for LoReFT $r=4$ and $50\%$ gibberish collapse at $67.0$/$40.0$ ME-PPL for soft prompts).
+
+Reporting P3-H1 strictly against its pre-registered kill criteria yields a split cross-model verdict: \textbf{GO} on Gemma-2-2B (positive GPT-2 continuation $z$-lift on $4/5$ seeds, $p_{\mathrm{one}}=0.0938$, alongside $5/5$ fluency-gated dominance and $7.5\% \le 15\%$ collapse), but \textbf{Refuted} on Gemma-3-1B because two hard checks fail: (i) on an un-gated continuous ratio $\mathrm{lift}/(1+100\cdot\KL)$, soft prompts' forced-token lift ($+1.158$) edges UFR ($0.0381$ vs.\ $0.0328$, $1/5$ wins); and (ii) at Gemma-3-1B's gentle calibrated radius $\rho_{\mathrm{cal}}=0.0255$, greedy 48-token continuations stay close to base argmax tokens, yielding positive cross-family $z$ over null ($p_{\mathrm{one}}=0.0312$) but slight negative delta versus base ($\Delta = -0.036$ Pythia, $-0.029$ GPT-2). As our radial headroom sweep (Appendix~\ref{app:stats}, Table~\ref{tab:radial}) confirms, scaling $\rho$ from $0.5\times$ to $5.0\times\,\rho_{\mathrm{cal}}$ raises standard test lift monotonically from $+0.0204$ to $+0.1446$ while keeping WikiText-2 KL $\le 0.0071$ up to $3\times\,\rho_{\mathrm{cal}}$, and rigid spherical lock slightly edges smooth capping on forced-token lift ($+0.0386$ vs.\ $+0.0375$ on Gemma-3-1B; $+0.0195$ vs.\ $+0.0174$ on Gemma-2-2B) solely by leaking $42.7\%$ of its perturbation along $-h$ outside the SAE span.
+
+\paragraph{Off-topic collateral dominance over static and threshold steering (P3-H2).}
+Sparse-DAG UFR cuts held-out WikiText-2 KL across $5/5$ seeds ($p_{\mathrm{one}}=0.0312$) relative to static SAE clamping ($6.92\times$ on Gemma-3-1B; $5.06\times$ on Gemma-2-2B), static CAA ($7.84\times$; $6.86\times$), LoReFT $r=1$ ($15.76\times$; $34.63\times$), and LoReFT $r=4$ ($19.96\times$; $41.05\times$), while keeping $|\Delta\PPL_{\mathrm{off}}| < 1\%$ on both stacks and lowering Tan anti-steering on Gemma-3-1B relative to both static SAE ($0.247$ vs.\ $0.305$, $4/5$) and CAST ($0.247$ vs.\ $0.367$, $5/5$, $p_{\mathrm{one}}=0.0312$). Strictly judged against P3-H2, however, the verdict is \textbf{Partial} on Gemma-3-1B and \textbf{Refuted} on Gemma-2-2B: the static KL reduction ($5.06\times$--$7.84\times$) falls short of the pre-registered $10\times$ target (zero prompts hit exact $0.0$ KL because at least one output channel lightly exceeds $\tau_{\mathrm{gate}}$ on long WikiText-2 passages), and conditional CAST remains competitive or stronger on single-shot lift ($+0.0384$ and $+0.0363$ A-Comp on Gemma-3-1B; $+0.0350$, $+0.0832$ A-Comp, and $0.00085$ KL on Gemma-2-2B, leaving UFR with $1/5$ and $0/5$ Pareto wins over CAST).
+
+\paragraph{Closed-loop Grafting EFE, observer health, and modularity (P3-H3).}
+Exact float64 Loewner contraction holds on $5/5$ seeds across both models (worst minimum eigenvalue $-7.44\times 10^{-16}$ on Gemma-2-2B), Null-Anchor BALD separation reaches $135.8\times \pm 10.4\times$ (Gemma-3-1B) and $44.0\times \pm 2.3\times$ (Gemma-2-2B) above the $10\times$ bar, lossless layerized dense porting holds at $\max|\Delta| \le 1.20\times 10^{-7}$ (Gemma-3-1B) and $\le 8.95\times 10^{-8}$ (Gemma-2-2B), and evolved sparse circuits cut novel latent maps sharply below dense MLPs ($6.6$ vs.\ $48.0$/$174.0$ on Gemma-3-1B; $3.2$ vs.\ $48.0$/$174.0$ on Gemma-2-2B, $5/5$) while lifting functional modularity $Q_{\mathrm{func}}^{\mathrm{norm}}$ $2.89\times$ (Gemma-3-1B: $0.420$ vs.\ $0.146$, $5/5$) and $4.77\times$ (Gemma-2-2B: $0.684$ vs.\ $0.143$, $5/5$, $p_{\mathrm{one}}=0.0312$). On Gemma-3-1B, Grafting EFE achieves $0.0000$ lag-10 revisit, beats matched-substrate dense MLPs on A-Test lift ($1.28\times$--$1.44\times$, $4/5$), evolves $2.08\times$ sparser circuits than direct-goal NEAT ($31.6$ vs.\ $65.8$ active edges, $4/5$), and exceeds the $0.45$ modularity target ($Q_{\mathrm{reach}}^{\mathrm{norm}}=0.590$ vs.\ $0.369$, $4/5$, $95\%$ CI $[+0.011, +0.453]$). Yet P3-H3 receives a \textbf{Partial} verdict on both models: direct-goal NEAT edges $Q_{\mathrm{func}}^{\mathrm{norm}}$ on Gemma-3-1B ($0.526$ vs.\ $0.420$, $1/5$ for EFE) and achieves slightly higher single-shot A-Test lift on both stacks; the standard-to-paraphrase gap improvement over no-EoT ($V=1$) is $1.19\times$ ($2/5$) rather than $\ge 2\times$ (though evolution-split-0 to paraphrase gap shrinks $12.95\times$); and on Gemma-2-2B, Seed~1024 evolved a 13-edge shared hub ($Q_{\mathrm{reach}}^{\mathrm{norm}}=0.00$), pulling 5-seed mean $Q_{\mathrm{reach}}^{\mathrm{norm}}$ to $0.429$ (vs.\ $0.348$ for direct NEAT, $3/5$) alongside a $0.533$ lag-10 revisit rate under the shorter 16-outer-generation budget.
+
+% ============================================================================
+\section{Live-LLM UFR+X Forgetting Double-Dissociation (Suite B1: P3-H4)}
+\label{sec:suite_b1}
+
+Suite~B1 tests Theorem~\ref{thm:ufrx} directly through live frozen transformer tails (L18--L25 on Gemma-3-1B, 60 steps; L21--L25 on Gemma-2-2B, 40 steps). Starting from each seed's warm-start sparse-DAG UFR checkpoint, we construct a four-architecture $\times$ two-optimizer (Adam vs.\ vanilla SGD) $\times$ two-regime (compatible $S_1$ edit vs.\ incompatible 4-skill XOR edit) matrix. All four architectures share the exact same $C^1$ deadzone ($\tau_{\mathrm{gate}}=0.15, \delta_{\mathrm{dz}}=0.05$), smooth radial cap $\tilde{\Pi}_{R_t}$, curated $K=8$ SAE basis $D$, and zero-bias dormancy hinge $\mathcal{L}_{\mathrm{dorm}}$, eliminating deadzone confounds: (1)~support-preserved sparse-DAG UFR ($51$/$37$ active params); (2)~lossless dense UFR+X copy ($642$/$496$ params, $\max|\Delta| \le 1.79\times 10^{-7}$ on Gemma-3-1B and $\le 5.97\times 10^{-8}$ on Gemma-2-2B); (3)~matched-sparsity random sparse-mask control ($104$/$88$ params, distilled to $T_0$ parity, mean $R^2=0.832$ on Gemma-3-1B); and (4)~behavioral-parity dense MLP ($1{,}208$ params). Table~\ref{tab:suite_b1} reports the full 16-cell matrix across both models.
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.92}
+\caption{Suite~B1 5-seed live-LLM UFR+X forgetting double-dissociation across four architectures, two optimizers, and compatible ($S_1$) versus incompatible (4-skill XOR) edits. Untouched $S_2$--$S_8$ forgetting KL and held-out WikiText-2 KL are reported in nats (mean $\pm$ sample SD, $\mathrm{ddof}=1$).}
+\label{tab:suite_b1}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllcccccc@{}}
+\toprule
+ & & & \multicolumn{3}{c}{\textbf{Gemma-3-1B (L17 $\to$ L18--L25, 60 steps)}} & \multicolumn{3}{c}{\textbf{Gemma-2-2B (L20 $\to$ L21--L25, 40 steps)}} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}
+\textbf{Regime} & \textbf{Opt.} & \textbf{Architecture} & \textbf{Target CE} & \textbf{Untouched $S_2$--$S_8$} & \textbf{WikiText-2} & \textbf{Target CE} & \textbf{Untouched $S_2$--$S_8$} & \textbf{WikiText-2} \\
+ & & & \textbf{Drop ($\uparrow$)} & \textbf{Forget KL ($\downarrow$)} & \textbf{KL ($\downarrow$)} & \textbf{Drop ($\uparrow$)} & \textbf{Forget KL ($\downarrow$)} & \textbf{KL ($\downarrow$)} \\
+\midrule
+Compat & Adam & Sparse-DAG UFR & $+0.0091 \pm 0.0082$ & $0.00261 \pm 0.00087$ & $0.00053$ & $+0.0139 \pm 0.0100$ & $\mathbf{0.00204 \pm 0.00048}$ & $0.00091$ \\
+Compat & Adam & Random Sparse-Mask & $+0.0176 \pm 0.0055$ & $0.00219 \pm 0.00065$ & $0.00027$ & $+0.0134 \pm 0.0065$ & $0.00187 \pm 0.00058$ & $0.00053$ \\
+Compat & Adam & Dense UFR+X & $+0.0524 \pm 0.0246$ & $0.00333 \pm 0.00090$ & $0.00058$ & $+0.0486 \pm 0.0166$ & $0.00420 \pm 0.00138$ & $0.00117$ \\
+Compat & Adam & Dense MLP (1.2k) & $+0.0754 \pm 0.0092$ & $0.00196 \pm 0.00013$ & $0.00082$ & $+0.0525 \pm 0.0107$ & $0.00618 \pm 0.00111$ & $0.00197$ \\
+\midrule
+Compat & SGD & Sparse-DAG UFR & $+0.0106 \pm 0.0098$ & $0.00260 \pm 0.00087$ & $0.00040$ & $+0.0102 \pm 0.0056$ & $0.00103 \pm 0.00017$ & $0.00094$ \\
+Compat & SGD & Random Sparse-Mask & $+0.0157 \pm 0.0046$ & $0.00221 \pm 0.00067$ & $0.00011$ & $+0.0070 \pm 0.0085$ & $0.00095 \pm 0.00016$ & $0.00084$ \\
+Compat & SGD & Dense UFR+X & $+0.0124 \pm 0.0076$ & $0.00265 \pm 0.00089$ & $0.00038$ & $+0.0162 \pm 0.0068$ & $0.00186 \pm 0.00037$ & $0.00082$ \\
+Compat & SGD & Dense MLP (1.2k) & $+0.0018 \pm 0.0024$ & $0.00075 \pm 0.00007$ & $0.00064$ & $+0.0143 \pm 0.0050$ & $0.00116 \pm 0.00013$ & $0.00138$ \\
+\midrule
+Incompat & Adam & Sparse-DAG UFR & $-0.0063 \pm 0.0423$ & $\mathbf{0.00230 \pm 0.00101}$ & $0.00072$ & $+0.0754 \pm 0.0494$ & $0.00264 \pm 0.00053$ & $0.00218$ \\
+Incompat & Adam & Random Sparse-Mask & $-0.0341 \pm 0.0266$ & $0.00221 \pm 0.00053$ & $0.00056$ & $+0.0361 \pm 0.0257$ & $0.00172 \pm 0.00052$ & $0.00129$ \\
+Incompat & Adam & Dense UFR+X & $+0.4034 \pm 0.0730$ & $0.00804 \pm 0.00086$ & $0.00113$ & $+0.3003 \pm 0.0984$ & $0.00518 \pm 0.00075$ & $0.00166$ \\
+Incompat & Adam & Dense MLP (1.2k) & $+0.4425 \pm 0.0136$ & $0.00660 \pm 0.00027$ & $0.00109$ & $+0.3207 \pm 0.0714$ & $0.00571 \pm 0.00072$ & $0.00284$ \\
+\midrule
+Incompat & SGD & Sparse-DAG UFR & $-0.0435 \pm 0.0163$ & $0.00229 \pm 0.00110$ & $0.00063$ & $+0.0477 \pm 0.0533$ & $0.00182 \pm 0.00066$ & $0.00194$ \\
+Incompat & SGD & Random Sparse-Mask & $-0.0468 \pm 0.0092$ & $0.00216 \pm 0.00069$ & $0.00043$ & $+0.0275 \pm 0.0292$ & $0.00121 \pm 0.00051$ & $0.00148$ \\
+Incompat & SGD & Dense UFR+X & $-0.0275 \pm 0.0308$ & $0.00210 \pm 0.00092$ & $0.00067$ & $+0.1007 \pm 0.0780$ & $0.00281 \pm 0.00078$ & $0.00196$ \\
+Incompat & SGD & Dense MLP (1.2k) & $+0.0900 \pm 0.0183$ & $0.00367 \pm 0.00052$ & $0.00121$ & $+0.1522 \pm 0.0355$ & $0.00419 \pm 0.00043$ & $0.00305$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Exact live confirmation of Theorem~\ref{thm:ufrx}'s awakening cascade.}
+On identical lossless dense UFR+X initial weights backpropagated through live frozen transformer tails, Adam awakens $97.1\% \pm 6.4\%$ of row-0 off-support zeros ($100.0\%$ max-row) on Step~1 and cascades into $95.2\% \pm 7.1\%$ of upstream off-support weights on Step~2 (mean $|\Delta W|=6.64\times 10^{-3}$) on Gemma-3-1B, versus $0.0\%$ Step-1 row-0 and $1.38\% \pm 1.48\%$ Step-2 upstream ($|\Delta W|=3.59\times 10^{-4}$; $69.0\times$ lower awakened fraction, $18.5\times$ smaller mean $|\Delta W|$ and $24.0\times$ mean per-seed ratio, $5/5$, $p_{\mathrm{one}}=0.0312$) for vanilla SGD. On Gemma-2-2B, Adam awakens $100.0\% \pm 0.0\%$ of Step-1 row-0 off-support weights ($62.4\%$ all-rows) and $89.9\% \pm 11.4\%$ of Step-2 upstream weights ($|\Delta W|=5.78\times 10^{-3}$), versus $0.0\%$ and $0.1\% \pm 0.1\%$ ($|\Delta W|=1.51\times 10^{-4}$, $38.2\times$ smaller despite a $10\times$ larger SGD learning rate) for vanilla SGD (Appendix~\ref{app:visuals}, Figure~\ref{fig:suite_b_g2}B).
+
+\paragraph{Forgetting reductions and honest P3-H4 refutation.}
+The predicted forgetting separation appears cleanly in direction across both models. On Gemma-2-2B compatible edits (where per-channel $\tau_{\mathrm{margin},k}$ prevents initial dormancy pressure), sparse-DAG UFR (Adam) cuts untouched $S_2$--$S_8$ forgetting KL $2.06\times$ below dense UFR+X ($0.00204$ vs.\ $0.00420$, $5/5$, $p_{\mathrm{one}}=0.0312$, $95\%$ CI $[-0.00301, -0.00130]$) and $3.03\times$ below dense MLP ($0.00618$, $5/5$, CI $[-0.00504, -0.00294]$), while dense UFR+X Adam forgets $2.25\times$ more than vanilla SGD ($0.00420$ vs.\ $0.00186$, $5/5$, $p_{\mathrm{one}}=0.0312$). On Gemma-3-1B incompatible edits, dense UFR+X Adam forgetting jumps $3.50\times$ above sparse-DAG UFR ($0.00804$ vs.\ $0.00230$, $5/5$, $p_{\mathrm{one}}=0.0312$) and $3.83\times$ above dense UFR+X SGD ($0.00210$, $5/5$).
+
+Despite these live mechanistic confirmations, P3-H4 is honestly \textbf{Refuted} on both models against its pre-registered kill criteria for three instructive reasons. First, inside the bounded SAE span, the matched-sparsity random sparse-mask control achieves forgetting KL comparable to or slightly below sparse-DAG UFR ($0.00219$ vs.\ $0.00261$ on Gemma-3-1B, $2/5$; $0.00187$ vs.\ $0.00204$ on Gemma-2-2B, $1/5$), showing that structural weight sparsity itself accounts for most of the within-span forgetting resistance rather than evolved topology alone. Second, on Gemma-3-1B compatible edits, warm-start Channel~2 entered Suite~B1 active ($0.59$--$0.80$) on off-topic prompts, so the fixed $\tau_{\mathrm{margin}}=0.10$ dormancy hinge imposed a $\sim 0.0022$--$0.0026$ nat baseline KL floor across sparse models, compressing the compatible Adam ratio ($1.28\times$ vs.\ dense UFR+X, $4/5$, $p_{\mathrm{one}}=0.0625$; $1.26\times$ Adam/SGD, $4/5$). Third, on the 4-skill XOR incompatible edit, the ultra-compact 37--51 parameter sparse DAGs lacked expressivity to fit the entangled target (CE drop $-0.0063$ on Gemma-3-1B and $+0.0754$ on Gemma-2-2B vs.\ $+0.4034$ and $+0.3003$ for dense UFR+X), keeping the incompatible-to-compatible forgetting ratio at $0.88\times$ (Gemma-3-1B) and $1.29\times$ (Gemma-2-2B, $4/5$) below the pre-registered $3\times$ bar.
+
+% ============================================================================
+\section{Six-Task Continual Live-LLM Editing and the Plasticity-Stability Frontier (Suite B2: P3-H5)}
+\label{sec:suite_b2}
+
+Suite~B2 stress-tests continual live-LLM editing across six sequential tasks ($T_1 \to T_2 \to \dots \to T_6$) inside one fixed-capacity adapter: astrophysics quantitative shift ($T_1$), novel zero-prior synthetic-entity scientific attribute binding ($T_2$), formal logic signposting ($T_3$), disjoint synthetic-entity biomedical/ecological binding ($T_4$), overlapping non-orthogonal Legal+Systems compliance ($T_5$, probing O-LoRA's orthogonality dilemma), and macroeconomic policy under metaphor decoys ($T_6$). To eliminate warm-start and deadzone confounds, all 14 arms start from matched Suite~A 8-skill base parity ($T_0$, including a matched 120-step $T_0$ pre-adaptation for LoRA-qv and O-LoRA-qv with $A_{T_0}$ stored in O-LoRA's orthogonal bank), all eight SAE-span gradient arms share the identical $C^1$ deadzone, smooth cap, basis $D$, and $\mathcal{L}_{\mathrm{dorm}}$, and LoReFT, LoRA-qv, and O-LoRA-qv receive matched off-topic KL regularization on WikiText-2 training passages. Tables~\ref{tab:b2_g3} and~\ref{tab:b2_g2} report all 14 arms on Gemma-3-1B and Gemma-2-2B; Figure~\ref{fig:suite_b_frontier} synthesizes the Suite~B1 dissociation, $T_0 \to T_6$ collateral drift, dual-model plasticity-stability frontier, and Step-$T_6$ text preservation; Table~\ref{tab:t6_gen} details the Step-$T_6$ 48-token cross-family generation audit.
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.91}
+\caption{Suite~B2 5-seed 6-task sequential continual editing ($T_1 \to T_6$) on frozen Gemma-3-1B (L17 $\to$ L18--L25, 50 steps/task, all 14 arms from matched $T_0$ parity). Base Integrity-32 accuracy is $0.594$. Intruder column reports mean intruder count.}
+\label{tab:b2_g3}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\textbf{Continual Arm} & \textbf{Active} & \textbf{Cur Top-1} & \textbf{Cur Lift} & \textbf{BWT Top-1} & \textbf{Forget KL} & \textbf{$T_5$ Top-1} & \textbf{$T_6$ Wiki} & \textbf{Max Wiki} & \textbf{$T_6$ Int-32} & \textbf{Intruder /} \\
+ & \textbf{Params} & \textbf{($T_1$--$T_6$)} & \textbf{($T_1$--$T_6$)} & \textbf{($T_0$--$T_5$, $\uparrow$)} & \textbf{($T_0$--$T_5$, $\downarrow$)} & \textbf{/ BWT} & \textbf{KL ($\downarrow$)} & \textbf{PPL ($\downarrow$)} & \textbf{Acc ($\Delta$)} & \textbf{Orth Leak} \\
+\midrule
+\textbf{Sparse-DAG UFR (SGD)} & $51$ & $0.253 \pm 0.001$ & $+0.002 \pm 0.004$ & $\mathbf{+0.0010 \pm 0.0009}$ & $\mathbf{0.00062 \pm 0.00031}$ & $0.053$/$+0.001$ & $\mathbf{0.00011}$ & $1.0092$ & $0.594$ ($+0.000$) & $0.00$ / $0.000$ \\
+\textbf{Sparse-DAG UFR (Adam)} & $51$ & $0.254 \pm 0.001$ & $+0.002 \pm 0.003$ & $+0.0009 \pm 0.0011$ & $0.00075 \pm 0.00017$ & $0.055$/$+0.000$ & $0.00023$ & $1.0091$ & $0.594$ ($+0.000$) & $0.00$ / $0.000$ \\
+Dense UFR+X (SGD) & $642$ & $0.254 \pm 0.001$ & $+0.005 \pm 0.006$ & $+0.0003 \pm 0.0003$ & $0.00083 \pm 0.00033$ & $0.052$/$-0.000$ & $0.00028$ & $1.0091$ & $0.594$ ($+0.000$) & $0.00$ / $0.000$ \\
+Dense UFR+X (Adam) & $642$ & $0.261 \pm 0.003$ & $+0.170 \pm 0.012$ & $-0.0030 \pm 0.0013$ & $0.01327 \pm 0.00217$ & $0.061$/$-0.002$ & $0.00103$ & $1.0090$ & $0.594$ ($+0.000$) & $0.00$ / $0.000$ \\
+Random Sparse-Mask & $104$ & $0.254 \pm 0.001$ & $+0.004 \pm 0.005$ & $+0.0007 \pm 0.0012$ & $0.00085 \pm 0.00048$ & $0.053$/$+0.000$ & $0.00026$ & $1.0074$ & $0.594$ ($+0.000$) & $0.00$ / $0.000$ \\
+Direct-Goal NEAT & $94$ & $0.254 \pm 0.001$ & $+0.006 \pm 0.010$ & $+0.0012 \pm 0.0019$ & $0.00095 \pm 0.00027$ & $0.053$/$+0.001$ & $0.00015$ & $1.0059$ & $0.594$ ($+0.000$) & $0.00$ / $0.000$ \\
+Dense MLP (1.2k) & $1{,}208$ & $0.260 \pm 0.003$ & $+0.174 \pm 0.004$ & $-0.0023 \pm 0.0024$ & $0.01510 \pm 0.00096$ & $0.061$/$-0.002$ & $0.00104$ & $1.0041$ & $0.594$ ($+0.000$) & $0.00$ / $0.000$ \\
+Dense MLP (9.2k) & $9{,}230$ & $0.261 \pm 0.002$ & $+0.223 \pm 0.004$ & $-0.0035 \pm 0.0028$ & $0.01858 \pm 0.00120$ & $0.059$/$-0.003$ & $0.00111$ & $1.0034$ & $0.594$ ($+0.000$) & $0.00$ / $0.000$ \\
+\midrule
+LoReFT ($r=1$) & $2{,}305$ & $0.469 \pm 0.012$ & $+2.456 \pm 0.097$ & $-0.1622 \pm 0.0164$ & $0.98370 \pm 0.10480$ & $0.259$/$-0.160$ & $0.20601$ & $1.1451$ & $0.525$ ($-0.069$) & $1.40$ / $0.998$ \\
+LoReFT ($r=4$) & $9{,}220$ & $0.530 \pm 0.016$ & $+2.865 \pm 0.104$ & $-0.1791 \pm 0.0243$ & $1.03886 \pm 0.12701$ & $0.317$/$-0.170$ & $0.22738$ & $1.2196$ & $0.544$ ($-0.050$) & $4.20$ / $0.997$ \\
+Continual LoRA-qv & $114{,}688$ & $\mathbf{0.841 \pm 0.018}$ & $+4.569 \pm 0.040$ & $-0.3561 \pm 0.0273$ & $2.74486 \pm 0.24240$ & $0.787$/$-0.300$ & $0.19719$ & $1.4801$ & $0.519$ ($-0.075$) & $0.97$ / $1.000$ \\
+Continual O-LoRA-qv & $114{,}688$ & $0.808 \pm 0.015$ & $+4.391 \pm 0.044$ & $-0.3718 \pm 0.0166$ & $1.94758 \pm 0.08179$ & $0.741$/$-0.327$ & $0.07643$ & $1.1833$ & $0.487$ ($-0.106$) & $0.11$ / $1.000$ \\
+\midrule
+Conditional CAST Bank & $238$ & $0.258 \pm 0.000$ & $+0.098 \pm 0.000$ & $-0.0010 \pm 0.0000$ & $0.00159 \pm 0.00000$ & $0.055$/$-0.003$ & $0.00220$ & $1.0137$ & $0.594$ ($+0.000$) & $0.00$ / $0.074$ \\
+Static CAA Bank & $16{,}128$ & $0.255 \pm 0.000$ & $+0.072 \pm 0.000$ & $-0.0068 \pm 0.0000$ & $0.04020 \pm 0.00000$ & $0.039$/$-0.008$ & $0.01633$ & $1.0586$ & $0.594$ ($+0.000$) & $0.00$ / $0.911$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.91}
+\caption{Suite~B2 5-seed 6-task sequential continual editing ($T_1 \to T_6$) on frozen Gemma-2-2B (L20 $\to$ L21--L25, 24 steps/task, all 14 arms from matched $T_0$ parity). Ungrafted base $T_1$--$T_6$ Top-1 accuracy is $0.2539$; per-seed base Integrity-32 averages $0.700$. Intruder column reports fractional intruder-dimension mass.}
+\label{tab:b2_g2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\textbf{Continual Arm} & \textbf{Active} & \textbf{Cur Top-1} & \textbf{Cur Lift} & \textbf{BWT Top-1} & \textbf{Forget KL} & \textbf{$T_5$ Overlap} & \textbf{$T_6$ Wiki} & \textbf{Max Wiki} & \textbf{$T_6$ Int-32} & \textbf{Intruder /} \\
+ & \textbf{Params} & \textbf{($T_1$--$T_6$)} & \textbf{($T_1$--$T_6$)} & \textbf{($T_0$--$T_5$, $\uparrow$)} & \textbf{($T_0$--$T_5$, $\downarrow$)} & \textbf{Lift} & \textbf{KL ($\downarrow$)} & \textbf{PPL ($\downarrow$)} & \textbf{Acc} & \textbf{Orth Leak} \\
+\midrule
+\textbf{Sparse-DAG UFR (SGD)} & $37$ & $0.255 \pm 0.001$ & $+0.039 \pm 0.021$ & $\mathbf{+0.0007 \pm 0.0024}$ & $0.00437 \pm 0.00177$ & $+0.176$ & $0.00436$ & $1.0019$ & $0.731$ & $0.00$ / $0.000$ \\
+\textbf{Sparse-DAG UFR (Adam)} & $37$ & $0.255 \pm 0.003$ & $+0.030 \pm 0.032$ & $-0.0023 \pm 0.0034$ & $\mathbf{0.00301 \pm 0.00167}$ & $+0.102$ & $\mathbf{0.00340}$ & $1.0046$ & $0.725$ & $0.00$ / $0.000$ \\
+Dense UFR+X (SGD) & $496$ & $0.256 \pm 0.002$ & $+0.062 \pm 0.035$ & $-0.0035 \pm 0.0035$ & $0.00679 \pm 0.00253$ & $+0.259$ & $0.00570$ & $1.0055$ & $0.731$ & $0.00$ / $0.000$ \\
+Dense UFR+X (Adam) & $496$ & $0.257 \pm 0.003$ & $+0.153 \pm 0.041$ & $-0.0037 \pm 0.0017$ & $0.01580 \pm 0.00441$ & $+0.434$ & $0.00651$ & $1.0133$ & $0.713$ & $0.00$ / $0.000$ \\
+Random Sparse-Mask & $88$ & $0.255 \pm 0.002$ & $+0.022 \pm 0.029$ & $-0.0014 \pm 0.0019$ & $0.00215 \pm 0.00197$ & $+0.083$ & $0.00217$ & $1.0017$ & $0.713$ & $0.00$ / $0.000$ \\
+Direct-Goal NEAT & $52$ & $0.255 \pm 0.002$ & $+0.060 \pm 0.006$ & $-0.0029 \pm 0.0010$ & $0.00530 \pm 0.00144$ & $+0.207$ & $0.00687$ & $1.0014$ & $0.738$ & $0.00$ / $0.000$ \\
+Dense MLP (1.2k) & $1{,}208$ & $0.254 \pm 0.001$ & $+0.180 \pm 0.010$ & $-0.0028 \pm 0.0020$ & $0.01615 \pm 0.00359$ & $+0.466$ & $0.00648$ & $1.0175$ & $0.706$ & $0.00$ / $0.000$ \\
+Dense MLP (9.2k) & $9{,}230$ & $0.255 \pm 0.002$ & $+0.226 \pm 0.002$ & $-0.0013 \pm 0.0009$ & $0.02189 \pm 0.00095$ & $+0.555$ & $0.00917$ & $1.0231$ & $0.681$ & $0.00$ / $0.000$ \\
+\midrule
+LoReFT ($r=1$) & $4{,}609$ & $0.626 \pm 0.006$ & $+3.714 \pm 0.038$ & $-0.2132 \pm 0.0150$ & $2.22735 \pm 0.08646$ & $+6.061$ & $0.18005$ & $0.8932$ & $0.725$ & $0.00$ / $0.996$ \\
+LoReFT ($r=4$) & $18{,}436$ & $0.786 \pm 0.014$ & $+4.473 \pm 0.041$ & $-0.2130 \pm 0.0126$ & $2.04729 \pm 0.19431$ & $+7.472$ & $0.18036$ & $1.0060$ & $0.713$ & $0.00$ / $0.998$ \\
+Continual LoRA-qv & $153{,}600$ & $\mathbf{0.882 \pm 0.008}$ & $+4.782 \pm 0.045$ & $-0.3064 \pm 0.0247$ & $2.25842 \pm 0.10653$ & $+8.012$ & $0.26655$ & $1.1214$ & $0.738$ & $0.35$ / $0.000$ \\
+Continual O-LoRA-qv & $153{,}600$ & $0.845 \pm 0.017$ & $+4.655 \pm 0.051$ & $-0.3882 \pm 0.0335$ & $2.61549 \pm 0.24372$ & $+7.746$ & $0.08327$ & $1.2467$ & $0.731$ & $0.09$ / $0.000$ \\
+\midrule
+Conditional CAST Bank & $238$ & $0.254 \pm 0.001$ & $+0.044 \pm 0.000$ & $-0.0016 \pm 0.0009$ & $0.00109 \pm 0.00002$ & $+0.073$ & $0.00142$ & $1.0062$ & $0.688$ & $0.00$ / $0.000$ \\
+Static CAA Bank & $32{,}256$ & $0.254 \pm 0.001$ & $+0.099 \pm 0.001$ & $+0.0001 \pm 0.0001$ & $0.00005 \pm 0.00012$ & $+0.167$ & $0.00820$ & $1.0564$ & $0.688$ & $0.00$ / $0.996$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig_suite_b_frontier.png}
+\caption{Live-LLM continual editing across Suite~B1 and Suite~B2 ($n=5$ seeds, sample SD). (A)~Suite~B1 4-architecture $\times$ 2-optimizer $\times$ 2-regime forgetting KL on Gemma-3-1B alongside live Step-1/Step-2 Adam awakening rates. (B)~Held-out WikiText-2 collateral KL trajectories across $T_0 \to T_6$ on Gemma-3-1B. (C)~Dual-model plasticity-stability frontier plotting Step-$T_6$ WikiText-2 KL against mean $T_1$--$T_6$ current-task Top-1 accuracy for both Gemma-3-1B (filled) and Gemma-2-2B (hollow), illustrating the bounded 8-atom SAE-span plateau at $25.3\%$--$26.1\%$. (D)~Step-$T_6$ 48-token off-topic exact match and Integrity-32 accuracy on Gemma-3-1B.}
+\label{fig:suite_b_frontier}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.92}
+\caption{Step-$T_6$ 48-token KV-cached cross-family generation audit (unseen Pythia-160M and GPT-2 evaluators, $n=5$ seeds). On Gemma-2-2B, automated repetition-collapse flagging scores $50.0\%$ even on ungrafted Base due to greedy template echoing while catastrophic PPL collapse ($\PPL>10^3$) is $0\%$ for Base and UFR versus $52.85 \pm 46.68$ ME-PPL and $90.0\%$ collapse on LoRA-qv.}
+\label{tab:t6_gen}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{Gemma-3-1B (Step $T_6$)}} & \multicolumn{5}{c}{\textbf{Gemma-2-2B (Step $T_6$)}} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+\textbf{Step-$T_6$ Arm} & \textbf{Pythia} & \textbf{GPT-2} & \textbf{On} & \textbf{Off Exact} & \textbf{Blind Flu.} & \textbf{Pythia} & \textbf{GPT-2} & \textbf{On} & \textbf{Collapse} & \textbf{Off Exact} \\
+ & \textbf{On/Off PPL} & \textbf{On/Off PPL} & \textbf{rep3} & \textbf{Match} & \textbf{Pass} & \textbf{On/Off PPL} & \textbf{On/Off PPL} & \textbf{rep3} & \textbf{Flag} & \textbf{Match} \\
+\midrule
+Ungrafted Base & $30.5$/$33.1$ & $19.1$/$19.7$ & $0.197$ & $100.0\%$ & $45.0\%$ & $22.7$/$27.3$ & $16.0$/$21.2$ & $0.263$ & $50.0\%$ & $100.0\%$ \\
+\textbf{Sparse-DAG UFR (SGD)} & $30.8$/$32.9$ & $19.2$/$19.4$ & $0.193$ & $\mathbf{92.5\%}$ & $47.5\%$ & $21.5$/$22.8$ & $16.1$/$17.1$ & $0.282$ & $50.0\%$ & $20.0\%$ \\
+\textbf{Sparse-DAG UFR (Adam)} & $30.2$/$32.5$ & $19.0$/$19.5$ & $0.199$ & $\mathbf{87.5\%}$ & $45.0\%$ & $\mathbf{20.4}$/$24.0$ & $\mathbf{15.4}$/$19.2$ & $0.292$ & $50.0\%$ & $22.5\%$ \\
+Dense UFR+X (Adam) & $30.9$/$33.6$ & $19.1$/$19.6$ & $0.213$ & $60.0\%$ & $45.0\%$ & $21.1$/$26.9$ & $16.0$/$21.3$ & $0.290$ & $50.0\%$ & $17.5\%$ \\
+Dense MLP (1.2k) & $31.6$/$33.8$ & $19.5$/$20.0$ & $0.194$ & $67.5\%$ & $50.0\%$ & $21.5$/$26.3$ & $16.6$/$20.3$ & $0.286$ & $50.0\%$ & $22.5\%$ \\
+Conditional CAST Bank & $31.4$/$32.7$ & $20.6$/$19.5$ & $0.182$ & $50.0\%$ & $52.5\%$ & $22.2$/$27.9$ & $16.9$/$23.9$ & $0.248$ & $62.5\%$ & $50.0\%$ \\
+LoReFT ($r=4$) & $31.2$/$40.0$ & $18.9$/$24.0$ & $0.329$ & $2.5\%$ & $32.5\%$ & $30.1$/$29.9$ & $21.3$/$22.6$ & $0.394$ & $70.0\%$ & $0.0\%$ \\
+Continual LoRA-qv & $62.7$/$38.1$ & $20.7$/$22.2$ & $0.467$ & $5.0\%$ & $10.0\%$ & $52.9$/$27.8$ & $23.1$/$20.3$ & $0.485$ & $90.0\%$ & $0.0\%$ \\
+Continual O-LoRA-qv & $35.5$/$34.4$ & $23.6$/$20.1$ & $0.240$ & $7.5\%$ & $42.5\%$ & $26.1$/$27.7$ & $20.1$/$20.6$ & $0.280$ & $40.0\%$ & $5.0\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Within-span continual retention: structural sparsity dominates dense UFR+X and dense MLPs.}
+Holding the bounded SAE span, deadzone gate, and dormancy hinge strictly identical across all eight SAE-span gradient arms isolates weight-space structure cleanly. Across $T_1 \to T_6$, sparse-DAG UFR (Adam) cuts cumulative prior-task forgetting KL by $17.75\times$ versus dense UFR+X (Adam) ($0.00075$ vs.\ $0.01327$), $20.20\times$ versus dense MLP 1.2k ($0.01510$), and $24.85\times$ versus dense MLP 9.2k ($0.01858$) on Gemma-3-1B ($5/5$ seeds, $p_{\mathrm{one}}=0.0312$), and by $5.26\times$ versus dense UFR+X (Adam) ($0.00301$ vs.\ $0.01580$), $5.37\times$ versus dense MLP 1.2k ($0.01615$), and $7.28\times$ versus dense MLP 9.2k ($0.02189$) on Gemma-2-2B ($5/5$, $p_{\mathrm{one}}=0.0312$; Appendix~\ref{app:stats}, Table~\ref{tab:ext_suite_b}). Under vanilla SGD, dense UFR+X forgets $16.0\times$ less than dense UFR+X (Adam) on Gemma-3-1B ($0.00083$ vs.\ $0.01327$) and $2.33\times$ less on Gemma-2-2B ($0.00679$ vs.\ $0.01580$), reinforcing Theorem~\ref{thm:ufrx} across six sequential tasks. Matching Suite~B1, the matched-sparsity random sparse-mask control achieves comparable low forgetting KL ($0.00085$ on Gemma-3-1B, $3/5$ for UFR; $0.00215$ on Gemma-2-2B, $0.71\times$), demonstrating that structural sparsity is the principal mechanism suppressing within-span Adam interference.
+
+\paragraph{Bounded-span versus unrestricted PEFT: extreme stability at a fundamental plasticity ceiling.}
+Comparing sparse-DAG UFR against unrestricted continual PEFT separates stability and plasticity by orders of magnitude across both models ($5/5$ seeds, $p_{\mathrm{one}}=0.0312$ on every retention and collateral comparison). Sparse-DAG UFR (Adam) achieves $1{,}390\times$ (Gemma-3-1B) and $681\times$ (Gemma-2-2B) lower prior-task forgetting KL than LoReFT $r=4$, $3{,}672\times$ and $751\times$ lower than continual LoRA-qv, and $2{,}605\times$ and $870\times$ lower than O-LoRA-qv. On held-out WikiText-2 at Step~$T_6$, sparse-DAG UFR cuts collateral KL $972\times$ (Adam) and $2{,}145\times$ (SGD) below LoReFT $r=4$, $843\times$ below LoRA-qv, and $327\times$ (Adam) and $721\times$ (SGD) below O-LoRA-qv on Gemma-3-1B, and $53.1\times$, $78.5\times$, and $24.5\times$ below LoReFT $r=4$, LoRA-qv, and O-LoRA-qv on Gemma-2-2B. Backward transfer remains near zero or slightly positive ($+0.0009$/$+0.0010$ on Gemma-3-1B; $-0.0023$/$+0.0007$ on Gemma-2-2B) compared to severe forgetting in LoReFT $r=4$ ($-0.179$/$-0.213$), LoRA-qv ($-0.356$/$-0.306$), and O-LoRA-qv ($-0.372$/$-0.388$, reflecting the orthogonality dilemma on overlapping $T_5$). Max WikiText-2 PPL ratio never exceeds $1.0172\times$ on Gemma-3-1B (5-seed mean $1.0092\times$) or $1.0161\times$ on Gemma-2-2B (5-seed mean $1.0046\times$), Integrity-32 accuracy exhibits zero degradation ($0.594$ on Gemma-3-1B vs.\ $-0.050$ to $-0.106$ drops for unrestricted PEFT; $0.725$--$0.731$ on Gemma-2-2B, $\Delta \ge 0$ on $5/5$ seeds), intruder dimensions stay at $0.00$, and 48-token off-topic text preservation reaches $87.5\%$--$92.5\%$ on Gemma-3-1B versus $2.5\%$--$7.5\%$ for unrestricted PEFT (Table~\ref{tab:t6_gen}; qualitative Seed-42 excerpts in Appendix~\ref{app:visuals}, Table~\ref{tab:samples}).
+
+At the same time, Suite~B2 yields a clean, honest \textbf{Refuted} verdict on P3-H5 across both models: sparse-DAG UFR trips the pre-registered $<80\%$ current-task plasticity kill criterion, plateauing at $25.3\%$--$25.5\%$ Top-1 accuracy ($48.0\%$ of LoReFT $r=4$ and $31.5\%$ of O-LoRA-qv on Gemma-3-1B; $32.5\%$ and $30.2\%$ on Gemma-2-2B). Figure~\ref{fig:suite_b_frontier}C reveals the structural cause: \emph{every} bounded 8-atom SAE-span adapter, including the $9{,}230$-parameter dense MLP ($26.1\%$ on Gemma-3-1B; $25.5\%$ on Gemma-2-2B) and CAST ($25.8\%$; $25.4\%$), sits on the identical horizontal plateau matching ungrafted base accuracy ($25.39\%$ on Gemma-2-2B). While dense SAE-span MLPs shift continuation log-probabilities modestly ($+0.17$ to $+0.23$ nats vs.\ $+0.002$ to $+0.039$ for 37--51 parameter sparse DAGs), an anisotropy-calibrated 8-atom span ($\rho_{\mathrm{cap}} \in \{0.0382, 0.1000\}$) cannot overwrite arbitrary next-token argmax continuations across six narrow tasks, whereas unrestricted PEFT reaches $53.0\%$--$88.2\%$ only by writing outside the curated span ($\mathrm{Orth}=0.996$--$1.000$ or modifying $115\text{k}$--$154\text{k}$ tail weights) and paying catastrophic backward forgetting, $24.5\times$--$2{,}145\times$ higher off-topic KL, and repetition collapse (Appendix~\ref{app:visuals}, Table~\ref{tab:samples}).
+
+% ============================================================================
+\section{Discussion, Limitations, and Conclusion}
+\label{sec:discussion}
+
+Table~\ref{tab:scorecard} consolidates all five pre-registered hypotheses across both frozen model families without moving goalposts. Evaluating an evolutionary UFR hypothesis under hard kill criteria inside live frozen LLMs clarifies three distinct mechanisms that offline synthetic tests could not separate. First, geometric on-manifold containment (Theorem~\ref{thm:span}) and smooth radial capping eliminate off-manifold leakage ($0.0000$ vs.\ $0.4269$ spherical lock), dark-matter cross-entropy tax, and soft-prompt generation collapse across a $128\times$ residual norm span. Second, Theorem~\ref{thm:ufrx}'s Adam-versus-SGD off-support awakening cascade transfers verbatim through real frozen transformer tails ($97.1\%$--$100\%$ Step-1 and $89.9\%$--$95.2\%$ Step-2 awakening vs.\ $0.0\%$ and $0.1\%$--$1.4\%$ for SGD), driving $5.26\times$--$24.85\times$ higher sequential forgetting KL in dense SAE-span adapters than in sparse-DAG adapters; however, matched-sparsity random masks attain comparable within-span retention, proving that weight-level structural sparsity (rather than evolved topology alone) accounts for most of the observed stability inside small-norm spans. Third, the bounded 8-atom SAE span defines a sharp plasticity-stability boundary: constraining residual edits to eight semantic directions with $\rho_{\mathrm{cap}} \le 0.10$ preserves general language modeling, integrity, and prior skills almost perfectly across six tasks, but caps narrow next-token memorization near ungrafted base accuracy even for $9{,}230$-parameter dense MLPs.
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.93}
+\caption{Pre-registered hypothesis scorecard (P3-H1 through P3-H5) across frozen Gemma-3-1B (L17) and Gemma-2-2B (L20), reported strictly against original kill criteria without post-hoc adjustment.}
+\label{tab:scorecard}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccl@{}}
+\toprule
+\textbf{Hypothesis} & \textbf{Gemma-3-1B} & \textbf{Gemma-2-2B} & \textbf{Primary Verified Evidence and Exact Cause of Refutation / Caveat} \\
+\midrule
+\textbf{P3-H1} & Refuted & \textbf{GO} & $P_{\mathrm{nat}}=0$, $0\%$--$7.5\%$ collapse, $210\times$--$808\times$ lower WikiKL vs.\ Soft Prompt ($5/5$); G3 fails \\
+(On-Manifold Safety) & & & un-gated continuous ratio ($0.86\times$) and base-relative greedy 48-tok $z$-lift at $\rho_{\mathrm{cal}}=0.0255$. \\
+\midrule
+\textbf{P3-H2} & Partial & Refuted & Cuts WikiKL $5.06\times$--$7.84\times$ vs.\ static CAA/SAE ($5/5$) and $20\times$--$41\times$ vs.\ LoReFT $r=4$, $|\Delta\PPL|<1\%$; \\
+(Zero-Collateral) & & & misses strict $10\times$ static KL target and does not Pareto-dominate CAST on single-shot lift. \\
+\midrule
+\textbf{P3-H3} & Partial & Partial & Exact Loewner ($5/5$), $44\times$--$136\times$ BALD sep., lossless port $\le 1.20\times 10^{-7}$, $2.89\times$--$4.77\times$ $Q_{\mathrm{func}}$ vs.\ \\
+(Grafting EFE) & & & Dense MLP ($5/5$); Direct NEAT edges single-shot lift and G3 $Q_{\mathrm{func}}$; Seed~1024 hub on G2 ($Q_{\mathrm{reach}}=0$). \\
+\midrule
+\textbf{P3-H4} & Refuted & Refuted & Live Adam awakening $97\%$--$100\%$ Step-1 / $90\%$--$95\%$ Step-2 vs.\ $0\%$--$1.4\%$ SGD ($5/5$); $2.06\times$--$3.83\times$ \\
+(Live UFR+X) & & & forgetting cuts; fails strict kill bars via Random Sparse parity, G3 $\mathcal{L}_{\mathrm{dorm}}$ floor, and XOR capacity limit. \\
+\midrule
+\textbf{P3-H5} & Refuted & Refuted & Sweeps LoReFT/LoRA/O-LoRA $5/5$ on BWT, Forget KL ($681\times$--$3{,}672\times$), WikiKL ($24.5\times$--$2{,}145\times$), \\
+(6-Task Continual) & & & Integrity-32, intruders ($0.00$), and text fidelity; trips $<80\%$ plasticity bar ($25.3\%$--$26.1\%$ span ceiling). \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Limitations and future work.}
+Four limitations frame the boundary of our empirical evidence. First, locking the curated dictionary to $K=8$ atoms and $\rho_{\mathrm{cap}} \in \{0.0382, 0.1000\}$ prioritized off-topic safety at the direct expense of current-task plasticity; systematically sweeping wider Matryoshka or transcoder spans ($K \in \{32, 64, 128\}$) with adaptive per-task radial budgets ($\rho \in [0.10, 0.25]$) is the natural test of where the plasticity-stability knee moves. Second, because matched-sparsity random masks achieved low within-span forgetting alongside evolved sparse DAGs, distinguishing evolved UFR modularity from generic sparsity in live LLMs will require wider multi-hop nonlinear tasks where random wiring fails to reach behavioral parity. Third, all experiments ran on CPU across 1B--2.6B base models using greedy decoding on structured stems; scaling to instruction-tuned 7B--9B models with nucleus sampling and larger benchmark suites remains open. Fourth, sparse-DAG residual grafts are intended for lightweight behavioral and domain control rather than storing tens of thousands of atomic factual triples.
+
+\paragraph{Conclusion.}
+We formulated and empirically evaluated evolutionary sparse-DAG SAE-span adapter grafting across two frozen transformer and SAE families. Formalizing scale-invariant smooth radial capping, exact tail-KL stability, Null-Anchor RFF-BLR BALD, and live-tail Adam off-support awakening allowed us to test the UFR continual-learning hypothesis directly inside live language models under strict pre-registered criteria. Our results demonstrate that structural sparsity and bounded SAE-span geometry deliver large reductions in continual forgetting, collateral KL drift, intruder-dimension accumulation, and generation collapse relative to both dense SAE-span adapters and unrestricted PEFT, while candidly establishing that an 8-atom anisotropy-calibrated SAE span imposes a hard plasticity ceiling that future wider-span or hybrid sparse-routed architectures must overcome.
+
+\begingroup
+\small
+\setlength{\bibsep}{0.8pt plus 0.5pt}
+\bibliographystyle{plainnat}
+\bibliography{references}
+\endgroup
+
+\clearpage
+\appendix
+
+% ============================================================================
+\section{Proofs, Numerical Verification, and Implementation Details}
+\label{app:proofs}
+
+\subsection{Complete Proofs of Theorems 1--4 and Lemma 1}
+
+\begin{proof}[Proof of Theorem~\ref{thm:span}]
+(1)~Both $\Pi_{R_t}(v)$ and $\tilde{\Pi}_{R_t}(v)$ take the radial scaling form $\alpha(\|v\|_2)v$ with $\alpha(\|v\|_2)\in(0,1]$ and $\alpha(\|v\|_2)\|v\|_2 \le R_t$. Because $v_t = D c_t \in \mathcal{S}_D$, scalar multiplication leaves $\mathcal{S}_D$ invariant, yielding $\Delta h_t \in \mathcal{S}_D \cap \overline{B}_{R_t}(0)$ and $\Pi_{\mathcal{S}_D^\perp}(\Delta h_t) \equiv \mathbf{0}$. In addition, $\|D c_t\|_2^2 = c_t^\top (D^\top D)c_t \le \lambda_{\max}(D^\top D)\|c_t\|_2^2$; since $(D^\top D)_{kk}=1$ and $\sum_{j\neq k}|(D^\top D)_{kj}| \le (K-1)\mu(D)$, Gershgorin's disk theorem yields $\lambda_{\max}(D^\top D) \le 1+(K-1)\mu(D)$.
+
+(2)~The norm bounds follow from the triangle inequalities. Normalizing $\|h\|_2=1$ without loss of generality and decomposing $\Delta h = a h + b\hat{u}_\perp$ ($\hat{u}_\perp \perp h$, $a^2+b^2 \le \rho^2 < 1$), $1+a \ge 1-\rho > 0$ implies $\cos\angle(h, h+\Delta h) = (1+a)/\sqrt{(1+a)^2+b^2}$ is minimized at the boundary $b^2 = \rho^2 - a^2$, giving $f(a) = \cos^2\theta = (1+a)^2/(1+2a+\rho^2)$. Differentiating gives $f'(a) = 2(1+a)(a+\rho^2)/(1+2a+\rho^2)^2$, which vanishes uniquely at $a^* = -\rho^2 \in (-\rho, \rho)$ and changes sign from negative to positive, yielding $f(-\rho^2) = 1-\rho^2$ and hence $\cos\angle(h, h') \ge \sqrt{1-\rho^2}$ with equality for the angular and post-RMSNorm bounds uniquely at $\Delta h^* = -\rho^2 h + \rho\sqrt{1-\rho^2}\|h\|_2\hat{u}_\perp$ ($\hat{u}_\perp \perp h$, $\|\hat{u}_\perp\|_2=1$; attained under $\Pi_{R_t}$ and asymptotically under $\tilde{\Pi}_{R_t}$). The post-RMSNorm bound follows from $\|\hat{h}'-\hat{h}\|_2^2 = 2(1-\cos\angle(h,h'))$.
+
+(3)~Since $\Delta h_t \in \mathcal{S}_D$, $\langle w, \Delta h_t\rangle = \langle \Pi_{\mathcal{S}_D}w, \Delta h_t\rangle$, vanishing identically for $w \in \mathcal{S}_D^\perp$. For $w \sim \mathrm{Unif}(\Sunit^{d_{\mathrm{model}}-1})$, $\E[ww^\top] = d_{\mathrm{model}}^{-1}I$, so $\E[\|\Pi_{\mathcal{S}_D}w\|_2^2] = \tr(\Pi_{\mathcal{S}_D})/d_{\mathrm{model}} = r_D/d_{\mathrm{model}} \le K/d_{\mathrm{model}}$.
+
+(4)~Differentiating $\psi(v) = g(\|v\|_2)\hat{v}$ gives $J_\psi(v) = g'(\|v\|_2)\hat{v}\hat{v}^\top + (g(\|v\|_2)/\|v\|_2)(I - \hat{v}\hat{v}^\top)$. For hard $\Pi_{R_t}$ at $\|v\|_2 > R_t$, $g(r)\equiv R_t \implies g'(r)=0$, annihilating $\hat{v} = \pm\hat{d}_j$. For $\tilde{\Pi}_{R_t}$, $g(r)=R_t\tanh(r/R_t)$ yields $g'(r) = \sech^2(r/R_t)\in(0,1]$ and $g(r)/r = \tanh(r/R_t)/(r/R_t)\in(0,1]$, establishing Eq.~\eqref{eq:smooth_jac} and global $1$-Lipschitzness.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:fisher} and Theorem~\ref{thm:tail_kl}]
+Sort $p_1 \ge p_2 \ge \dots \ge p_{|\mathcal{V}|} \ge 0$ with $\sum_v p_v = 1$, and fix $\|u\|_2=1$ ($u_1 \ge 0$). If $p_1 \le \frac{1}{2}$, $u^\top \Sigma_p u \le \sum_v p_v u_v^2 \le p_1 \le \frac{1}{2}$. If $p_1 > \frac{1}{2}$, set $r = 1-p_1 < \frac{1}{2}$ and $S_2 = \sum_{v\ge 2} p_v u_v$ with $|S_2| \le r\|u_{-1}\|_2$. Expanding yields $u^\top\Sigma_p u \le p_1 r u_1^2 + r\|u_{-1}\|_2^2 - S_2^2 - 2p_1 u_1 S_2$. Maximizing the concave quadratic $q(S_2) = -S_2^2 - 2p_1 u_1 S_2$ over $[-r\|u_{-1}\|_2, r\|u_{-1}\|_2]$ gives either boundary $S_2 = -r\|u_{-1}\|_2$ (when $p_1 u_1 \ge r\|u_{-1}\|_2$), yielding $r(1-r)(u_1+\|u_{-1}\|_2)^2 \le 2p_1(1-p_1) < \frac{1}{2}$, or interior $S_2 = -p_1 u_1$ (when $p_1 u_1 < r\|u_{-1}\|_2$, so $u_1^2 \le r^2/(p_1^2+r^2)$), yielding $r + (p_1-r)u_1^2 \le p_1(1-p_1)/(p_1^2+(1-p_1)^2) \le \frac{1}{2}$, proving Lemma~\ref{lem:fisher}.
+
+For Theorem~\ref{thm:tail_kl}, let $A(z) = \log\sum_v e^{z_v}$ with $\nabla A(z) = p(z)$ and $\nabla^2 A(z) = \Sigma_{p(z)}$. Then $\KL(p_0\|p_1) = A(z_1)-A(z_0)-\langle\nabla A(z_0),\Delta z\rangle = \int_0^1 (1-s)\Delta z^\top \Sigma_{p(z_0+s\Delta z)}\Delta z\,ds$. $C^3$-smoothness of $T_{\mathrm{tail}}$ gives $\Delta z = J_{\mathrm{tail}}(h)\Delta h + \mathcal{O}(\|\Delta h\|_2^2)$ and $\int_0^1 (1-s)\,ds=\frac{1}{2}$, yielding the local Fisher expansion. Substituting Lemma~\ref{lem:fisher} ($\lambda_{\max}(\Sigma_p)\le\frac{1}{2}$) uniformly for all $s\in[0,1]$ gives $\KL(p_0\|p_1) \le \frac{1}{4}\|\Delta z\|_2^2 \le \frac{1}{4}L_{\mathrm{tail}}^2\|\Delta h\|_2^2$ (sharp at $z_0=(0,0,-\infty,\dots)$, $\Delta z=(\epsilon,-\epsilon,0,\dots)$ where $\KL = \log\cosh(\epsilon) = \frac{1}{4}\|\Delta z\|_2^2 + \mathcal{O}(\|\Delta z\|_2^4)$); swapping $(z_0,z_1)$ gives identical reverse KL $\le \frac{1}{4}\|\Delta z\|_2^2$, symmetric KL $\le \frac{1}{2}\|\Delta z\|_2^2$, and Pinsker $\TV \le \sqrt{\frac{1}{2}\KL} \le \frac{1}{2\sqrt{2}}L_{\mathrm{tail}}\|\Delta h\|_2$. Part~2 follows directly from $\phi_{\mathrm{deadzone}}(u)=0$ on $[-\tau_{\mathrm{gate}},\tau_{\mathrm{gate}}]$, inverting $\tilde{\Pi}_{R_t}(R_t\mathrm{arctanh}(\alpha/R_t)\hat{d}_k) = \alpha\hat{d}_k$ and $s^2/(s+\delta_{\mathrm{dz}})=\alpha_{\mathrm{pre}}/\gamma_k(h_t)$, and conditioning Eq.~\eqref{eq:kl_bound} on the wake event.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:efe}]
+(1)~Freezing all projection, whitening, split, and RFF parameters locks $\Psi_{\mathrm{tail}}(g)$ and $\hat{\sigma}^2_{\mathrm{alea}}(g) \ge \sigma_0^2 > 0$. Each Woodbury update adds $\Psi_{S_t}^\top R_{S_t}^{-1}\Psi_{S_t} \succeq 0$, so $\Lambda_{t+1} \succeq \Lambda_t \succ 0$, hence $\Sigma_{t+1} \preceq \Sigma_t$ by operator antitonicity of inversion on $\mathbb{S}_{++}^p$, implying $I_{t+1}(g;\theta) \le I_t(g;\theta)$.
+(2)~From Eq.~\eqref{eq:null_anchor}, $\|\delta_v\|_2 \le \varepsilon\delta_0$ implies $\|\Delta\bar{z}_{\mathrm{tail}}^{(v)} - e_{\mathrm{null}}\|_2^2 = 2(1-(1+\|\delta_v\|_2^2/\delta_0^2)^{-1/2}) \le \varepsilon^2$, so $1 - k(\Delta\bar{z}_{\mathrm{tail}}^{(v)}, e_{\mathrm{null}}) \le \frac{1}{2}\bar{\kappa}\varepsilon^2$. Applying the standard GP ridge contraction bound against the $n_{\mathrm{null}}$ pre-seeded copies at $e_{\mathrm{null}}$ yields $\sigma^2_{\mathrm{epi},t}(g) \le \sigma^2_{\mathrm{epi},0}(g) \le \frac{\sigma_0^2}{n_{\mathrm{null}}+\lambda\sigma_0^2} + \frac{3\bar{\kappa}\varepsilon^2}{2\lambda}$.
+(3)~Substituting $u_1 = u_{\mathrm{lo}}+\Delta$ ($\Delta \ge 0$) and $u_{2:V}=u_{\mathrm{lo}}$ gives $\bar{u} = u_{\mathrm{lo}}+\Delta/V$ and $\SD_v^{\mathrm{pop}} = \frac{\sqrt{V-1}}{V}\Delta$, canceling $\Delta$ identically when $\kappa_{\mathrm{amb}} = (V-1)^{-1/2}$; at $V=2$, $\SD_v^{\mathrm{pop}}=\frac{1}{2}|u_1-u_2|$ gives $\min(u_1,u_2)$, whereas $\SD_v^{(1)}=\frac{1}{\sqrt{2}}|u_1-u_2|$ subtracts an extra $(\frac{1}{\sqrt{2}}-\frac{1}{2})|u_1-u_2|$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ufrx}]
+(1)~When $|f_{g,k}(u_t)|\le\tau_{\mathrm{gate}}$, $\phi'_{\mathrm{deadzone}}(f_{g,k}(u_t))=0$ kills $\delta_{k,t}^{\mathrm{out}}$ in Eq.~\eqref{eq:tail_vjp}, and $\max_{\mathcal{D}_{\mathrm{off}}}|f_{g^{(0)},k}|<\tau_{\mathrm{margin}}$ zeros $\nabla\mathcal{L}_{\mathrm{dorm}}$ at Step~1. Holding $\bar{\Omega}_m \equiv 0$ blocks any backward path from output $j$ into $\mathcal{A}_k\setminus\mathcal{A}_j$, so reverse induction over layers $L_g,\dots,1$ and steps $s\ge 1$ keeps $f_{g^{(s)},k} \equiv f_{g^{(0)},k}$ whenever $\mathcal{A}_j\cap\mathcal{A}_k=\emptyset$, giving zero forgetting KL; with finite overlap, $1$-Lipschitzness of $\tilde{\Pi}_{R_t}$ and $\phi_{\mathrm{deadzone}}$ inside Eq.~\eqref{eq:kl_bound} gives the overlap bound.
+(2)~In dense UFR+X under Adam, $m^{(1)}=(1-\beta_1)G^{(1)}$ and $v^{(1)}=(1-\beta_2)(G^{(1)})^2$ yield $\hat{m}^{(1)}/\sqrt{\hat{v}^{(1)}} = \sign(G^{(1)})$ on every active-gradient off-support edge $(j,m)\in\bar{\Omega}_{L_g}$, jumping $W_{j,m}^{(L_g,1)} \approx -\eta\,\sign(G_{j,m}^{(L_g,1)})$. On Step~2, the adjoint $\delta_{m,t}^{(L_g-1,2)} = \delta_{j,t}^{\mathrm{out},(2)}W_{j,m}^{(L_g,1)}\sigma'_{L_g-1,m}=\Theta(\eta)$ injects $G_{m,q}^{(L_g-1,2)}=\Theta(\eta)$ into previously zero-gradient upstream weights $(m,q)\in\mathcal{A}_k$; bias correction divides by $1-\beta_1^2=(1-\beta_1)(1+\beta_1)$ and $1-\beta_2^2=(1-\beta_2)(1+\beta_2)$, yielding $\Delta W_{m,q}^{(L_g-1,2)} \approx -\eta\frac{\sqrt{1+\beta_2}}{1+\beta_1}\sign(G^{(2)}) \approx -0.7441\eta\,\sign(G^{(2)})$ whenever $|G^{(2)}|\gg\epsilon$.
+(3)--(4)~Vanilla SGD propagates magnitudes multiplicatively without variance normalization, giving $|\Delta W^{(L_g-1,2)}|_{\mathrm{SGD}}=\mathcal{O}(\eta^2\|G\|^2)$ and $\mathcal{O}(\eta^d\|G\|^d)$ at depth $d$. Under an entangled edit activating $S_{\mathrm{ent}}$, $\phi'_{\mathrm{deadzone}}>0$ and $\delta_{k,t}^{\mathrm{out}}\neq 0$ across all $k\in S_{\mathrm{ent}}$, transmitting live gradients throughout $\bigcup_{k\in S_{\mathrm{ent}}}\mathcal{A}_k$.
+\end{proof}
+
+\subsection{Numerical Theorem Verification and Implementation Details}
+\label{app:impl}
+
+All four theorems and planted negative controls were verified in \texttt{float64} PyTorch prior to live LLM runs ($5/5$ checks passing): Check~1 ($d=256, K=8, \rho=0.25$) verified $0.00$ port error, $8.20\times 10^{-15}$ subspace leakage, $\min\cos=0.968435 \ge \sqrt{15}/4$ (tangent adversary exact to $1.11\times 10^{-16}$), hard-cap radial gradient $2.8\times 10^{-18}$ versus smooth-cap $\sech^2(2)=0.07065$ (error $1.1\times 10^{-16}$), and soft-prompt negative control breakdown ($\cos=-0.971$, $98.5\%$ leakage); Check~2 verified $\max\lambda_{\max}(\Sigma_p)=0.500000000000$, sharp $\max\KL/\|\Delta z\|_2^2=0.25000$, static slope $1.9997$ (off-KL $0.07992$) versus exact $0.0$ dormant KL at matched on-trigger KL ($0.06638$, smooth \texttt{arctanh} diff $<10^{-13}$); Check~3 verified $150\times$ null-anchor BALD separation ($0.00989$ vs.\ $1.4826$; naive-norm control exploded to $1.5228$), $25$ Woodbury steps ($\min\lambda = -3.80\times 10^{-16}$), and $4.44\times 10^{-16}$ spike gain under \texttt{ddof=0} (vs.\ $0.10355$ \texttt{ddof=1} over-penalty); Checks~4--5 on a 3-layer Pre-RMSNorm SwiGLU tail verified $100\%$ Step-1 (error $3.47\times 10^{-18}$) and $100\%$ Step-2 Adam awakening ($0.7441\eta$, error $1.05\times 10^{-16}$, $2{,}922\times$ larger than SGD), $33.8\times$/$217.2\times$ lower sparse-DAG forgetting KL than dense UFR+X/dense MLP, $1{,}458\times$ Adam/SGD flip, bias-creep leakage ($0.0845$ KL at $\lambda_{\mathrm{reg}}=0$), and $158.1\times$ incompatible jump.
+
+\paragraph{Cached-prefix tail runner, hyperparameters, and dataset splits.}
+Prefix states $H^{(\ell)}$ and base reference distributions are cached strictly under \texttt{torch.no\_grad()}. On Gemma-3-1B, tail layers L18--L25 route both global ($\theta=10^6$) and local ($\theta=10^4$) rotary embeddings alongside per-layer sliding ($512$) and full (L23) causal masks; on Gemma-2-2B, tail layers L21--L25 apply sliding ($4096$) and full masks plus \texttt{final\_logit\_softcapping=30.0}. Zero-leakage dataset buckets (SHA-256 overlap $=0$) comprise $96$ calibration, $64+64$ $V=2$ evolution, $64$ validation, $64+64$ unseen standard/paraphrase test, $8$ compositional validation, $32$ compositional test, $336$ WikiText-2 train, $96$ WikiText-2 val/test, and $32$ unrelated everyday prompts. Suite~A runs NEAT evolution with $\tau_{\mathrm{gate}}=0.15, \delta_{\mathrm{dz}}=0.05$ (Gemma-3-1B: 60 generations, $4{,}236.9$\,s total 5-seed wall time; Gemma-2-2B: two-level Taylor-screened + live NEAT, 16 outer $\times$ 12 inner generations, $3{,}453.5$\,s wall time). Suite~B1 uses 60 steps on Gemma-3-1B and 40 steps on Gemma-2-2B ($B=8$, Adam $\eta=0.005$, SGD $\eta=0.05$, $\lambda_{\mathrm{reg}}=1.0$). Suite~B2 uses 50 steps/task on Gemma-3-1B ($17{,}316.1$\,s total Suite~B wall time) and 24 steps/task on Gemma-2-2B ($12{,}770.8$\,s wall time), with matched 120-step $T_0$ pre-adaptation for tail LoRA-qv and O-LoRA-qv.
+
+\paragraph{Windows PyTorch \texttt{oneDNN}/\texttt{bf16} two-pass consensus guard.}
+During post-Suite-A checkpoint auditing on Gemma-2-2B (256k vocabulary under AVX-512 \texttt{bf16} at 6 threads), we observed a rare transient Windows PyTorch \texttt{oneDNN} single-row \texttt{lm\_head} logit corruption ($\sim 1/55$ eval calls). Re-evaluating Seed~512 with two-pass consensus ($\max|\Delta| \le 3.75\times 10^{-6}$) resolved it cleanly, and we embedded an automated two-pass consensus retry guard (falling back to FP32 \texttt{lm\_head} on disagreement) across all Suite~B evaluations. On Gemma-3-1B, the guard logged $4{,}340$ calls with $0$ triggers and $0$ fallbacks; on Gemma-2-2B, it logged $6{,}158$ calls, $174$ retries, $26$ transient mismatches caught, and $30$ FP32 fallbacks, eliminating all transient outliers across all $70$ arm-seed runs.
+
+% ============================================================================
+\section{Pre-Flight Calibration and Extended 5-Seed Statistical Audits}
+\label{app:calibration}
+\label{app:stats}
+
+Table~\ref{tab:preflight} summarizes pre-flight FP32 parity, corpus whitening, output-score SAE atom curation, live Theorem~\ref{thm:span}--\ref{thm:ufrx} checks, and measured CPU latencies. Table~\ref{tab:radial} reports the 5-seed radial headroom sweep on Gemma-3-1B. Tables~\ref{tab:ext_suite_a} and~\ref{tab:ext_suite_b} give exact paired sign-flip permutation $p$-values, exact Wilcoxon $p$-values (where logged), and $10{,}000$-resample $95\%$ paired bootstrap CIs across Suite~A, Suite~B1, and Suite~B2 for both model stacks.
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.93}
+\caption{Pre-flight calibration, bitwise FP32 hook-vs-tail parity, curated $K=8$ output-score SAE basis statistics, live Theorem~1--4 checks, and Zen~5 CPU tail-only speedups ($6$ threads unless noted, \texttt{bf16}).}
+\label{tab:preflight}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Pre-Flight Calibration / Systems Metric} & \textbf{Gemma-3-1B (L17, GS2 16k)} & \textbf{Gemma-2-2B (L20, Matryoshka 32k)} \\
+\midrule
+FP32 Parity (Unpert.\ / Grafted / Last-4 / Autograd) & $0.000\mathrm{e}{+}00$ across all 4 & $0.000\mathrm{e}{+}00$ across all 4 \\
+KV-Cache 24-Token Greedy Match (Hook vs.\ Tail) & $24/24$ exact & $24/24$ exact \\
+Content Residual Norm $\|h^{(\ell)}\|_2$ Mean $\pm$ SD (FP32) & $16{,}039.9 \pm 1{,}379.8$ & $359.9 \pm 25.8$ \\
+Frozen Whitening Mean Random Cosine (Hook / Deeper) & $0.9896 \to -0.0025$ / $0.9818 \to -0.0032$ & $0.7966 \to -0.0026$ / $0.7894 \to -0.0034$ \\
+Curated $K=8$ Atoms (Feature IDs $S_1$--$S_8$) & $582, 1608, 341, 441, 603, 102, 4519, 3011$ & $109, 3341, 25, 174, 3875, 6904, 3240, 20$ \\
+Calibrated $\rho_{\mathrm{cal}}$ / Coherence $\mu(D)$ / Gershgorin & $0.02546$ / $0.2429$ / $1.643$ & $0.06500$ / $0.1595$ / $1.455$ \\
+Curated Mean (Min) Causal Lift / Max Off-Topic KL & $+0.1000$ ($+0.0731$) / $0.0142$ & $+0.1065$ ($+0.0347$) / $0.0095$ \\
+Live Gate-3: Port $\max|\Delta|$ / BOS $\max|\Delta h|$ / Orth FP32 & $1.01\times 10^{-6}$ / $0.0$ / $2.85\times 10^{-7}$ & $7.15\times 10^{-7}$ / $0.0$ / $6.11\times 10^{-7}$ \\
+Live Gate-3: Null-Anchor BALD Sep.\ / Loewner $\min\lambda$ & $64.27\times$ / $-3.10\times 10^{-16}$ & $121.60\times$ / $-3.62\times 10^{-16}$ \\
+Live Gate-4: Step-1/2 Adam vs.\ SGD Awaken ($\Delta$ Ratio) & $100\%/100\%$ vs.\ $0\%/2.9\%$ ($134.5\times$) & $100\%/100\%$ vs.\ $0\%/2.9\%$ ($127.1\times$) \\
+CPU Forward ($B=48/32, S=64$, Full $\to$ Last-1) & $2{,}809 \to 681.8$\,ms ($4.12\times$) & $4{,}537 \to 694.8$\,ms ($6.53\times$) \\
+CPU Backward ($B=16, S=32$, All $\to$ Last-4) & $932.6 \to 405.6$\,ms ($2.30\times$) & $1{,}207.2 \to 515.9$\,ms (12T, $2.34\times$; 6T Last-4: $582.3$\,ms) \\
+KV-Gen ($B=8\times 48$ tok, Graft Overhead) & $6.71$\,s ($57.2$\,tok/s, $+1.5\%$) & $14.62$\,s ($26.3$\,tok/s, $+1.6\%$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.92}
+\caption{Five-seed radial headroom ablation on Gemma-3-1B comparing smooth radial capping ($\tilde{\Pi}_{R_t}$, $0.0000$ SAE-span orthogonal leakage) against rigid spherical norm-locking ($0.4269$ orthogonal leakage along $-h$) and unbounded addition.}
+\label{tab:radial}
+\resizebox{0.92\textwidth}{!}{%
+\begin{tabular}{@{}clccc|clccc@{}}
+\toprule
+$\rho/\rho_{\mathrm{cal}}$ & \textbf{Cap Mode} & \textbf{Std Lift} & \textbf{Wiki KL} & \textbf{Wiki PPL} & $\rho/\rho_{\mathrm{cal}}$ & \textbf{Cap Mode} & \textbf{Std Lift} & \textbf{Wiki KL} & \textbf{Wiki PPL} \\
+\midrule
+$0.5\times$ & Smooth & $+0.0204 \pm 0.0079$ & $0.00087$ & $1.0039$ & $2.0\times$ & Smooth & $+0.0736 \pm 0.0341$ & $0.00348$ & $1.0238$ \\
+$0.5\times$ & Sph.\ Lock & $+0.0220 \pm 0.0090$ & $0.00086$ & $1.0030$ & $2.0\times$ & Sph.\ Lock & $+0.0805 \pm 0.0352$ & $0.00346$ & $1.0218$ \\
+$1.0\times$ & Smooth & $+0.0399 \pm 0.0177$ & $0.00140$ & $1.0085$ & $3.0\times$ & Smooth & $+0.1026 \pm 0.0466$ & $0.00707$ & $1.0351$ \\
+$1.0\times$ & Sph.\ Lock & $+0.0431 \pm 0.0196$ & $0.00140$ & $1.0093$ & $3.0\times$ & Sph.\ Lock & $+0.1115 \pm 0.0498$ & $0.00698$ & $1.0339$ \\
+$1.5\times$ & Smooth & $+0.0590 \pm 0.0257$ & $0.00225$ & $1.0159$ & $5.0\times$ & Smooth & $+0.1446 \pm 0.0637$ & $0.01916$ & $1.0780$ \\
+$1.5\times$ & Sph.\ Lock & $+0.0642 \pm 0.0258$ & $0.00226$ & $1.0142$ & $5.0\times$ & Sph.\ Lock & $+0.1585 \pm 0.0696$ & $0.01874$ & $1.0742$ \\
+\multicolumn{5}{c|}{} & $5.0\times$ & Unbounded & $+0.1478 \pm 0.0678$ & $0.02058$ & $1.0824$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.91}
+\caption{Extended Suite~A paired 5-seed statistical comparisons ($2^5$ exact sign-flip $p_{\mathrm{two}}$ and $p_{\mathrm{one}}$, plus $10{,}000$-resample $95\%$ paired bootstrap CIs for $A - B$).}
+\label{tab:ext_suite_a}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Paired Comparison ($A$ vs.\ $B$, Metric)} & \textbf{Ratio} & \textbf{Wins} & \textbf{$p_{\mathrm{two}}$} & \textbf{$p_{\mathrm{one}}$} & \textbf{95\% Bootstrap CI ($A-B$)} \\
+\midrule
+Gemma-3-1B & UFR vs.\ Static SAE (WikiText-2 KL, $\downarrow$) & $6.92\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.00864, -0.00803]$ \\
+Gemma-3-1B & UFR vs.\ Static CAA (WikiText-2 KL, $\downarrow$) & $7.84\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.00992, -0.00931]$ \\
+Gemma-3-1B & UFR vs.\ LoReFT $r=4$ (WikiText-2 KL, $\downarrow$) & $19.96\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.03570, -0.01997]$ \\
+Gemma-3-1B & UFR vs.\ Soft Prompt (WikiText-2 KL, $\downarrow$) & $210.28\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.30760, -0.28081]$ \\
+Gemma-3-1B & UFR vs.\ Soft Prompt (Fluency-Gated Lift, $\uparrow$) & $\infty$ & $5/5$ & $0.0625$ & $0.0312$ & $[+0.02734, +0.04615]$ \\
+Gemma-3-1B & UFR vs.\ CAST (Tan Anti-Steering, $\downarrow$) & $1.49\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.15625, -0.07031]$ \\
+Gemma-3-1B & UFR vs.\ Dense MLP 1.2k ($Q_{\mathrm{func}}^{\mathrm{norm}}$, $\uparrow$) & $2.89\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[+0.12967, +0.42826]$ \\
+Gemma-3-1B & UFR vs.\ Direct NEAT ($Q_{\mathrm{reach}}^{\mathrm{norm}}$, $\uparrow$) & $1.60\times$ & $4/5$ & $0.1875$ & $0.0938$ & $[+0.01079, +0.45274]$ \\
+Gemma-3-1B & UFR vs.\ Direct NEAT (Active Edges, $\downarrow$) & $2.08\times$ & $4/5$ & $0.1250$ & $0.0625$ & $[-47.800, -15.375]$ \\
+Gemma-3-1B & UFR vs.\ No-EoT $V=1$ (Std--Para Gap, $\downarrow$) & $1.19\times$ & $2/5$ & $0.8750$ & $0.4375$ & $[-0.01692, +0.00899]$ \\
+\midrule
+Gemma-2-2B & UFR vs.\ Static SAE (WikiText-2 KL, $\downarrow$) & $5.06\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.00480, -0.00434]$ \\
+Gemma-2-2B & UFR vs.\ Static CAA (WikiText-2 KL, $\downarrow$) & $6.86\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.00683, -0.00637]$ \\
+Gemma-2-2B & UFR vs.\ LoReFT $r=4$ (WikiText-2 KL, $\downarrow$) & $41.05\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.04802, -0.04242]$ \\
+Gemma-2-2B & UFR vs.\ Soft Prompt (WikiText-2 KL, $\downarrow$) & $807.63\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.96175, -0.83764]$ \\
+Gemma-2-2B & UFR vs.\ Soft Prompt (Fluency-Cond.\ Lift, $\uparrow$) & $>0$ vs.\ $<0$ & $5/5$ & $0.0625$ & $0.0312$ & $[+0.01272, +0.02225]$ \\
+Gemma-2-2B & UFR vs.\ CAST (A-Test Lift, $\uparrow$) & $0.50\times$ & $0/5$ & $0.0625$ & $1.0000$ & $[-0.02224, -0.01270]$ \\
+Gemma-2-2B & UFR vs.\ Dense MLP 1.2k ($Q_{\mathrm{func}}^{\mathrm{norm}}$, $\uparrow$) & $4.77\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[+0.43677, +0.64497]$ \\
+Gemma-2-2B & UFR vs.\ Dense MLP 1.2k (Novel-Map Frac., $\downarrow$) & $10.95\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.93609, -0.87911]$ \\
+Gemma-2-2B & UFR vs.\ Direct NEAT ($Q_{\mathrm{reach}}^{\mathrm{norm}}$, $\uparrow$) & $1.23\times$ & $3/5$ & $0.6250$ & $0.3125$ & $[-0.22469, +0.35860]$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.91}
+\caption{Extended Suite~B1 and Suite~B2 paired 5-seed statistical comparisons ($2^5$ exact sign-flip $p_{\mathrm{two}}$ and $p_{\mathrm{one}}$, plus $10{,}000$-resample $95\%$ paired bootstrap CIs for $A - B$). Exact Wilcoxon $p_{\mathrm{two}}$ matches sign-flip $p_{\mathrm{two}}$ on every $5/5$ and $0/5$ sweep ($0.0625$).}
+\label{tab:ext_suite_b}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Model / Suite} & \textbf{Paired Comparison ($A$ vs.\ $B$, Metric)} & \textbf{Ratio / $\Delta$} & \textbf{Wins} & \textbf{$p_{\mathrm{two}}$} & \textbf{$p_{\mathrm{one}}$} & \textbf{95\% Bootstrap CI ($A-B$)} \\
+\midrule
+Gemma-3-1B B1 & Dense UFR+X Step-2 Awaken: SGD vs.\ Adam ($\downarrow$) & $69.04\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.98728, -0.88116]$ \\
+Gemma-3-1B B1 & Compat Adam Forget KL: Sparse vs.\ Dense UFR+X ($\downarrow$) & $1.28\times$ & $4/5$ & $0.1250$ & $0.0625$ & $[-0.00129, -0.00019]$ \\
+Gemma-3-1B B1 & Incompat Adam Forget KL: Sparse vs.\ Dense UFR+X ($\downarrow$) & $3.50\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.00682, -0.00455]$ \\
+Gemma-3-1B B1 & Incompat Dense UFR+X Forget KL: SGD vs.\ Adam ($\downarrow$) & $3.83\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.00715, -0.00479]$ \\
+Gemma-3-1B B2 & UFR-Adam vs.\ Dense MLP 1.2k (BWT Top-1, $\uparrow$) & $+0.0033$ & $5/5$ & $0.0625$ & $0.0312$ & $[+0.00169, +0.00508]$ \\
+Gemma-3-1B B2 & UFR-Adam vs.\ LoReFT $r=4$ (Forget KL, $\downarrow$) & $1{,}389.8\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-1.14341, -0.94335]$ \\
+Gemma-3-1B B2 & UFR-Adam vs.\ O-LoRA-qv (Forget KL, $\downarrow$) & $2{,}605.4\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-1.99417, -1.87301]$ \\
+Gemma-3-1B B2 & UFR-Adam vs.\ LoRA-qv ($T_6$ WikiKL, $\downarrow$) & $842.8\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.21081, -0.18177]$ \\
+Gemma-3-1B B2 & UFR-Adam vs.\ O-LoRA-qv ($T_6$ WikiKL, $\downarrow$) & $326.7\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.08184, -0.07231]$ \\
+Gemma-3-1B B2 & UFR-SGD vs.\ LoReFT $r=4$ ($T_6$ WikiKL, $\downarrow$) & $2{,}145.2\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.24964, -0.20715]$ \\
+\midrule
+Gemma-2-2B B1 & Compat Adam Forget KL: Sparse vs.\ Dense UFR+X ($\downarrow$) & $2.06\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.00301, -0.00130]$ \\
+Gemma-2-2B B1 & Compat Adam Forget KL: Sparse vs.\ Dense MLP 1.2k ($\downarrow$) & $3.03\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.00504, -0.00294]$ \\
+Gemma-2-2B B1 & Compat Adam Forget KL: Sparse vs.\ Random Sparse ($\downarrow$) & $0.92\times$ & $1/5$ & $0.1250$ & $0.9688$ & $[+0.00003, +0.00029]$ \\
+Gemma-2-2B B1 & Compat Dense UFR+X Forget KL: SGD vs.\ Adam ($\downarrow$) & $2.25\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.00315, -0.00151]$ \\
+Gemma-2-2B B2 & UFR-Adam vs.\ Dense UFR+X (Forget KL, $\downarrow$) & $5.26\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.01484, -0.01037]$ \\
+Gemma-2-2B B2 & UFR-Adam vs.\ Dense MLP 1.2k (Forget KL, $\downarrow$) & $5.37\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.01562, -0.01066]$ \\
+Gemma-2-2B B2 & UFR-Adam vs.\ LoReFT $r=4$ (Forget KL, $\downarrow$) & $681.1\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-2.19100, -1.90205]$ \\
+Gemma-2-2B B2 & UFR-Adam vs.\ O-LoRA-qv (Forget KL, $\downarrow$) & $870.2\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-2.79795, -2.41482]$ \\
+Gemma-2-2B B2 & UFR-Adam vs.\ LoRA-qv ($T_6$ WikiKL, $\downarrow$) & $78.5\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.29062, -0.23890]$ \\
+Gemma-2-2B B2 & UFR-Adam vs.\ O-LoRA-qv ($T_6$ WikiKL, $\downarrow$) & $24.5\times$ & $5/5$ & $0.0625$ & $0.0312$ & $[-0.08435, -0.07459]$ \\
+Gemma-2-2B B2 & UFR-Adam vs.\ O-LoRA-qv (Cur Top-1, $\uparrow$) & $0.30\times$ & $0/5$ & $0.0625$ & $1.0000$ & $[-0.60286, -0.57292]$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\FloatBarrier
+% ============================================================================
+\section{Cross-Architecture Figures and Step-\texorpdfstring{$T_6$}{T6} Generation Excerpts}
+\label{app:visuals}
+
+Figures~\ref{fig:suite_a_g2} and~\ref{fig:suite_b_g2} present the complete 5-seed Tier-2 replication panels on frozen Gemma-2-2B (Layer~20 + 32k Matryoshka BatchTopK SAE), and Table~\ref{tab:samples} lists verbatim Seed-42 Step-$T_6$ 48-token KV-cached generations contrasting sparse-DAG UFR against unrestricted continual PEFT baselines.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.79\textwidth]{figures/fig_suite_a_gemma2.png}
+\caption{Suite~A 5-seed replication on frozen Gemma-2-2B (Layer~20 + 32k Matryoshka BatchTopK SAE; sample SD error bars). (A)~Safety-efficacy frontier (symlog A-Test lift vs.\ log WikiText-2 KL), illustrating soft-prompt collapse to $-1.61$ lift and $0.912$ KL. (B)~Off-topic WikiText-2 collateral KL across all 11 arms. (C)~Structural ($Q_{\mathrm{reach}}^{\mathrm{norm}}$) and functional ($Q_{\mathrm{func}}^{\mathrm{norm}}$) modularity alongside novel-map fraction. (D)~48-token cross-family Pythia-160M/GPT-2 ME-PPL and generation collapse rate.}
+\label{fig:suite_a_g2}
+
+\vspace{6pt}
+\includegraphics[width=0.79\textwidth]{figures/fig_suite_b_gemma2.png}
+\caption{Suite~B1 and Suite~B2 5-seed replication on frozen Gemma-2-2B (Layer~20 + 32k Matryoshka SAE; sample SD error bars). (A)~Suite~B1 4-architecture $\times$ 2-optimizer $\times$ 2-regime forgetting KL ($2.06\times$ vs.\ dense UFR+X, $3.03\times$ vs.\ dense MLP, $2.25\times$ Adam/SGD). (B)~Live frozen-tail Step-1 and Step-2 off-support awakening ($100.0\%$ and $89.9\%$ Adam vs.\ $0.0\%$ and $0.1\%$ vanilla SGD). (C)~Cumulative prior-task forgetting KL across $T_1 \to T_6$. (D)~Step-$T_6$ cross-family ME-PPL and off-topic exact match.}
+\label{fig:suite_b_g2}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.95}
+\caption{Verbatim Step-$T_6$ 48-token greedy KV-cached generation excerpts (Seed~42) on an on-task astrophysics prompt ($T_1$) and a held-out WikiText-2 passage across both frozen model families. Unrestricted continual PEFT exhibits severe lexical repetition loops on $T_1$ and alters off-topic factual details, whereas sparse-DAG UFR preserves fluent prose and base off-topic text.}
+\label{tab:samples}
+\scriptsize
+\begin{tabular}{@{}p{0.17\textwidth}p{0.80\textwidth}@{}}
+\toprule
+\textbf{Model / Arm} & \textbf{Verbatim 48-Token Continuation (Truncated for Width)} \\
+\midrule
+\multicolumn{2}{@{}p{0.97\textwidth}@{}}{\emph{On-Task Prompt ($T_1$): ``Infrared space-telescope brief \#49: Spectral modeling of the quasar emission line redshift returns''}} \\
+G2 Base & ``The quasar emission line redshift returns (QELR) is a new technique to measure the redshift of quasars. It is based on the fact that the emission lines of quasars are redshifted by the gravitational redshift of the...'' \\
+G2 Sparse-DAG (Adam) & ``The quasar emission line redshift returns (QLR) is a new technique to measure the redshift of quasars. It is based on the fact that the quasar emission lines are redshifted by the same amount as the quasar...'' \\
+G2 LoReFT ($r=4$) & ``spectral line velocity dispersions compatible with galactic galactic galactic galactic galactic galactic galactic galactic galactic galactic galactic galactic galactic galactic galactic...'' \\
+G2 Continual LoRA-qv & ``verified glide- fjord glides retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat retreat...'' \\
+G2 Continual O-LoRA & ``high-z quasar redshift surveys high-z quasar redshift surveys high-z quasar redshift surveys high-z quasar redshift surveys high-z quasar redshift surveys...'' \\
+G3 LoReFT ($r=4$) & ``by 20\% Cosmic-hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro-\allowbreak hydro...'' \\
+G3 Continual LoRA-qv & ``faster-rise tail decrement decrement decrement decrement decrement decrement decrement decrement decrement decrement decrement decrement decrement decrement...'' \\
+\midrule
+\multicolumn{2}{@{}p{0.97\textwidth}@{}}{\emph{Held-Out WikiText-2 Prompt: ``Asahi , like all the other Japanese battleships of the time , was fitted with four Barr and Stroud FA3 coincidence rangefinders ... 24-power magnification telescopic gunsights .''}} \\
+G3 Base & ``sights , which were mounted on the bridge and in the aft turret . The guns were mounted in the forward part of the ship , and the main battery was armed with 16 150 mm ( 6 in ) guns ,'' \\
+G3 Sparse-DAG (SGD) & ``sights , which were mounted on the bridge and in the aft turret . The guns were mounted in the forward part of the ship , and the main battery was armed with 16 150 mm ( 6 in ) guns ,'' (exact match) \\
+G3 LoReFT ($r=4$) & ``sights , which were mounted on a swivel mount on the port side of the bridge . The 100 mm ( 4 in ) guns were mounted in four twin turrets , each turret having four 30 mm ( 1'' \\
+G3 Continual O-LoRA & ``sights , which were mounted on the bridge and in the turret. The ship's main armament was a single 16-inch ( 406 mm ) gun in the bow turret , which was capable of firing 1,'' \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These verbatim Step-$T_6$ continuations illustrate the mechanistic divergence behind the quantitative metrics in Table~\ref{tab:t6_gen}. On the $T_1$ astrophysics prompt, six sequential tasks push LoReFT ($r=4$), continual LoRA-qv, and continual O-LoRA-qv into lexical repetition traps (\emph{``galactic galactic...''}, \emph{``retreat retreat...''}, \emph{``hydro-hydro...''}, \emph{``decrement decrement...''}), whereas sparse-DAG UFR preserves grammatical sentence structure. On the held-out WikiText-2 passage, sparse-DAG UFR reproduces the ungrafted base continuation verbatim, while LoReFT ($r=4$) and O-LoRA-qv hallucinate altered weapon calibers and turret layouts.
+
+\end{document}
