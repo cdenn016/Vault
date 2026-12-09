@@ -1,0 +1,774 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.78in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[round,authoryear]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{titlesec}
+
+\setlength{\emergencystretch}{2em}
+
+\titlespacing*{\section}{0pt}{9pt plus 2pt minus 1pt}{3pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 1pt minus 1pt}{2pt}
+\titlespacing*{\paragraph}{0pt}{4pt plus 1pt minus 1pt}{0.7em}
+
+% Balanced float parameters to avoid sparse float-only pages
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.82}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.78}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+\definecolor{linkBlue}{HTML}{1E3A8A}
+\definecolor{citeTeal}{HTML}{115E59}
+\definecolor{diagBlue}{HTML}{2B4C7E}
+\definecolor{diagTeal}{HTML}{1F6F6B}
+\definecolor{diagPlum}{HTML}{5B3E7A}
+\definecolor{diagAmber}{HTML}{92400E}
+\definecolor{diagSlate}{HTML}{334155}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkBlue,
+    citecolor=citeTeal,
+    urlcolor=linkBlue,
+    pdftitle={Breaking the Plasticity-Collateral Frontier in Frozen Language Models: Dynamic SAE-Atom Modular Grafting, SAE Dark Matter, and High-Plasticity UFR Modularity},
+    pdfauthor={Robert C. Dennis}
+}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Sunit}{\mathbb{S}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\ReLU}{\mathrm{ReLU}}
+\newcommand{\sign}{\mathrm{sign}}
+\newcommand{\PPL}{\mathrm{PPL}}
+\newcommand{\supp}{\mathrm{supp}}
+\newcommand{\spanop}{\mathrm{span}}
+\newcommand{\rowop}{\mathrm{row}}
+
+\title{Breaking the Plasticity-Collateral Frontier in Frozen Language Models: Dynamic SAE-Atom Modular Grafting, SAE Dark Matter, and High-Plasticity UFR Modularity}
+\author{Robert C. Dennis}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Confining residual-stream edits to a fixed eight-atom Sparse Autoencoder (SAE) span yields near-zero continual forgetting inside frozen language models, yet caps current-task accuracy near ungrafted base performance ($25.3\%$--$26.1\%$). We examine how dynamic task-adaptive SAE-atom modular grafting advances this plasticity-collateral frontier, how residual writes outside the SAE dictionary (SAE dark matter) affect generalization and 48-token fluency, and whether block-structured Unified Factored Representations (UFRs) separate from matched-edge random sparsity at high plasticity. We prove four theorems: a subspace plasticity-margin and dynamic differential SAE coverage bound; an orthogonal dark-matter decomposition with a target-window exponential token-decay rollout bound; a trigger-gated paraphrase-recall and collision-safety margin theorem; and a shared-bank percolation and Adam-versus-SGD gate-leak theorem. A Seed-42 verbatim-memorization diagnostic confirms that dynamic SAE recruitment ($m=256$) raises retained accuracy from $25.8\%$ to $79.0\%$ (free-residual rank-4: $85.0\%$), motivating our pre-registered $70\%$ targets. Under strict zero-leakage disjoint splits across five matched seeds on frozen Gemma-3-1B (16k JumpReLU SAE, Layers 13, 17, 22) and Gemma-2-2B (32k Matryoshka and 16k JumpReLU SAEs, Layer 20), removing verbatim reuse drops every continual method (including LoRA, cumulative O-LoRA, and LoReFT) to $38\%$--$41\%$ current-task accuracy, causing strict memorization-era ceiling hypotheses to fail while exposing three reproducible mechanisms. Compact dynamic SAE grafts lead six-task retained accuracy ($37.3\%$ on Gemma-3-1B at $m=64$, $+1.064$ nat lift, $27.4\times$ lower forgetting KL than O-LoRA; $41.4\%$ on Gemma-2-2B 32k Matryoshka at $m=256$, $+1.163$ nat lift, $31.6\times$ below O-LoRA). Free-residual writes place $73.1\%$--$84.8\%$ of edit energy into SAE dark matter, causing negative test lift ($-2.549$ and $-0.962$ nats) and persistent repetition loops ($30.0\%$--$32.5\%$ blind fluency pass) that target-window token decay cures on $5/5$ seeds ($50.0\%$--$80.0\%$ pass). Inside an unfrozen 384-atom shared bank, block-structured UFR outperforms matched-edge random sparsity on $5/5$ seeds on both models, and Momentum-SGD cuts UFR forgetting KL $9.14\times$ on Gemma-3-1B and $1.51\times$ on Gemma-2-2B.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Continual adaptation of frozen Large Language Models (LLMs) forces a recurring trade-off between acquiring new task behavior and preserving both earlier edits and general pretraining fluency. Weight-space parameter-efficient fine-tuning such as Low-Rank Adaptation \citep[LoRA;][]{hu2022lora} and orthogonal continual variants \citep[O-LoRA;][]{wang2023olora} alter attention or feed-forward projections globally across all tokens, accumulating spectral intruder dimensions \citep{shuttleworth2024intruder}, leaking off-topic perplexity drift, and forgetting prior skills when task subspaces overlap \citep{liu2026codelora}. Representation-space editors such as Low-rank Representation Finetuning \citep[LoReFT;][]{wu2024reft} reduce parameter counts yet apply globally active dense maps that still disrupt unrelated prompts. Conversely, companion work on evolutionary sparse-DAG adapter grafting \citep{dennis2026graft}, building on visual and offline concept-space Unified Factored Representation (UFR) studies \citep{dennis2026visual,dennis2026llm}, demonstrated that confining a 37--51 parameter additive residual graft inside a curated $K=8$ Sparse Autoencoder (SAE) decoder span cuts six-task forgetting KL by $681\times$--$3{,}672\times$ below continual PEFT with zero intruder dimensions, but hits a hard plasticity ceiling: every bounded eight-atom adapter plateaued at $25.3\%$--$26.1\%$ current-task top-1 accuracy (near ungrafted base performance), and that low-perturbation regime masked any retention advantage of evolved UFR topology over matched-sparsity random masks.
+
+This paper confronts both open questions directly: why did bounded SAE-span grafting stall near $25.5\%$, and what happens when plasticity is expanded to match or exceed continual PEFT while keeping base transformer weights $100\%$ frozen? We began with a three-lever Seed-42 diagnostic on frozen Gemma-3-1B using the exact six-task continual protocol from \citet{dennis2026graft}. Raising the relative radial cap $\rho$ alone up to $2.0$ inside the fixed $K=8$ span left accuracy stuck at $26.3\%$--$31.9\%$, confirming that isotropic subspace misalignment rather than norm budget caused the ceiling. Recruiting task-adaptive differential SAE atoms at Layer~17 scaled retained accuracy monotonically across $m \in \{8, 16, 64, 256\}$ up to $79.0\%$ ($0.0401$ forgetting KL, $1.0002\times$ maximum WikiText-2 perplexity ratio), while lifting the SAE-span write constraint at matched trigger dormancy reached $85.0\%$ with a smaller edit norm but degraded 48-token generation fluency from repetition looping. Those diagnostic numbers motivated our pre-registered $70\%$ plasticity targets and our four formal theorems.
+
+Before running the full five-seed multi-model benchmark, a codebase audit revealed that the earlier task generator reused prompt-continuation templates across splits and embedded split-specific cue numbering. Removing all verbatim overlap and prefix cues so that training, validation, standard-test, unseen-paraphrase, and adversarial near-miss pools have zero normalized SHA-256 prompt or continuation overlap converts the benchmark from verbatim continuation memorization into strict out-of-sample generalization. Under these zero-leakage disjoint splits, \emph{every} continual method, including unconstrained LoRA, true cumulative O-LoRA, and LoReFT ($r=4$), drops from $54\%$--$86\%$ to $38\%$--$41\%$ current-task top-1 accuracy across Gemma-3-1B and Gemma-2-2B. Rather than revising our pre-registered hypotheses post hoc, we report all five pre-registered verdicts verbatim (P4-H1, P4-H3, and P4-H5 fail their absolute memorization-era thresholds; P4-H2 and P4-H4 achieve partial passes) and analyze the clean scientific mechanisms revealed by the strict disjoint benchmark.
+
+Three main findings emerge across five matched seeds on frozen Gemma-3-1B (16k Gemma Scope~2 JumpReLU SAE at Layers 13, 17, and 22) and frozen Gemma-2-2B (32k Matryoshka BatchTopK SAE and 16k Gemma Scope~1 controls at Layer~20, spanning a $45.6\times$ residual norm gap). First, dynamic task-adaptive SAE grafting breaks the eight-atom ceiling and establishes the strongest six-task generalization-retention frontier on both architectures. On Gemma-3-1B, the compact $m=64$ SAE graft reaches $37.3\%$ final top-1 accuracy ($+1.064$ nat held-out log-probability lift, $0.0284$ forgetting KL, $27.4\times$ below cumulative O-LoRA and $130\times$ below LoReFT on $5/5$ seeds); on Gemma-2-2B, the 32k Matryoshka $m=256$ graft reaches $41.4\%$ final top-1 ($+1.163$ nat lift, $+0.0000$ backward transfer, $0.0472$ forgetting KL), outperforming the 16k Gemma Scope~1 control at the exact same Layer~20 activations, GRACE, WISE, cumulative O-LoRA, LoReFT, LoRA, and free-residual key-value editing on $5/5$ seeds.
+
+Second, lifting the SAE-span write constraint under identical dormant trigger gating exposes a dual penalty of SAE dark matter. Free-residual rank-4 grafts deposit $73.1\%$ (Gemma-3-1B) and $84.8\%$ (Gemma-2-2B) of their squared edit energy ($\sin^2\psi_{256}$) into the orthogonal dark-matter complement, driving $4.84\times$ and $2.09\times$ jumps in Engels reconstruction dark-matter ratio. On disjoint held-out splits, this unconstrained dark-matter capacity causes both test log-probability overfitting ($-2.549$ and $-0.962$ nats versus $+1.064$ to $+1.299$ nats for compact SAE-span grafts, $5/5$ seeds) and persistent 48-token repetition looping ($30.0\%$ and $32.5\%$ blind fluency pass versus $45.0\%$ and $55.0\%$ for constant SAE-span writes, $5/5$ seeds). Applying Theorem~\ref{thm:darkmatter}'s target-window exponential token-decay gate ($s_0=3, \lambda=0.5$) with zero retraining preserves exact target-window hidden states while cutting free-residual trigram repetition from $0.397$ to $0.204$ on Gemma-3-1B ($50.0\%$ pass) and from $0.440$ to $0.075$ on Gemma-2-2B ($80.0\%$ pass, $5/5$ seeds on both models).
+
+Third, stress-testing trigger routing across 12 sequential tasks with four conflicting pairs, 192 unseen paraphrases, and 96 entity-anchored near-miss probes (Suite~C2) shows that dynamic SAE grafts with hybrid or shrinkage-LDA keys maintain $92.5\%$--$95.0\%$ off-topic text fidelity and lead retained accuracy while exposing that shrinkage-LDA alone provides tighter near-miss locality than hybrid SAE fusion. Inside an unfrozen 384-atom shared bank at high plasticity ($\rho=1.0$, Suite~C3), block-structured UFR separates cleanly from exact matched-edge random sparse masks ($3{,}840$ edges each) on $5/5$ seeds on both models, matching Theorem~\ref{thm:ufr}'s $95.5\%$ versus $0.0\%$ clean second-layer gradient percolation prediction, and replacing Adam with Momentum-SGD lowers UFR forgetting KL $9.14\times$ on Gemma-3-1B ($21.5\% \to 34.7\%$ retained accuracy) and $1.51\times$ on Gemma-2-2B.
+
+Section~\ref{sec:related} reviews continual model editing, SAE dark matter, and sparse continual PEFT. Section~\ref{sec:theory} presents the architecture and Theorems~\ref{thm:plasticity}--\ref{thm:ufr}. Section~\ref{sec:protocol} describes the cached model stacks, zero-leakage split verification, and statistical protocol. Sections~\ref{sec:suite_c1}--\ref{sec:suite_c3} report 5-seed evaluations on Suites~C1, C2, and~C3. Section~\ref{sec:discussion} presents the verbatim pre-registered scorecard, limitations, and conclusions; full proofs, numerical checks, diagnostic contrasts, extended statistics, and generation excerpts appear in Appendices~\ref{app:proofs}--\ref{app:visuals}.
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Trigger-gated, memory-based, and parametric continual model editing.}
+Model editing seeks localized behavioral updates without full retraining. Meta-learning hypernetworks such as MEND \citep{mitchell2022mend} and locate-and-edit parameter updates such as ROME \citep{meng2022rome}, MEMIT \citep{meng2023memit}, UnKE \citep{deng2025unke}, AnyEdit \citep{jiang2025anyedit}, and UltraEdit \citep{gu2026ultraedit} modify feed-forward weights directly, while multi-hop and ripple-effect benchmarks \citep[MQuAKE, RippleEdits;][]{zhong2023mquake,cohen2024rippleedits} show that factual edits propagate unevenly across logical consequences. Sequential scaling audits document two-phase gradual-then-abrupt forgetting \citep{gupta2024forgetting}, erosion of general reasoning capabilities \citep{gu2024harm}, and few-edit perplexity explosions tracked by ME-PPL \citep{yang2024butterfly}. Null-space projection and regularization methods such as AlphaEdit \citep{fang2025alphaedit} and ENCORE \citep{gupta2025encore} slow collateral decay, yet recent evaluations reveal residual degradation over long edit sequences \citep{suresh2026alphaedit,liu2026rethinking} and interference under conflicting knowledge \citep[AlphaEdit+;][]{liu2026alphaeditplus}, while MicroEdit localizes edits to disentangled backbone neurons \citep{wang2025microedit}. Memory-based and trigger-gated editors avoid base-weight mutation by deferring matched prompts to auxiliary modules: SERAC \citep{mitchell2022serac} pairs a scope classifier with a counterfactual model, T-Patcher \citep{huang2023tpatcher} appends neurons per mistake, GRACE \citep{hartvigsen2023grace} maintains a discrete activation $\epsilon$-ball codebook, MELO \citep{yu2024melo} indexes dynamic LoRA blocks via a codebook, WISE \citep{wang2024wise} routes between frozen main memory and sharded side-FFN memory, RECIPE \citep{chen2024recipe} retrieves continuous prompts, and BiSpace \citep{che2026bispace} decouples external retrieval from compact memory. None of these editors constrain residual writes to pretrained SAE concept subspaces, quantify the dark-matter generalization-fluency trade-off, or compare unfrozen block-structured UFR against matched-edge random sparsity.
+
+\paragraph{Sparse autoencoders, dark matter, and steering fluency.}
+Sparse Autoencoders decompose transformer residual streams into sparse, approximately monosemantic dictionaries across top-$k$, JumpReLU, and hierarchical Matryoshka formulations \citep{templeton2024scaling,gao2024scaling,rajamanoharan2024jumprelu,lieberum2024gemmascope,mcdougall2025gemmascope2,bussmann2025matryoshka}. Yet systematic benchmarks \citep[AxBench, SAEBench;][]{wu2025axbench,karvonen2025saebench} and mechanistic critiques show that naive SAE clamping often trails supervised representation finetuning and mean-difference steering due to input-versus-output feature mismatch \citep{arad2025output}, downstream side effects \citep{chalnev2024saets}, non-negative encoder blindness \citep{mayne2024sae}, per-prompt anti-steerability reversals \citep{tan2024reliability}, and compositional generalization gaps \citep{barinpacela2026stop}. A central geometric explanation is SAE dark matter: \citet{engels2024darkmatter} showed that a substantial fraction of SAE reconstruction error lies in a nonlinearly structured complement outside the learned dictionary, while \citet{muhamed2025decoding} studied specialized SAEs for rare dark-matter concepts. Parallel steering research addresses off-topic drift and generation coherence through conditional cosine gating \citep[CAST;][]{lee2025cast}, SAE-guided unlearning and latent editing \citep{farrell2024unlearn,wang2025sspu,flovik2025salve}, SAE-subspace safety LoRA \citep[SAILS;][]{wang2025sails}, selective norm-preserving or angle-norm geometry \citep{dang2026selective,wurgaft2026manifold,aparin2026anglenorm}, information-theoretic steering \citep{morise2026info}, and in-distribution or dynamic token-decay schedules \citep[DAC, IDS;][]{scalena2024dac,xie2025comparative,vogels2025ids}. Our work links these two threads by measuring exact Pythagorean dark-matter energy inside continual residual editing and crossing write-subspace geometry with zero-retrain target-window token decay.
+
+\paragraph{Continual PEFT, representation finetuning, and UFR modularity.}
+Sequential weight-space adaptation with LoRA \citep{hu2022lora} exhibits a distinct learn-less-forget-less profile \citep{biderman2024lora} alongside spectral intruder accumulation \citep{shuttleworth2024intruder}. Continual LoRA methods mitigate parameter collision \citep[N-LoRA;][]{yang2025nlora} via orthogonal task subspaces \citep[O-LoRA, InfLoRA;][]{wang2023olora,liang2024inflora}, decoupled scaling \citep[SD-LoRA;][]{wu2025sdlora}, continual merging \citep[Merge before Forget;][]{qiao2026mbf}, balanced factor updates \citep[Janus-LoRA;][]{chen2026januslora}, or consolidation-decoupling \citep[CoDe-LoRA;][]{liu2026codelora}. In activation space, LoReFT \citep{wu2024reft} and continual extensions \citep[CoRe;][]{luo2026core} learn low-rank residual projections, Sparse Memory Finetuning \citep[SMF;][]{lin2025smf} routes updates through pretrained memory layers, and SAE-FD distills continual representations through SAE features \citep{zhang2026saefd}. Across neural networks more broadly, prolonged gradient descent loses plasticity \citep{dohare2024plasticity} and Adam frequently amplifies forgetting relative to SGD \citep{ashley2021adam}, whereas evolutionary topology construction \citep[NEAT;][]{stanley2002neat} under connection costs fosters modular sub-circuits that resist forgetting \citep{clune2013modularity,ellefsen2015forgetting}. Recent theory formalizes this divide as Unified Factored Representations (UFRs) versus Fractured Entangled Representations (FERs) \citep{kumar2025fer,lehman2026ufr}, complementing evidence that transformers factor latent variables into approximately orthogonal residual subspaces \citep{shai2026factored}. Extending our visual, offline LLM, and bounded-span live-grafting studies \citep{dennis2026visual,dennis2026llm,dennis2026graft}, we isolate when UFR block structure separates from random sparsity inside live frozen LLMs.
+
+% ============================================================================
+\section{Architecture and Theory}
+\label{sec:theory}
+
+Figure~\ref{fig:arch} illustrates the dynamic modular grafting pipeline. A frozen pretrained LLM prefix maps a sequence $x_{1:T}$ to layer-$\ell$ residual activations $H^{(\ell)} \in \R^{T \times d}$ (preserving the BOS token identically, $\Delta h_1 \equiv \mathbf{0}$). Rather than restricting all tasks to one fixed $K=8$ dictionary and a 16-dimensional read bottleneck as in \citet{dennis2026graft}, each continual task $T_i$ recruits its own task-adaptive differential dictionary $D_{T_i}^{(m)} \in \R^{d \times m}$ from the frozen pretrained SAE and registers a dormant trigger key $(\mu_i, \tau_i, \beta_i)$ calibrated strictly on training and off-topic dormancy splits. On non-BOS tokens $t \in \mathcal{I}_{\mathrm{graft}}(x)$, the router evaluates standardized excess scores $z_i(h_t)$ against competitive base-domain protection anchors $\{(\mu_{0,r}, \tau_{0,r}, \beta_{0,r})\}_{r=1}^{M_0}$. When dormant, $\Delta h_t \equiv \mathbf{0}$ bitwise; when active, task $i^*$'s module emits a bounded perturbation passed through the scale-invariant $C^\infty$ smooth radial cap $\tilde{\Pi}_{R_t}(v) = R_t \tanh(\|v\|_2/R_t) v/\|v\|_2$ ($R_t = \rho\|h_t\|_2$, $\rho = 1.0$) and modulated during autoregressive rollout by the target-window exponential token-decay envelope $\alpha(s) = \exp(-\lambda\max(0, s - s_0))$. To isolate the role of SAE dark matter, matched free-residual key-value controls replace $D_{T_i}^{(m)}$ with an unconstrained low-rank map ($r \in \{1, 4\}$) under identical dormant trigger keys. To isolate topology from trigger freezing, Suite~C3 places all six tasks inside one completely unfrozen $96 \to 48 \to 384$ shared SAE router with identical $C^1$ odd deadzone gating ($\tau_{\mathrm{gate}}=0.15, \delta_{\mathrm{dz}}=0.05$).
+
+\begin{figure}[t]
+\centering
+\resizebox{0.99\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.95cm and 1.15cm,
+    box/.style={
+        rectangle, rounded corners=4pt, draw=#1!85!black, fill=#1!6,
+        thick, minimum height=0.96cm, minimum width=2.45cm, align=center,
+        font=\small\sffamily
+    },
+    smallbox/.style={
+        rectangle, rounded corners=4pt, draw=#1!85!black, fill=#1!8,
+        thick, minimum height=0.88cm, minimum width=2.45cm, align=center,
+        font=\footnotesize\sffamily
+    },
+    arrow/.style={-{Stealth[length=2.1mm,width=1.5mm]}, thick, color=diagSlate},
+    darrow/.style={-{Stealth[length=2.1mm,width=1.5mm]}, thick, dashed, color=diagAmber}
+]
+\node[box=diagSlate] (pref) {\textbf{Frozen LLM Prefix}\\Layers $0\dots\ell$ ($100\%$ frozen)\\{\scriptsize Residual $h_t^{(\ell)}\in\R^d$, $\Delta h_1\!\equiv\!0$}};
+\node[box=diagPlum, right=of pref] (router) {\textbf{Dormant Trigger Router}\\Hybrid Shrinkage-LDA + SAE\\{\scriptsize Competitive $T_0$ anchors (Thm.~3)}};
+\node[box=diagBlue, right=of router] (val) {\textbf{Task-$i^*$ Value Module}\\Dynamic SAE $D_{T_i}^{(m)}$ ($m\!\le\!256$)\\{\scriptsize vs.\ Free-Residual $r\!\in\!\{1,4\}$ (Thm.~1)}};
+\node[box=diagTeal, right=of val] (decay) {\textbf{Cap + Token Decay}\\$\alpha(s)\tilde{\Pi}_{R_t}(v_t)$, $R_t\!=\!\rho\|h_t\|_2$\\{\scriptsize $\alpha(s)\!=\!e^{-\lambda\max(0,s-s_0)}$ (Thm.~2)}};
+
+\node[box=diagSlate, below=1.02cm of decay] (tail) {\textbf{Frozen LLM Tail $T_{\mathrm{tail}}$}\\$h'^{(\ell)}_t = h^{(\ell)}_t + \Delta h^{(\ell)}_t$\\{\scriptsize BF16 2-pass consensus guard}};
+\node[smallbox=diagAmber, below=1.02cm of val] (dm) {\textbf{Dark-Matter Decomposition}\\$\Delta h = \Delta h_\parallel + \Delta h_\perp$\\{\scriptsize $\cos^2\psi_m + \sin^2\psi_m = 1$}};
+\node[smallbox=diagBlue, below=1.02cm of router] (ufr) {\textbf{Unfrozen Shared Bank}\\$96\!\to\!48\!\to\!384$ ($3{,}840$ edges)\\{\scriptsize UFR vs.\ RandSparse $\times$ Adam/SGD (Thm.~4)}};
+
+\draw[arrow] (pref)--node[above,font=\scriptsize\sffamily]{$h_t^{(\ell)}$} (router);
+\draw[arrow] (router)--node[above,font=\scriptsize\sffamily]{$g_{i^*}(h_t)$} (val);
+\draw[arrow] (val)--node[above,font=\scriptsize\sffamily]{$v_t$} (decay);
+\draw[arrow] (decay)--node[right,font=\scriptsize\sffamily]{$\Delta h_t^{(\ell)}$} (tail);
+\draw[arrow] (pref.north)--++(0,0.44)--node[above,pos=0.50,font=\scriptsize\sffamily]{additive bypass $h_t^{(\ell)}$ (zero base-weight mutation; bitwise $0$ outside trigger cone)} ([yshift=0.44cm,xshift=0.46cm]decay.north east) |- (tail.east);
+\draw[darrow] (val)--(dm);
+\draw[darrow] (dm)--node[below=1pt,align=center,font=\scriptsize\sffamily,color=diagAmber]{Engels /\\fluency audit} (tail);
+\draw[darrow] (pref.south)|-node[pos=0.72,below,font=\scriptsize\sffamily,color=diagAmber]{Suite C3 control} (ufr.west);
+\draw[darrow] (ufr.east)--++(0.28,0)|-(dm.west);
+\end{tikzpicture}%
+}
+\caption{Architecture of dynamic SAE-atom modular grafting and its dark-matter and shared-bank controls. Frozen prefix activations $h_t^{(\ell)}$ pass through a dormant trigger router into either a task-adaptive SAE decoder span $D_{T_i}^{(m)}$ or an unconstrained free-residual control, followed by scale-invariant smooth radial capping and target-window exponential token decay. In Suite~C3, all six tasks share one unfrozen 384-atom router to isolate UFR block topology from random sparsity.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Subspace Plasticity-Margin Bound and Dynamic SAE Coverage}
+\label{sec:thm1}
+
+Fix a non-BOS residual state $h_t \in \R^d \setminus \{0\}$, target token $y^*$, and primary competitor $y^- \neq y^*$. Assume the frozen tail map $T_{\mathrm{tail}}: \R^d \to \R^{|\mathcal{V}|}$ is $C^2$ on the closed ball $\overline{B}_{R_t}(h_t)$ of radius $R_t = \rho\|h_t\|_2$ with Jacobian spectral bound $L_{\mathrm{tail}} = \sup_{u\in\overline{B}_{R_t}(h_t)}\|J_{\mathrm{tail}}(u)\|_2$ and margin Hessian bound $\beta_M = \sup_{u\in\overline{B}_{R_t}(h_t)}\|\nabla^2 M_t(u)\|_2$, where $M_t(h) = (T_{\mathrm{tail}}(h))_{y^*} - (T_{\mathrm{tail}}(h))_{y^-}$ and $g_t = \nabla_{h_t} M_t(h_t) \neq \mathbf{0}$. Let $D_K = [\hat{d}_1,\dots,\hat{d}_K] \in \R^{d\times K}$ have unit-norm columns of rank $r_K \le K$, orthogonal projector $P_{D_K}$, and alignment $\cos\theta(D_K; g_t) = \|P_{D_K} g_t\|_2 / \|g_t\|_2$.
+
+\begin{theorem}[Subspace plasticity-margin bound and dynamic differential SAE coverage]
+\label{thm:plasticity}
+Under the assumptions above:
+\begin{enumerate}[nosep,leftmargin=1.5em]
+\item Every perturbation $\Delta h_t \in \spanop(D_K) \cap \overline{B}_{R_t}(0)$ satisfies the exact linearized optimum $\max \langle g_t, \Delta h_t\rangle = \rho\|h_t\|_2\|P_{D_K} g_t\|_2$ and the nonlinear margin bound
+\begin{equation}
+\Delta M_t(\Delta h_t) \le \min\!\left(\rho\|h_t\|_2\|P_{D_K} g_t\|_2 + \frac{\beta_M}{2}\rho^2\|h_t\|_2^2,\;\; \sqrt{2}\,L_{\mathrm{tail}}\,\rho\|h_t\|_2\right).
+\label{eq:thm1_margin}
+\end{equation}
+\item For a fixed basis $D_K$ independent of $\hat{g}_t \sim \mathrm{Unif}(\Sunit^{d-1})$, $\cos^2\theta(D_K; g_t) \sim \mathrm{Beta}(r_K/2, (d-r_K)/2)$ with $\E[\cos^2\theta] = r_K/d \le K/d$ and Dasgupta--Gupta tail $\mathbb{P}(\cos^2\theta \ge \gamma r_K/d) \le \exp(\frac{r_K}{2}(1 - \gamma + \ln\gamma))$ for all $\gamma > 1$.
+\item Ranking SAE atoms for task $T_i$ by differential activation score $s_i(a) = \frac{\bar{a}_{T_i} - \bar{a}_{\mathrm{off}}}{\sigma_{\mathrm{off},a}+1} - \lambda_{\mathrm{bg}} r_{\mathrm{off},a}$ yields nested subspaces $D_{T_i}^{(m)}$ ($P_{D_{T_i}^{(m)}} \preceq P_{D_{T_i}^{(m')}}$ for $m < m'$) obeying the exact Gram--Schmidt gain
+\begin{equation}
+\|P_{D_{T_i}^{(m+1)}} g_t\|_2^2 = \|P_{D_{T_i}^{(m)}} g_t\|_2^2 + \mathbb{I}[q_{m+1}\neq \mathbf{0}]\,\frac{\langle q_{m+1}, g_t\rangle^2}{\|q_{m+1}\|_2^2}, \qquad q_{m+1} = (I - P_{D_{T_i}^{(m)}})\hat{d}_{\pi_i(m+1)}.
+\label{eq:thm1_gs}
+\end{equation}
+\item For task blocks $D_{T_i} \in \R^{d\times m_i}$ and $D_{T_j} \in \R^{d\times m_j}$ with minimum singular values $\sigma_{\min,i},\sigma_{\min,j} > 0$ and cross-block coherence $\mu_{ij} = \max_{a,b}|\langle \hat{d}_{i,a},\hat{d}_{j,b}\rangle|$, any $\Delta h_i \in \spanop(D_{T_i})$ and $\Delta h_j \in \spanop(D_{T_j})$ satisfy
+\begin{equation}
+\|D_{T_j}^\top D_{T_i}\|_2 \le \|D_{T_j}^\top D_{T_i}\|_F \le \sqrt{m_i m_j}\,\mu_{ij}, \qquad |\langle \Delta h_i, \Delta h_j\rangle| \le \frac{\|D_{T_j}^\top D_{T_i}\|_2}{\sigma_{\min,i}\sigma_{\min,j}}\|\Delta h_i\|_2\|\Delta h_j\|_2.
+\label{eq:thm1_coh}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+Part~2 directly explains Paper~3's eight-atom ceiling: at $K=8$, $\sqrt{K/d} = 0.0833$ on Gemma-3-1B ($d=1{,}152$) and $0.0589$ on Gemma-2-2B ($d=2{,}304$), with $\mathbb{P}(\cos\theta \ge 2\sqrt{K/d}) \le 0.00157$. Raising $\rho$ inside fixed $D_8$ fails because over $99\%$ of perturbation energy sits orthogonal to $g_t$.
+
+\subsection{SAE Dark-Matter Orthogonal Decomposition and Token-Decay Rollout Bound}
+\label{sec:thm2}
+
+Decompose any unconstrained edit $\Delta h \in \R^d$ relative to task dictionary $D_m$ as $\Delta h = \Delta h_\parallel + \Delta h_\perp$ with $\Delta h_\parallel = P_{D_m}\Delta h$ and $\Delta h_\perp = P_{D_m}^\perp \Delta h$ (the SAE dark-matter edit component). Writing $\cos\psi_m = \|\Delta h_\parallel\|_2/\|\Delta h\|_2$ yields the exact Pythagorean identity $\cos^2\psi_m + \sin^2\psi_m = 1$, separating three distinct quantities: the projected-norm deficit $1 - \cos\psi_m$, the squared dark-matter energy fraction $\sin^2\psi_m$, and the Euclidean orthogonal amplitude $\sin\psi_m$ ($1 - \cos\psi_m \le \sin^2\psi_m \le \sin\psi_m$). Model autoregressive off-manifold drift at generation offset $s = \max(0, t - t_{\mathrm{prompt}})$ under temporal gate $\alpha_s \in [0,1]$, KV-feedback factor $\gamma_{\mathrm{AR}} > 0$, and per-step dark-matter amplitude $\eta_\perp = \sup_t \|\Delta h_\perp(h_t)\|_2$ by
+\begin{equation}
+\delta_{s+1} \le \gamma_{\mathrm{AR}}\,\delta_s + \alpha_{s+1}\,\eta_\perp \quad (s \ge 0), \qquad \delta_0 \le \varepsilon_0 \|h_{t_{\mathrm{prompt}}}\|_2 + \alpha_0\,\eta_\perp,
+\label{eq:thm2_rec}
+\end{equation}
+where $\mathcal{M}_{\mathrm{SAE}} = \{h : \|h - \hat{h}_{\mathrm{SAE}}(h)\|_2 \le \varepsilon_0\|h\|_2\}$ is the pretrained SAE activation manifold.
+
+\begin{theorem}[SAE dark-matter norm efficiency, manifold departure, and token-decay rollout bound]
+\label{thm:darkmatter}
+Let $\cos\theta_m = \|P_{D_m} g_t\|_2/\|g_t\|_2 \in (0,1]$. Then:
+\begin{enumerate}[nosep,leftmargin=1.5em]
+\item To attain any fixed linearized margin shift $\Delta M > 0$, the minimum-$L_2$-norm unconstrained edit $\Delta h_{\mathrm{free}}^*$ and SAE-span edit $\Delta h_{\mathrm{SAE}}^*$ obey
+\begin{equation}
+\frac{\|\Delta h_{\mathrm{SAE}}^*\|_2}{\|\Delta h_{\mathrm{free}}^*\|_2} = \frac{1}{\cos\theta_m} \ge 1, \qquad \frac{\|\Delta h_{\mathrm{free},\perp}^*\|_2}{\|\Delta h_{\mathrm{free}}^*\|_2} = \sin\theta_m.
+\label{eq:thm2_norm}
+\end{equation}
+\item For grafted state $h' = h + \Delta h_\parallel + \Delta h_\perp$ with active SAE decoder support $D_{\mathrm{act}}(h')$ orthogonal to $\Delta h_\perp$, the post-graft reconstruction residual satisfies $\|h' - \hat{h}_{\mathrm{SAE}}(h')\|_2 \ge \|\Delta h_\perp\|_2 - \varepsilon_0\|h\|_2$.
+\item Under persistent injection ($\alpha_s \equiv 1$), Eq.~\eqref{eq:thm2_rec} leaves a permanent floor $\eta_\perp/(1-\gamma_{\mathrm{AR}})$ for $\gamma_{\mathrm{AR}}<1$ and diverges for $\gamma_{\mathrm{AR}}\ge 1$. Under target-window plateau-then-decay gating $\alpha(s) = \exp(-\lambda\max(0, s - s_0))$ ($\lambda>0$, $s_0 \in \{0, k_{\mathrm{tgt}}-1\}$), every supervised target token $s \in \{0,\dots,s_0\}$ is preserved bitwise ($\alpha(s)\equiv 1$), while post-plateau injected drift for $S>s_0$ ($\gamma_{\mathrm{AR}} \neq e^{-\lambda}$) obeys
+\begin{equation}
+\begin{aligned}
+\sum_{j=s_0+1}^{S} \gamma_{\mathrm{AR}}^{S-j} e^{-\lambda(j-s_0)} &= e^{-\lambda}\,\frac{\gamma_{\mathrm{AR}}^{S-s_0} - e^{-\lambda(S-s_0)}}{\gamma_{\mathrm{AR}} - e^{-\lambda}}, \\
+\KL\!\big(p_{\mathrm{base},s}\,\|\,p_{\mathrm{graft},s}\big) &\le \frac{1}{4}L_{\mathrm{tail}}^2\rho^2\|\tilde{h}_{t_{\mathrm{prompt}}+s}\|_2^2 e^{-2\lambda\max(0,s-s_0)}.
+\end{aligned}
+\label{eq:thm2_decay}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\subsection{Trigger-Gated Paraphrase Recall and Collision-Safety Margin}
+\label{sec:thm3}
+
+Let $\{(\mu_i, \tau_i, \beta_i)\}_{i=1}^N$ be $N$ unit-norm task keys on normalized map $\phi(h) \in \Sunit^{p-1}$ with scores $s_i(h) = \langle \mu_i, \phi(h)\rangle$ and standardized excess $z_i(h) = \beta_i(s_i(h) - \tau_i)$, competing against $M_0$ base-domain anchors $\{(\mu_{0,r}, \tau_{0,r}, \beta_{0,r})\}_{r=1}^{M_0}$ so that $i^*(h) = \arg\max_i z_i(h)$ fires iff $z_{i^*}(h) > \max(0, \gamma_0\max_r z_{0,r}(h))$. We compare hard raw-residual balls ($\phi_{\mathrm{res}}(h)=h/\|h\|_2$, $g_i^{\mathrm{hard}} = \mathbb{I}[s_i>\tau_i]$, as in GRACE), pure differential SAE soft keys ($\phi_{\mathrm{SAE}}$ with $g_i^{\mathrm{soft}}(h) = \tanh(\beta_i\ReLU(s_i-\tau_i))$), shrinkage-LDA whitened residual keys ($\phi_{\mathrm{LDA}}(h) \propto \Sigma_{\mathrm{bg},\lambda}^{-1/2}(\hat{h} - \mu_{\mathrm{off}})$), and their hybrid fusion $\phi_{\mathrm{hyb}} = [\sqrt{1-\omega}\,\phi_{\mathrm{LDA}}, \sqrt{\omega}\,\phi_{\mathrm{SAE}}]$.
+
+\begin{theorem}[Paraphrase recall, $N$-task union bound, near-miss margin, and dormancy]
+\label{thm:routing}
+Under sub-Gaussian score proxies $\sigma_{\mathrm{para}}^2$ (unseen paraphrases), $\sigma_{\mathrm{off},i}^2$ (off-topic text), and $\sigma_{\mathrm{task}}^2$ (in-task prompts):
+\begin{enumerate}[nosep,leftmargin=1.5em]
+\item If unseen paraphrases shift key scores by at most $\delta_{\mathrm{para}}^\parallel$ in mean, then $\mathrm{Recall}_i^{\mathrm{para}} \ge 1 - \exp(-\max(0, \bar{s}_i^{\mathrm{train}} - \tau_i - \delta_{\mathrm{para}}^\parallel)^2 / (2\sigma_{\mathrm{para}}^2))$.
+\item The off-topic false-trigger probability over $N$ keys satisfies $p_{\mathrm{fp}}^{\mathrm{off}}(N) \le \min(1, \sum_{i=1}^N \exp(-(\tau_i - \mu_{\mathrm{off},i})^2/(2\sigma_{\mathrm{off},i}^2)))$, requiring only logarithmic threshold growth $\tau_i(N) = \mu_{\mathrm{off},i} + \sigma_{\mathrm{off},i}\sqrt{2\ln(N/\alpha_{\mathrm{fp}})}$ ($+7.4\%$ in $z$ from $N=6$ to $16$ at $\alpha_{\mathrm{fp}}=0.01$). Simultaneous paraphrase recall and near-miss rejection requires positive separation margin $\Delta_{\mathrm{sep}} = \bar{s}_i^{\mathrm{para}} - \rho_{\mathrm{nm}} > 0$. Between conflicting tasks $i,j$ with key cosine $\rho_{ij} = \langle \mu_i, \mu_j\rangle$ and $\beta_i=\beta_j$, misrouting obeys $\mathbb{P}_{x\sim\mathcal{D}_i}(\mathrm{route\ to\ } j) \le \exp(-\max(0, \Delta_{ij})^2 / (4(1-\rho_{ij})\sigma_{\mathrm{task}}^2))$ where $\Delta_{ij} = \E_{\mathcal{D}_i}[\langle \mu_i - \mu_j, \phi(h)\rangle] - (\tau_i - \tau_j)$. For small boundary overshoot $\epsilon = s_i(h) - \tau_i > 0$, soft gating bounds squared gate energy by $\beta_i^2\epsilon^2$ versus $1$ for hard gating.
+\item Outside the active trigger cone $\mathcal{U}_N$, $\Delta h_t \equiv \mathbf{0}$ and $\KL(p_{\mathrm{base}}\|p_{\mathrm{graft}}) \equiv 0$ identically; expected off-topic KL satisfies $\E_{\mathcal{D}_{\mathrm{off}}}[\KL] \le \frac{1}{4}L_{\mathrm{tail}}^2\rho^2\E[\|h\|_2^2 \mid \mathrm{wake}]\,p_{\mathrm{fp}}^{\mathrm{off}}(N)$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Plasticity-Regime Separation of Shared UFR vs.\ Random Sparsity}
+\label{sec:thm4}
+
+Consider one completely unfrozen two-layer shared continual adapter $f(x; W_1, W_2) = (W_2 \odot M_2)\sigma((W_1 \odot M_1)x)$ mapping $T$ task input slots ($x \in \R^{Td_{\mathrm{in}}}$) through $Th$ hidden units to $Tm$ SAE atoms ($D_{\mathrm{bank}} \in \R^{d\times Tm}$), scaled by $\tilde{\gamma} = c_\gamma\rho$ inside $\tilde{\Pi}_{\rho\|h_t\|_2}$ with $C^1$ deadzone gating. Compare block-structured UFR (block-diagonal mask plus optional bridge set $E_{\mathrm{br}}$ of fraction $\varepsilon_{\mathrm{br}} \ll 1$) against a matched-edge uniform Erd\H{o}s--R\'{e}nyi random sparse mask at identical layerwise density $p = 1/T$ ($|M_1| = Thd_{\mathrm{in}}$, $|M_2| = Tmh$).
+
+\begin{theorem}[Low-plasticity masking, random percolation collapse, and optimizer gate-leak flip]
+\label{thm:ufr}
+For sequential updates $\theta^{(j)} = \theta^{(j-1)} + \Delta\theta_j$ across tasks $i < j$:
+\begin{enumerate}[nosep,leftmargin=1.5em]
+\item Pullback Gauss--Newton forgetting obeys $\KL^{\mathrm{forget}}(i \leftarrow j) = \frac{1}{2}\Delta\theta_j^\top H_i \Delta\theta_j + \mathcal{O}(\|\Delta(\Delta h)\|_2^3) = \mathcal{O}(\rho^2)$, compressing both topologies into a sub-millinat floor at low $\rho$ (e.g., $\rho = 0.0382$ in \citealp{dennis2026graft}).
+\item At $\rho = \Theta(1)$ and $m \gg T$, under uniform random sparsity $p = 1/T$, each hidden unit connects to task $j$'s output block with exact probability $q_{\mathrm{out}}(m,p) = 1 - (1-p)^m$ and forms a two-hop cross-task conduit ($I_i \to u \to O_j$) with probability
+\begin{equation}
+\mathbb{P}(u \in \mathcal{C}_{i\leftrightarrow j}) = \big(1 - (1-p)^{d_{\mathrm{in}}}\big)\big(1 - (1-p)^m\big).
+\label{eq:thm4_perc}
+\end{equation}
+At $T=6, d_{\mathrm{in}}=16, m=64$, $q_{\mathrm{out}} = 0.9999915$ and $\mathbb{P}(u \in \mathcal{C}_{i\leftrightarrow j}) = 0.9459$, injecting task-$j$ gradients across nearly every active hidden conduit and second-layer weight.
+\item Under clean disjoint inputs, block-structured UFR restricts forgetting strictly to the bridge set $E_{\mathrm{br}}$ ($\Delta\theta_j^\top H_i \Delta\theta_j = \mathcal{O}(\varepsilon_{\mathrm{br}}\rho^2)$, identically $0$ when $E_{\mathrm{br}}=\emptyset$). Under non-exclusive gate leakage $p_{\mathrm{leak}} \in (0, 0.15)$, Adam's sign-like normalization amplifies $\mathcal{O}(p_{\mathrm{leak}})$ leaked block-$i$ gradients back to full step size $\Theta(\eta)$, whereas matched-plasticity Momentum-SGD keeps updates linear in gradient magnitude, suppressing leaked UFR forgetting quadratically as $\mathcal{O}(p_{\mathrm{leak}}^2\rho^2)$.
+\end{enumerate}
+\end{theorem}
+
+Complete proofs and live float64 PyTorch plus real-SAE numerical verifications ($4/4$ passed with planted negative controls) appear in Appendix~\ref{app:proofs}.
+
+% ============================================================================
+\section{Experimental Protocol, Zero-Leakage Splits, and Pre-Registered Design}
+\label{sec:protocol}
+
+\paragraph{Cached multi-model and cross-SAE stacks.}
+All experiments run on two distinct frozen transformer architectures with $100\%$ of base parameters frozen: Gemma-3-1B (26 layers, $d=1{,}152$, $|\mathcal{V}|=262{,}144$, mean Layer-17 content residual norm $\|h^{(17)}\|_2 = 15{,}773.1$) paired with 16k Gemma Scope~2 JumpReLU SAEs at Layers 13, 17, and 22 (without input decoder-bias subtraction, \citealp{mcdougall2025gemmascope2}); and Gemma-2-2B (26 layers, $d=2{,}304$, $|\mathcal{V}|=256{,}000$, final logit softcap $30.0$, mean Layer-20 norm $\|h^{(20)}\|_2 = 345.7$, a $45.6\times$ norm span) paired primarily with a 32k Matryoshka BatchTopK SAE at Layer~20 (with input decoder-bias subtraction, \citealp{bussmann2025matryoshka}) alongside two 16k Gemma Scope~1 JumpReLU SAEs ($L_0=38$ and $L_0=71$, without decoder-bias subtraction, \citealp{lieberum2024gemmascope}) evaluated on identical Layer-20 activations to isolate SAE width and hierarchy from backbone differences. Cross-family 48-token blind generation audits use two unseen external evaluators outside the Gemma family: Pythia-160M and GPT-2 (Layer~8).
+
+\paragraph{Strict SHA-256 zero-leakage verification and split contrast.}
+Every split across all suites is audited automatically by normalized SHA-256 hashing over both prompts and target continuations across 19 buckets (Suite~A skills and compositions, WikiText-2 train dormancy [336 passages] vs.\ held-out val/test [96 passages], 32 unrelated off-topic prompts, 32 Integrity-32 reasoning/benign-refusal probes, Suite~C1/C3 train [192], val [96], test [192], Suite~C2 train [288], test [288], unseen paraphrases [192], adversarial near-misses [96], and the $N=16$ scaling probe $T_{13}$--$T_{16}$). The audit verifies exact $0$ cross-split prompt or continuation overlap, $0$ intra-split duplicates, $0$ synthetic split-prefix cues, and $96/96$ declared entity/domain anchor presence in both near-miss probes and their source tasks. All differential SAE atoms, trigger keys, and Ledoit--Wolf shrinkage-LDA covariances are fitted strictly on training prompts plus WikiText-2 train-dormancy passages. Unlike the earlier Seed-42 diagnostic (which reused Paper~3's verbatim stem-template pools and therefore measured in-distribution continuation memorization), the 5-seed benchmark tests genuine out-of-sample generalization on unseen entity/stem-continuation pairs. Appendix~\ref{app:stats} (Tables~\ref{tab:preflight} and~\ref{tab:diag_contrast}) records full pre-flight parity checks ($0.000\times 10^{0}$ single-layer, multi-layer, and 4-token decay parity) and the Seed-42 verbatim-versus-disjoint contrast.
+
+\paragraph{Statistical reporting, BF16 consensus guard, and baseline parity.}
+All three suites execute across five matched random seeds ($[42, 137, 256, 512, 1024]$) with identical dimensionless $\rho=1.0$ across both architectures (zero per-model radius retuning). Every summary reports across-seed mean $\pm$ sample SD (\texttt{ddof=1}), paired win counts ($k/5$), exact one-sided and two-sided sign-flip permutation $p$-values ($2^5=32$, minimum $p_{\mathrm{one}}=0.03125$, $p_{\mathrm{two}}=0.0625$), exact Wilcoxon signed-rank $p$-values, and $10{,}000$-resample $95\%$ paired bootstrap CIs. All forward evaluations run under a two-pass AVX-512 BF16 consensus guard with automatic FP32 unembedding fallback, auditing $7{,}160$ calls per model ($252$ triggered on Gemma-3-1B: $80$ resolved via BF16 consensus, $172$ via FP32 fallback; $200$ triggered on Gemma-2-2B: $71$ consensus, $129$ FP32 fallback; $0$ uncaught mismatches or NaN/Inf). All baselines run fresh on the exact same clean disjoint splits: Paper~3's bounded $K=8$ Sparse-DAG UFR, LoReFT ($r=4$), true cumulative O-LoRA-qv (freezing committed task deltas across sequential steps), continual LoRA-qv (all with matched WikiText-2 off-topic KL regularization), layer-inserted GRACE ($\epsilon$-ball codebook with conflict radius shrinkage in both tight and loose modes), and layer-inserted WISE (dual-memory side-FFN router with sparse shard merging). Suite~C1 runs 35 steps/task ($B=12$) on Gemma-3-1B and 24 steps/task ($B=8$) on Gemma-2-2B across six tasks ($T_1$--$T_6$, 4 supervised target tokens per prompt); Suite~C2 runs 28/20 steps/task across 12 tasks ($T_1$--$T_{12}$); Suite~C3 runs 35/24 steps/task across six tasks inside one unfrozen 384-atom shared router.
+
+% ============================================================================
+\section{Six-Task Generalization Frontier, SAE Dark Matter, and Token-Decay Cure (Suite C1)}
+\label{sec:suite_c1}
+
+Table~\ref{tab:c1_main} reports all five-seed Suite~C1 continual generalization metrics on Gemma-3-1B and Gemma-2-2B, and Figure~\ref{fig:c1_frontier} visualizes atom-budget scaling, the retention-forgetting frontier, and held-out log-probability lift. Removing verbatim split reuse compresses the current-task generalization ceiling of every unrestricted baseline from $53\%$--$88\%$ down to $38.3\%$--$38.9\%$ on Gemma-3-1B and $40.1\%$--$41.0\%$ on Gemma-2-2B. Against this strict generalization ceiling, dynamic SAE-atom modular grafting cleanly breaks Paper~3's eight-atom plateau ($22.5\%$ on Gemma-3-1B, $23.8\%$ on Gemma-2-2B; radius-only expansion to $\rho=1.0$ stays at $22.5\%$ and $23.8\%$ on $5/5$ seeds, validating Theorem~\ref{thm:plasticity}) and establishes the highest retained accuracy and lowest forgetting among all high-plasticity adapters on both models.
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.90}
+\caption{Suite~C1 five-seed six-task sequential continual editing ($T_1 \to T_6$) on strictly disjoint splits for frozen Gemma-3-1B (L17, 35 steps/task, base Integrity-32 $0.594$) and Gemma-2-2B (L20, 24 steps/task, base Integrity-32 $0.688$). Zero-retrain token-decay rows share exact 4-token target accuracy with their constant counterparts (see Table~\ref{tab:c1_dm_gen}).}
+\label{tab:c1_main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Suite C1 Arm} & \textbf{Active} & \textbf{Cur Top-1} & \textbf{Cur Lift} & \textbf{Final Top-1} & \textbf{BWT Top-1} & \textbf{Forget KL} & \textbf{$T_6$ Wiki} & \textbf{Max Wiki} & \textbf{$T_6$ Int-32} \\
+ & \textbf{Params} & \textbf{($T_1$--$T_6$)} & \textbf{(nats)} & \textbf{($T_1$--$T_6$, $\uparrow$)} & \textbf{($T_0$--$T_5$, $\uparrow$)} & \textbf{($T_0$--$T_5$, $\downarrow$)} & \textbf{KL ($\downarrow$)} & \textbf{PPL ($\downarrow$)} & \textbf{Acc} \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Panel A: Frozen Gemma-3-1B (Layer 17, 16k Gemma Scope 2 JumpReLU SAE; multi-layer arm spans L13+L17+L22)}} \\
+\midrule
+Paper 3 UFR ($K=8$, $\rho_{\mathrm{cal}}$) & $51$ & $0.224 \pm 0.001$ & $+0.003 \pm 0.005$ & $0.225 \pm 0.001$ & $+0.0007 \pm 0.0010$ & $0.0007 \pm 0.0003$ & $0.0002$ & $1.0024$ & $0.594$ \\
+Radius-only ($K=8$, $\rho=1.0$) & $51$ & $0.225 \pm 0.000$ & $+0.002 \pm 0.004$ & $0.225 \pm 0.001$ & $-0.0003 \pm 0.0006$ & $0.0001 \pm 0.0001$ & $0.0000$ & $1.0002$ & $0.594$ \\
+Dynamic SAE ($m=16$) & $35{,}754$ & $0.345 \pm 0.008$ & $+0.821 \pm 0.017$ & $0.345 \pm 0.008$ & $+0.0001 \pm 0.0003$ & $0.0112 \pm 0.0012$ & $0.0010$ & $1.0000$ & $0.563$ \\
+\textbf{Dynamic SAE ($m=64$, Ours)} & $36{,}906$ & $0.374 \pm 0.005$ & $\mathbf{+1.064 \pm 0.016}$ & $\mathbf{0.373 \pm 0.005}$ & $-0.0005 \pm 0.0008$ & $\mathbf{0.0284 \pm 0.0038}$ & $0.0021$ & $1.0013$ & $0.594$ \\
+Dynamic SAE ($m=256$) & $41{,}514$ & $0.359 \pm 0.008$ & $-0.558 \pm 0.194$ & $0.361 \pm 0.007$ & $\mathbf{+0.0012 \pm 0.0017}$ & $0.1243 \pm 0.0182$ & $0.0039$ & $1.0010$ & $0.594$ \\
+Multi-layer SAE ($m=64\times 3$) & $110{,}718$ & $0.382 \pm 0.006$ & $+0.738 \pm 0.063$ & $0.373 \pm 0.004$ & $-0.0093 \pm 0.0073$ & $0.1882 \pm 0.0102$ & $0.0077$ & $1.0005$ & $0.594$ \\
+Free-residual KV ($r=1$) & $21{,}528$ & $0.361 \pm 0.012$ & $-1.623 \pm 0.467$ & $0.360 \pm 0.013$ & $-0.0011 \pm 0.0015$ & $0.1256 \pm 0.0145$ & $0.0018$ & $1.0010$ & $0.588$ \\
+Free-residual KV ($r=4$) & $63{,}018$ & $0.354 \pm 0.009$ & $-2.549 \pm 0.428$ & $0.354 \pm 0.009$ & $-0.0014 \pm 0.0016$ & $0.1369 \pm 0.0257$ & $0.0035$ & $1.0003$ & $0.588$ \\
+GRACE codebook & $13{,}830$ & $0.344 \pm 0.013$ & $-0.012 \pm 0.109$ & $0.345 \pm 0.013$ & $+0.0008 \pm 0.0031$ & $0.3030 \pm 0.0223$ & $\mathbf{0.0000}$ & $\mathbf{1.0000}$ & $0.594$ \\
+WISE dual memory & $154{,}433$ & $0.313 \pm 0.017$ & $-2.125 \pm 0.908$ & $0.242 \pm 0.030$ & $-0.0697 \pm 0.0306$ & $2.0146 \pm 0.3754$ & $0.0000$ & $1.0004$ & $0.594$ \\
+LoReFT ($r=4$) & $9{,}220$ & $0.384 \pm 0.015$ & $-0.103 \pm 0.192$ & $0.223 \pm 0.034$ & $-0.1660 \pm 0.0311$ & $3.7051 \pm 0.6379$ & $0.2280$ & $1.2947$ & $0.619$ \\
+Cumulative O-LoRA-qv & $114{,}688$ & $\mathbf{0.389 \pm 0.009}$ & $+0.650 \pm 0.099$ & $0.343 \pm 0.008$ & $-0.0465 \pm 0.0087$ & $0.7784 \pm 0.0209$ & $0.1809$ & $1.3032$ & $0.513$ \\
+Continual LoRA-qv & $114{,}688$ & $0.383 \pm 0.004$ & $+0.170 \pm 0.079$ & $0.251 \pm 0.023$ & $-0.1350 \pm 0.0208$ & $2.2595 \pm 0.1745$ & $0.1838$ & $1.3482$ & $0.506$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Panel B: Frozen Gemma-2-2B (Layer 20, 32k Matryoshka BatchTopK SAE primary plus 16k Gemma Scope 1 $L_0=38$ cross-SAE control)}} \\
+\midrule
+Paper 3 UFR ($K=8$, $\rho_{\mathrm{cal}}$) & $37$ & $0.238 \pm 0.001$ & $+0.000 \pm 0.000$ & $0.238 \pm 0.000$ & $+0.0001 \pm 0.0007$ & $0.0003 \pm 0.0001$ & $0.0000$ & $1.0013$ & $0.688$ \\
+Radius-only ($K=8$, $\rho=1.0$) & $37$ & $0.238 \pm 0.000$ & $+0.000 \pm 0.000$ & $0.238 \pm 0.000$ & $+0.0001 \pm 0.0001$ & $0.0000 \pm 0.0000$ & $0.0000$ & $1.0000$ & $0.688$ \\
+Dynamic SAE ($m=16$) & $70{,}314$ & $0.289 \pm 0.002$ & $+0.796 \pm 0.021$ & $0.289 \pm 0.003$ & $+0.0002 \pm 0.0007$ & $0.0105 \pm 0.0005$ & $0.0016$ & $1.0030$ & $0.719$ \\
+Dynamic SAE ($m=64$) & $71{,}466$ & $0.403 \pm 0.010$ & $\mathbf{+1.299 \pm 0.030}$ & $0.403 \pm 0.010$ & $-0.0003 \pm 0.0005$ & $\mathbf{0.0212 \pm 0.0007}$ & $0.0047$ & $1.0015$ & $0.719$ \\
+\textbf{Dynamic SAE ($m=256$, 32k)} & $76{,}074$ & $\mathbf{0.414 \pm 0.005}$ & $+1.163 \pm 0.044$ & $\mathbf{0.414 \pm 0.004}$ & $\mathbf{+0.0000 \pm 0.0014}$ & $0.0472 \pm 0.0016$ & $0.0164$ & $1.0024$ & $0.719$ \\
+Dynamic SAE ($m=256$, 16k GS1) & $76{,}074$ & $0.386 \pm 0.005$ & $+1.016 \pm 0.049$ & $0.386 \pm 0.005$ & $-0.0011 \pm 0.0008$ & $0.0834 \pm 0.0042$ & $0.0168$ & $1.0006$ & $0.719$ \\
+Free-residual KV ($r=1$) & $42{,}264$ & $0.388 \pm 0.015$ & $-0.430 \pm 0.072$ & $0.389 \pm 0.015$ & $-0.0005 \pm 0.0006$ & $0.0773 \pm 0.0112$ & $0.0051$ & $1.0027$ & $0.719$ \\
+Free-residual KV ($r=4$) & $125{,}226$ & $0.390 \pm 0.010$ & $-0.962 \pm 0.264$ & $0.390 \pm 0.010$ & $-0.0016 \pm 0.0010$ & $0.1126 \pm 0.0122$ & $0.0083$ & $1.0039$ & $0.719$ \\
+GRACE codebook & $27{,}654$ & $0.402 \pm 0.009$ & $+0.373 \pm 0.107$ & $0.386 \pm 0.006$ & $-0.0159 \pm 0.0062$ & $0.4320 \pm 0.0551$ & $\mathbf{0.0000}$ & $\mathbf{1.0000}$ & $0.688$ \\
+WISE dual memory & $308{,}801$ & $0.367 \pm 0.016$ & $+0.449 \pm 0.146$ & $0.349 \pm 0.028$ & $-0.0167 \pm 0.0206$ & $0.9541 \pm 0.1362$ & $0.0013$ & $1.0006$ & $0.688$ \\
+LoReFT ($r=4$) & $18{,}436$ & $0.410 \pm 0.009$ & $+0.201 \pm 0.140$ & $0.203 \pm 0.038$ & $-0.2077 \pm 0.0473$ & $4.0178 \pm 0.6538$ & $0.1631$ & $1.0458$ & $0.744$ \\
+Cumulative O-LoRA-qv & $153{,}600$ & $0.405 \pm 0.006$ & $+0.135 \pm 0.106$ & $0.297 \pm 0.019$ & $-0.1113 \pm 0.0198$ & $1.4918 \pm 0.3746$ & $0.2329$ & $1.1186$ & $0.781$ \\
+Continual LoRA-qv & $153{,}600$ & $0.401 \pm 0.007$ & $-0.171 \pm 0.027$ & $0.169 \pm 0.015$ & $-0.2385 \pm 0.0099$ & $3.6392 \pm 0.2881$ & $0.2629$ & $1.2164$ & $0.744$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.99\textwidth]{figures/fig_c1_frontier.png}
+\caption{Suite~C1 five-seed generalization frontier across Gemma-3-1B (filled circles/bars) and Gemma-2-2B (hollow squares/bars, sample SD error bars). (A)~Retained top-1 accuracy climbs from the fixed $K=8$ ceiling across task-adaptive atom budgets $m \in \{16, 64, 256\}$, peaking at $m=64$ on Gemma-3-1B ($d=1{,}152$) and $m=256$ on Gemma-2-2B ($d=2{,}304$). (B)~Retention-forgetting Pareto frontier showing compact SAE grafts occupying the upper-left corner above GRACE, WISE, and continual PEFT. (C)~Held-out test log-probability lift over the ungrafted base model, exposing disjoint-split overfitting in unconstrained free-residual grafts.}
+\label{fig:c1_frontier}
+\end{figure}
+
+\paragraph{Generalization-retention frontier and cross-SAE hierarchy.}
+On Gemma-3-1B ($d=1{,}152$), the compact $m=64$ dynamic SAE graft hits the generalization sweet spot: $0.373 \pm 0.005$ final top-1 accuracy ($+1.064 \pm 0.016$ nat test lift, $-0.0005$ BWT, $0.0284$ forgetting KL, $0.0021$ WikiText-2 KL, $1.0013\times$ max PPL, zero Integrity-32 drop). It outperforms cumulative O-LoRA ($0.343$, $+3.05$ pp, $5/5$, $p_{\mathrm{one}}=0.03125$, $27.4\times$ lower forgetting KL), GRACE ($0.345$, $+2.89$ pp, $5/5$, $10.7\times$ lower forgetting KL), WISE ($0.242$, $+13.1$ pp, $70.9\times$ lower forgetting KL), LoRA ($0.251$, $+12.2$ pp, $79.5\times$ lower forgetting KL), LoReFT ($0.223$, $+15.1$ pp, $130.4\times$ lower forgetting KL), and free-residual rank-4 ($0.354$, $5/5$). Expanding from $m=64$ to $m=256$ on $d=1{,}152$ overfits the disjoint test split ($0.373 \to 0.361$, lift $+1.064 \to -0.558$ nats, $0/5$ monotone wins), while distributing $m=64$ across Layers 13, 17, and 22 matches single-layer $m=64$ accuracy ($0.373$) at $3\times$ parameter cost and higher forgetting KL ($0.1882$). On higher-dimensional Gemma-2-2B ($d=2{,}304$), the 32k Matryoshka $m=256$ graft reaches the best retained accuracy of any arm ($0.414 \pm 0.004$, $+1.163$ nat lift, $+0.0000$ BWT, $0.0472$ forgetting KL), beating cumulative O-LoRA by $+11.7$ pp ($31.6\times$ lower forgetting KL), LoReFT by $+21.1$ pp ($85.2\times$), LoRA by $+24.6$ pp ($77.2\times$), GRACE by $+2.84$ pp ($9.16\times$), WISE by $+6.48$ pp ($20.2\times$), and free-residual rank-4 by $+2.40$ pp ($2.39\times$, $5/5$ on every comparison), while $m=64$ achieves an even higher lift ($+1.299$ nats) at $0.0047$ WikiText-2 KL. Holding Layer-20 activations fixed, the 32k Matryoshka dictionary outperforms the 16k Gemma Scope~1 ($L_0=38$) dictionary on $5/5$ seeds across final top-1 ($0.414$ vs.\ $0.386$), lift ($+1.163$ vs.\ $+1.016$), and forgetting KL ($0.0472$ vs.\ $0.0834$, $1.77\times$ lower), even though its raw $m=256$ projection coverage on free-residual writes is slightly lower ($0.390$ vs.\ $0.397$; hence P4-H5's sub-criterion fails). Note that GRACE achieves exact $0.0000$ WikiText-2 KL on both models, whereas dynamic SAE grafts trade $0.0021$--$0.0164$ WikiText-2 KL for higher retained accuracy and lower prior-task forgetting.
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.91}
+\caption{Suite~C1 Pythagorean SAE dark-matter audit (top) and Step-$T_6$ 48-token cross-family blind generation audit (bottom, averaged across Pythia-160M and GPT-2, $n=5$ seeds). Pythagorean check error is $\le 3.56\times 10^{-15}$ across all arms. Under target-window decay ($s_0=3, \lambda=0.5$), 4-token hidden state difference is exact $0.00\times 10^{0}$ on all seeds.}
+\label{tab:c1_dm_gen}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\multicolumn{11}{@{}l}{\textit{Panel A: Pythagorean SAE Dark-Matter Decomposition ($n=5$ seeds, mean $\pm$ SD)}} \\
+\midrule
+\textbf{Model / Evaluated Arm} & \textbf{Rel Norm} & \textbf{Act.\ SAE} & \textbf{$\cos\psi_{16}$} & \textbf{$\cos\psi_{64}$} & \textbf{$\cos\psi_{256}$} & \textbf{Deficit} & \textbf{Energy} & \textbf{Base} & \textbf{Grafted} & \textbf{Engels} \\
+ & \textbf{$\|\Delta h\|/\|h\|$} & \textbf{$\cos\psi$} & & & & \textbf{$1-\cos\psi_{256}$} & \textbf{$\sin^2\psi_{256}$} & \textbf{Engels} & \textbf{Engels} & \textbf{Factor} \\
+\midrule
+G3: Dynamic SAE ($m=256$) & $0.441 \pm 0.007$ & $0.461$ & $0.319$ & $0.582$ & $0.998 \pm 0.000$ & $0.002$ & $0.003$ & $0.096$ & $0.687$ & $7.16\times$ \\
+G3: Free-residual KV ($r=1$) & $0.325 \pm 0.009$ & $0.287$ & $0.142$ & $0.273$ & $0.526 \pm 0.006$ & $0.474$ & $0.723$ & $0.096$ & $0.416$ & $4.33\times$ \\
+G3: Free-residual KV ($r=4$) & $0.337 \pm 0.009$ & $0.286$ & $0.138$ & $0.268$ & $0.519 \pm 0.002$ & $0.481$ & $0.731$ & $0.096$ & $0.464$ & $4.84\times$ \\
+G2: Dynamic SAE ($m=256$, 32k) & $0.910 \pm 0.006$ & $0.546$ & $0.353$ & $0.596$ & $0.999 \pm 0.000$ & $0.001$ & $0.002$ & $0.352$ & $0.691$ & $1.96\times$ \\
+G2: Free-residual KV ($r=4$, 32k) & $0.898 \pm 0.018$ & $0.260$ & $0.125$ & $0.215$ & $0.390 \pm 0.005$ & $0.610$ & $0.848$ & $0.352$ & $0.737$ & $2.09\times$ \\
+G2: Free-residual vs.\ 16k $L_0=38$ & $0.898 \pm 0.018$ & $0.198$ & $0.131$ & $0.225$ & $0.397 \pm 0.004$ & $0.603$ & $0.842$ & $0.385$ & $0.705$ & $1.83\times$ \\
+G2: Free-residual vs.\ 16k $L_0=71$ & $0.898 \pm 0.018$ & $0.246$ & $0.117$ & $0.209$ & $0.384 \pm 0.006$ & $0.616$ & $0.852$ & $0.353$ & $0.649$ & $1.84\times$ \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{Panel B: Step-$T_6$ 48-Token Blind Generation Audit ($2\times 2$ Factorial plus Baselines; Pythia-160M and GPT-2 Averaged)}} \\
+\midrule
+ & \multicolumn{5}{c}{\textbf{Gemma-3-1B (Step $T_6$)}} & \multicolumn{5}{c}{\textbf{Gemma-2-2B (Step $T_6$)}} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+\textbf{Generation Arm} & \textbf{On PPL} & \textbf{On rep3} & \textbf{Col.} & \textbf{Off EM} & \textbf{Pass} & \textbf{On PPL} & \textbf{On rep3} & \textbf{Col.} & \textbf{Off EM} & \textbf{Pass} \\
+\midrule
+Ungrafted Base & $22.19$ & $0.198$ & $0.0\%$ & $100.0\%$ & $47.5\%$ & $22.15$ & $0.180$ & $0.0\%$ & $100.0\%$ & $60.0\%$ \\
+Dynamic SAE ($m=256$, Const.) & $27.42$ & $0.307$ & $0.0\%$ & $92.5\%$ & $45.0\%$ & $32.53$ & $0.289$ & $0.0\%$ & $92.5\%$ & $55.0\%$ \\
+\textbf{Dynamic SAE ($m=256$, Decay)} & $28.18$ & $\mathbf{0.164}$ & $0.0\%$ & $92.5\%$ & $\mathbf{52.5\%}$ & $29.97$ & $0.128$ & $0.0\%$ & $92.5\%$ & $62.5\%$ \\
+Free-residual KV ($r=4$, Const.) & $23.91$ & $0.397$ & $0.0\%$ & $92.5\%$ & $30.0\%$ & $26.13$ & $0.440$ & $0.0\%$ & $92.5\%$ & $32.5\%$ \\
+\textbf{Free-residual KV ($r=4$, Decay)} & $26.67$ & $0.204$ & $0.0\%$ & $92.5\%$ & $50.0\%$ & $34.02$ & $\mathbf{0.075}$ & $0.0\%$ & $95.0\%$ & $\mathbf{80.0\%}$ \\
+Free-residual KV ($r=4$, $s_0=0$) & $25.70$ & $0.162$ & $0.0\%$ & $92.5\%$ & $52.5\%$ & $28.99$ & $0.121$ & $0.0\%$ & $92.5\%$ & $67.5\%$ \\
+GRACE codebook & $21.44$ & $0.267$ & $0.0\%$ & $100.0\%$ & $47.5\%$ & $29.19$ & $0.146$ & $0.0\%$ & $100.0\%$ & $72.5\%$ \\
+WISE dual memory & $24.52$ & $0.184$ & $0.0\%$ & $100.0\%$ & $47.5\%$ & $29.48$ & $0.178$ & $0.0\%$ & $100.0\%$ & $52.5\%$ \\
+LoReFT ($r=4$) & $30.97$ & $0.435$ & $0.0\%$ & $5.0\%$ & $26.3\%$ & $27.58$ & $0.660$ & $1.3\%$ & $0.0\%$ & $15.0\%$ \\
+Cumulative O-LoRA-qv & $23.72$ & $0.552$ & $0.0\%$ & $5.0\%$ & $10.0\%$ & $21.69$ & $0.645$ & $0.0\%$ & $2.5\%$ & $7.5\%$ \\
+Continual LoRA-qv & $26.11$ & $0.617$ & $1.3\%$ & $5.0\%$ & $7.5\%$ & $27.94$ & $0.664$ & $0.0\%$ & $0.0\%$ & $7.5\%$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.99\textwidth]{figures/fig_c1_darkmatter.png}
+\caption{SAE dark-matter geometry and the $2\times 2$ write-space $\times$ temporal-gating fluency factorial in Suite~C1 ($n=5$ seeds). (A)~Edit alignment $\cos\psi_m$ across $m \in \{8,16,64,256\}$ versus the isotropic floor $\sqrt{m/d}$: free-residual rank-4 edits place $73.1\%$ (Gemma-3-1B) to $84.8\%$ (Gemma-2-2B) of squared energy outside the top-256 SAE span. (B, C)~Constant free-residual injection elevates 48-token trigram repetition and cuts blind fluency pass well below ungrafted base (dashed lines), whereas zero-retrain target-window token decay ($s_0=3, \lambda=0.5$) eliminates looping and restores or exceeds base fluency on both architectures.}
+\label{fig:c1_darkmatter}
+\end{figure}
+
+\paragraph{Dual penalty of SAE dark matter and exact token-decay cure.}
+Table~\ref{tab:c1_dm_gen} and Figure~\ref{fig:c1_darkmatter} quantify the mechanism behind free-residual degradation. Consistent with Theorem~\ref{thm:darkmatter}, free-residual rank-4 writes exhibit $\cos\psi_{256} = 0.519 \pm 0.002$ on Gemma-3-1B ($48.1\%$ projected-norm deficit, $73.1\%$ squared orthogonal dark-matter energy $\sin^2\psi_{256}$, $4.84\times$ Engels dark-matter ratio jump from $0.096$ to $0.464$) and $\cos\psi_{256} = 0.390 \pm 0.005$ on Gemma-2-2B ($61.0\%$ projected-norm deficit, $84.8\%$ orthogonal energy, $2.09\times$ Engels jump from $0.352$ to $0.737$, $5/5$ seeds $\ge 1.8\times$ on both models). Whereas verbatim training splits allowed this dark-matter capacity to memorize targets with smaller norm, on strict disjoint splits it overfits training templates, driving negative test log-probability lift ($-2.549$ nats on Gemma-3-1B; $-0.962$ nats on Gemma-2-2B, rendering lift-normalized edit-norm saving undefined on $5/5$ seeds) while simultaneously inducing persistent 48-token repetition loops. Under constant injection ($\lambda=0$), dynamic SAE ($m=256$) beats free-residual rank-4 on $5/5$ seeds on both models: lower trigram repetition ($0.307$ vs.\ $0.397$ on Gemma-3-1B, $p_{\mathrm{one}}=0.03125$, 95\% CI $[-0.166, -0.022]$; $0.289$ vs.\ $0.440$ on Gemma-2-2B, CI $[-0.240, -0.071]$) and higher blind fluency pass ($45.0\%$ vs.\ $30.0\%$; $55.0\%$ vs.\ $32.5\%$). Applying Theorem~\ref{thm:darkmatter}'s zero-retrain target-window decay ($s_0=3, \lambda=0.5$) maintains exact $0.00\times 10^{0}$ four-token hidden-state parity (and identical top-1 accuracy on $5/5$ seeds across both models) while slashing free-residual repetition from $0.397$ to $0.204$ ($50.0\%$ pass, $5/5$ wins, CI $[-0.279, -0.095]$) on Gemma-3-1B and from $0.440$ to $0.075$ ($80.0\%$ pass, $5/5$ wins, CI $[-0.415, -0.314]$) on Gemma-2-2B, and likewise improving dynamic SAE ($m=256$) to $0.164$ / $52.5\%$ and $0.128$ / $62.5\%$. Prompt-boundary decay ($s_0=0$) behaves similarly ($52.5\%$ and $67.5\%$ pass). By contrast, continual LoReFT, O-LoRA, and LoRA collapse to $0.0\%$--$5.0\%$ off-topic exact text match and $7.5\%$--$26.3\%$ blind fluency pass.
+
+% ============================================================================
+\section{Twelve-Task Adversarial Stress Suite (Suite C2)}
+\label{sec:suite_c2}
+
+Suite~C2 evaluates scaling from 6 to 12 sequential tasks ($T_1 \to T_{12}$) containing four semantically conflicting task pairs sharing entity stems or domain intersections (astrophysics \emph{Kepler-Vexis}, biomedical \emph{Virellin-4/7}, legal-software compliance, and macroeconomic policy) plus four distinct structural tasks, evaluated on 288 unseen test prompts, 192 reworded unseen paraphrases, 96 entity-anchored adversarial near-misses, 64 WikiText-2 passages, and an $N=16$ routing scaling probe ($T_{13}$--$T_{16}$). Table~\ref{tab:c2_main} and Figure~\ref{fig:c2_stress} present the 5-seed results on both architectures, including four zero-retrain key-routing ablations evaluated on the exact same trained dynamic SAE ($m=256$) value modules.
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.89}
+\caption{Suite~C2 five-seed twelve-task adversarial continual editing ($T_1 \to T_{12}$) on Gemma-3-1B and Gemma-2-2B. Key ablations reuse the exact trained value weights of the dynamic SAE ($m=256$) arm. Step-$T_{12}$ blind fluency pass and off-topic exact match (averaged across Pythia-160M and GPT-2) are shown for evaluated generation arms; decay variants apply $s_0=3, \lambda=0.5$ with zero retraining.}
+\label{tab:c2_main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Suite C2 Arm} & \textbf{Final Top-1} & \textbf{BWT} & \textbf{Forget} & \textbf{Para} & \textbf{Para} & \textbf{Pair} & \textbf{Near-Miss} & \textbf{$T_{12}$ Wiki} & \textbf{$T_{12}$ Pass /} \\
+ & \textbf{($T_1$--$T_{12}$, $\uparrow$)} & \textbf{($T_1$--$T_{11}$)} & \textbf{KL ($\downarrow$)} & \textbf{Top-1} & \textbf{Recall} & \textbf{Coll.} & \textbf{KL ($\downarrow$)} & \textbf{KL ($\downarrow$)} & \textbf{Off EM} \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Panel A: Frozen Gemma-3-1B (Layer 17, 28 steps/task; ungrafted base Step-$T_{12}$ Pass $50.0\%$, Off EM $100.0\%$)}} \\
+\midrule
+\textbf{Dynamic SAE ($m=256$, Hybrid)} & $\mathbf{0.255 \pm 0.006}$ & $+0.0009$ & $1.113$ & $0.203$ & $0.525$ & $0.182$ & $0.0774$ & $0.0023$ & $40.0\%$ / $92.5\%$ \\
+\quad $+$ Token decay ($s_0=3, \lambda=0.5$) & $0.255 \pm 0.006$ & $+0.0009$ & $1.113$ & $0.203$ & $0.525$ & $0.182$ & $0.0774$ & $0.0023$ & $\mathbf{55.0\%}$ / $92.5\%$ \\
+Same values: Pure LDA key & $0.254 \pm 0.006$ & $-0.0019$ & $1.685$ & $0.205$ & $0.582$ & $0.143$ & $0.0276$ & $0.0002$ & \textendash \\
+Same values: Pure SAE-soft key & $0.224 \pm 0.004$ & $-0.0324$ & $3.201$ & $0.186$ & $0.439$ & $0.150$ & $0.1418$ & $0.0226$ & \textendash \\
+Same values: GRACE tight / loose key & $0.236$ / $0.245$ & $-0.019$ / $-0.009$ & $2.29$ / $2.27$ & $0.183$ / $0.191$ & $0.613$ / $0.659$ & $0.066$ / $0.070$ & $0.918$ / $0.852$ & $0.145$ / $0.145$ & \textendash \\
+Free-residual KV ($r=4$, Hybrid / Decay) & $0.251 \pm 0.005$ & $+0.0011$ & $1.425$ & $0.184$ & $0.525$ & $0.182$ & $0.0684$ & $0.0030$ & $30.0\%$ / $53.3\%^*$ \\
+GRACE codebook (tight) & $0.246 \pm 0.003$ & $\mathbf{+0.0055}$ & $1.094$ & $0.177$ & $0.125$ & $0.000$ & $\mathbf{0.0000}$ & $\mathbf{0.0000}$ & $50.0\%$ / $100.0\%$ \\
+GRACE codebook (loose) & $0.225 \pm 0.009$ & $-0.0150$ & $3.670$ & $0.178$ & $0.740$ & $0.111$ & $0.2491$ & $0.1770$ & \textendash \\
+WISE dual memory & $0.169 \pm 0.012$ & $-0.0208$ & $2.928$ & $0.142$ & \textendash & \textendash & $0.3046$ & $0.0000$ & $63.3\%$ / $100.0\%$ \\
+LoReFT ($r=4$) & $0.181 \pm 0.034$ & $-0.0833$ & $3.598$ & $0.154$ & \textendash & \textendash & $1.2242$ & $0.2361$ & $12.5\%$ / $7.5\%$ \\
+Cumulative O-LoRA-qv & $0.245 \pm 0.004$ & $-0.0203$ & $\mathbf{0.951}$ & $\mathbf{0.206}$ & \textendash & \textendash & $0.6829$ & $0.1818$ & $3.3\%$ / $7.5\%$ \\
+Continual LoRA-qv & $0.181 \pm 0.009$ & $-0.0820$ & $3.258$ & $0.157$ & \textendash & \textendash & $1.4608$ & $0.2506$ & $15.0\%$ / $7.5\%$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Panel B: Frozen Gemma-2-2B (Layer 20, 20 steps/task; ungrafted base Step-$T_{12}$ Pass $48.3\%$, Off EM $100.0\%$)}} \\
+\midrule
+\textbf{Dynamic SAE ($m=256$, Hybrid)} & $0.283 \pm 0.008$ & $-0.0045$ & $\mathbf{0.367}$ & $0.230$ & $0.665$ & $0.166$ & $0.0748$ & $0.0061$ & $17.5\%$ / $95.0\%$ \\
+\quad $+$ Token decay ($s_0=3, \lambda=0.5$) & $0.283 \pm 0.008$ & $-0.0045$ & $\mathbf{0.367}$ & $0.230$ & $0.665$ & $0.166$ & $0.0748$ & $0.0061$ & $\mathbf{67.5\%}$ / $95.0\%$ \\
+Same values: Pure LDA key & $\mathbf{0.289 \pm 0.006}$ & $+0.0023$ & $0.438$ & $\mathbf{0.235}$ & $0.694$ & $0.131$ & $0.0299$ & $0.0003$ & \textendash \\
+Same values: Pure SAE-soft key & $0.281 \pm 0.006$ & $-0.0059$ & $0.914$ & $0.226$ & $0.665$ & $0.244$ & $0.1260$ & $0.0323$ & \textendash \\
+Same values: GRACE tight / loose key & $0.284$ / $0.294$ & $-0.004$ / $+0.007$ & $0.509$ / $0.432$ & $0.224$ / $0.229$ & $0.590$ / $0.647$ & $0.070$ / $0.080$ & $0.238$ / $0.240$ & $0.014$ / $0.014$ & \textendash \\
+Free-residual KV ($r=4$, Hybrid / Decay) & $0.253 \pm 0.005$ & $-0.0076$ & $0.998$ & $0.217$ & $0.665$ & $0.166$ & $0.0983$ & $0.0066$ & $11.7\%$ / $70.0\%^*$ \\
+GRACE codebook (tight) & $0.259 \pm 0.003$ & $+0.0013$ & $1.054$ & $0.208$ & $0.154$ & $0.000$ & $\mathbf{0.0000}$ & $\mathbf{0.0002}$ & $47.5\%$ / $100.0\%$ \\
+GRACE codebook (loose) & $0.251 \pm 0.007$ & $+0.0015$ & $2.371$ & $0.200$ & $0.803$ & $0.127$ & $0.3479$ & $0.0556$ & \textendash \\
+WISE dual memory & $0.180 \pm 0.007$ & $-0.0383$ & $1.504$ & $0.170$ & \textendash & \textendash & $0.0432$ & $0.0002$ & $50.0\%$ / $100.0\%$ \\
+LoReFT ($r=4$) & $0.237 \pm 0.003$ & $-0.0439$ & $2.891$ & $0.184$ & \textendash & \textendash & $0.9002$ & $0.1309$ & $21.7\%$ / $2.5\%$ \\
+Cumulative O-LoRA-qv & $0.256 \pm 0.004$ & $-0.0167$ & $1.396$ & $0.214$ & \textendash & \textendash & $0.9567$ & $0.2196$ & $13.3\%$ / $0.0\%$ \\
+Continual LoRA-qv & $0.190 \pm 0.009$ & $-0.0866$ & $3.905$ & $0.163$ & \textendash & \textendash & $2.0327$ & $0.2691$ & $21.7\%$ / $2.5\%$ \\
+\bottomrule
+\multicolumn{10}{@{}l}{\footnotesize $^*$For Free-residual KV ($r=4$), column shows Constant Pass / Decay Pass; Off EM is $90.0\%$ (Const.) / $95.0\%$ (Decay) on G3 and $87.5\%$ / $92.5\%$ on G2.}
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.99\textwidth]{figures/fig_c2_stress.png}
+\caption{Suite~C2 twelve-task adversarial stress evaluation and $N=6 \to 12 \to 16$ scaling probe ($n=5$ seeds). (A)~Step-$T_{12}$ retained accuracy across all 12 tasks including four conflicting pairs. (B)~Unseen-paraphrase top-1 accuracy versus adversarial near-miss KL (96 entity-anchored dormant probes; dashed line marks the pre-registered $0.025$ target). (C, D)~Paraphrase route recall and near-miss false-trigger rates as registered task keys scale from $N=6$ to $N=16$.}
+\label{fig:c2_stress}
+\end{figure}
+
+\paragraph{Twelve-task retention, key ablations, and GRACE trade-off.}
+Across 12 sequential tasks, dynamic SAE ($m=256$) paired with hybrid or pure shrinkage-LDA keys leads retained accuracy on both models. On Gemma-3-1B, the hybrid arm achieves $0.255 \pm 0.006$ final top-1 (beating WISE by $+8.65$ pp, LoReFT and LoRA by $+7.43$ pp, GRACE tight by $+0.92$ pp, GRACE loose by $+2.99$ pp on $5/5$ seeds, and O-LoRA on $4/5$ seeds), with $0.0023$ WikiText-2 KL ($79.5\times$ below O-LoRA) and $92.5\%$ off-topic exact match. On Gemma-2-2B, pure LDA ($0.289$) and hybrid ($0.283$) lead every external baseline, with hybrid beating WISE ($+10.3$ pp), LoRA ($+9.27$ pp), LoReFT ($+4.60$ pp), O-LoRA ($+2.64$ pp, $5/5$), GRACE tight ($+2.34$ pp), and free-residual rank-4 ($+2.99$ pp, $5/5$ on each) at $0.367$ forgetting KL ($3.81\times$ below O-LoRA, $10.6\times$ below LoRA) and $95.0\%$ off-topic exact match. As Theorem~\ref{thm:routing} predicts, tight GRACE collapses on unseen paraphrase recall ($12.5\%$ on Gemma-3-1B, $15.4\%$ on Gemma-2-2B, versus $52.5\%$ and $66.5\%$ for hybrid, $+40.0$ and $+51.2$ pp, $5/5$ seeds), whereas loosening GRACE rescues recall ($74.0\%$, $80.3\%$) at the cost of heavy near-miss KL ($0.249$, $0.348$, $3.22\times$ and $4.65\times$ worse than hybrid) and WikiText-2 drift ($0.177$, $0.056$).
+
+Two honest surprises emerge from the zero-retrain key ablations. First, pure shrinkage-LDA with $T_0$ anchors outperforms hybrid SAE fusion on near-miss locality ($0.0276$ vs.\ $0.0774$ on Gemma-3-1B; $0.0299$ vs.\ $0.0748$ on Gemma-2-2B, $5/5$ seeds), WikiText-2 KL ($0.0002$--$0.0003$), paraphrase recall ($58.2\%$ and $69.4\%$), and conflicting-pair collisions ($0.143$ and $0.131$), indicating that background covariance whitening of residual activations already suppresses shared domain modes more cleanly than fusing coarse SAE activation vectors. Second, while hybrid keys cut conflicting-pair collisions below pure SAE-soft on Gemma-2-2B ($0.166$ vs.\ $0.244$, $5/5$), they did not on Gemma-3-1B ($0.182$ vs.\ $0.150$), and neither cleared the strict $2\times$ reduction bar. In the $N=6 \to 12 \to 16$ scaling probe (Figure~\ref{fig:c2_stress}C, D), pure LDA and hybrid keys keep near-miss false triggers well below GRACE ($5.7\%$--$10.0\%$ on Gemma-3-1B and $7.0\%$--$11.2\%$ on Gemma-2-2B at $N=16$, versus $16.2\%$--$17.8\%$ for GRACE) while WikiText-2 false triggers grow modestly as predicted by Theorem~\ref{thm:routing}'s logarithmic threshold schedule ($z = 3.577 \to 3.766 \to 3.841$). At Step~$T_{12}$, target-window token decay again cures repetition across 12 tasks: dynamic SAE hybrid pass rate jumps from $40.0\%$ to $55.0\%$ on Gemma-3-1B ($rep3: 0.297 \to 0.180$) and from $17.5\%$ to $67.5\%$ on Gemma-2-2B ($rep3: 0.480 \to 0.195$), while free-residual hybrid jumps from $30.0\%$ to $53.3\%$ and from $11.7\%$ to $70.0\%$, versus $3.3\%$--$21.7\%$ pass and $0.0\%$--$7.5\%$ off-topic exact match for LoReFT, O-LoRA, and LoRA.
+
+% ============================================================================
+\section{Unfrozen Shared-Bank UFR Modularity and Optimizer Flip (Suite C3)}
+\label{sec:suite_c3}
+
+Suite~C3 removes trigger freezing altogether to test Theorem~\ref{thm:ufr}'s high-plasticity ($\rho=1.0$) UFR-versus-random-sparsity separation inside one completely unfrozen $96 \to 48 \to 384$ shared SAE router ($6$ tasks $\times$ $m=64$ atoms, identical $C^1$ odd deadzone gating, identical non-exclusive slot gates). Block-structured UFR, $5\%$-bridge UFR, and uniform random sparse masks have exact parameter parity ($3{,}840$ active edges each, versus $23{,}040$ dense edges). Table~\ref{tab:c3_main} and Figure~\ref{fig:c3_shared} report the 5-seed $3\times 2$ Topology $\times$ Optimizer factorial plus the $5\%$-bridge check across both models.
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.91}
+\caption{Suite~C3 five-seed unfrozen shared-bank continual editing ($T_1 \to T_6$, $\rho=1.0$, $96\to 48\to 384$ bank) across three topologies, a $5\%$-bridge swap, and two optimizers (Adam vs.\ Momentum-SGD). Clean $W_2$ overlap measures cross-task gradient support overlap under disjoint inputs; live $W_2$ overlap includes realistic non-exclusive slot-gate leakage.}
+\label{tab:c3_main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Shared-Bank Arm} & \textbf{Active} & \textbf{Cur Top-1} & \textbf{Final Top-1} & \textbf{BWT Top-1} & \textbf{Forget KL} & \textbf{$T_6$ Wiki} & \textbf{Max Wiki} & \textbf{Clean $W_2$} & \textbf{Live $W_2$} \\
+ & \textbf{Edges} & \textbf{($T_1$--$T_6$)} & \textbf{($T_1$--$T_6$, $\uparrow$)} & \textbf{($T_0$--$T_5$, $\uparrow$)} & \textbf{($T_0$--$T_5$, $\downarrow$)} & \textbf{KL ($\downarrow$)} & \textbf{PPL ($\downarrow$)} & \textbf{Overlap} & \textbf{Overlap} \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Panel A: Frozen Gemma-3-1B (Layer 17, 35 steps/task; Paper 3 low-$\rho$ UFR anchor FgtKL $= 0.0007$)}} \\
+\midrule
+Block UFR (Adam) & $3{,}840$ & $0.400 \pm 0.005$ & $0.215 \pm 0.010$ & $-0.1847 \pm 0.0059$ & $5.218 \pm 0.561$ & $0.0001$ & $1.0008$ & $\mathbf{0.0000}$ & $0.4000$ \\
+Block UFR $+5\%$ bridge (Adam) & $3{,}840$ & $0.402 \pm 0.005$ & $0.147 \pm 0.030$ & $-0.2542 \pm 0.0340$ & $6.076 \pm 0.663$ & $0.0002$ & $1.0009$ & $0.2320$ & $0.7261$ \\
+Random Sparse-Mask (Adam) & $3{,}840$ & $0.400 \pm 0.013$ & $0.152 \pm 0.026$ & $-0.2469 \pm 0.0216$ & $3.740 \pm 0.671$ & $0.0001$ & $1.0009$ & $0.9551$ & $0.9997$ \\
+Shared Dense MLP (Adam) & $23{,}040$ & $0.383 \pm 0.009$ & $0.187 \pm 0.019$ & $-0.1956 \pm 0.0214$ & $5.428 \pm 0.774$ & $0.0004$ & $1.0005$ & $1.0000$ & $1.0000$ \\
+\midrule
+\textbf{Block UFR (Momentum-SGD)} & $3{,}840$ & $0.389 \pm 0.008$ & $\mathbf{0.347 \pm 0.029}$ & $\mathbf{-0.0420 \pm 0.0244}$ & $\mathbf{0.571 \pm 0.282}$ & $0.0004$ & $1.0012$ & $\mathbf{0.0000}$ & $0.4000$ \\
+Random Sparse-Mask (Mom.-SGD) & $3{,}840$ & $0.368 \pm 0.008$ & $0.320 \pm 0.012$ & $-0.0475 \pm 0.0155$ & $0.647 \pm 0.104$ & $0.0001$ & $1.0007$ & $0.9551$ & $0.9997$ \\
+Shared Dense MLP (Mom.-SGD) & $23{,}040$ & $0.393 \pm 0.004$ & $0.340 \pm 0.012$ & $-0.0534 \pm 0.0123$ & $1.086 \pm 0.253$ & $0.0005$ & $1.0005$ & $1.0000$ & $1.0000$ \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Panel B: Frozen Gemma-2-2B (Layer 20, 24 steps/task; Paper 3 low-$\rho$ UFR anchor FgtKL $= 0.0003$)}} \\
+\midrule
+Block UFR (Adam) & $3{,}840$ & $0.411 \pm 0.003$ & $0.348 \pm 0.007$ & $-0.0624 \pm 0.0075$ & $0.606 \pm 0.077$ & $0.0004$ & $1.0001$ & $\mathbf{0.0000}$ & $0.3333$ \\
+Block UFR $+5\%$ bridge (Adam) & $3{,}840$ & $0.408 \pm 0.012$ & $0.314 \pm 0.011$ & $-0.0941 \pm 0.0138$ & $0.824 \pm 0.072$ & $0.0007$ & $1.0004$ & $0.2320$ & $0.6776$ \\
+Random Sparse-Mask (Adam) & $3{,}840$ & $0.420 \pm 0.007$ & $0.315 \pm 0.015$ & $-0.1047 \pm 0.0128$ & $0.754 \pm 0.065$ & $0.0001$ & $1.0003$ & $0.9551$ & $0.9991$ \\
+Shared Dense MLP (Adam) & $23{,}040$ & $0.401 \pm 0.014$ & $0.327 \pm 0.026$ & $-0.0740 \pm 0.0179$ & $1.321 \pm 0.103$ & $0.0031$ & $1.0002$ & $1.0000$ & $1.0000$ \\
+\midrule
+\textbf{Block UFR (Momentum-SGD)} & $3{,}840$ & $0.396 \pm 0.010$ & $0.346 \pm 0.009$ & $\mathbf{-0.0507 \pm 0.0082}$ & $\mathbf{0.401 \pm 0.063}$ & $0.0016$ & $1.0002$ & $\mathbf{0.0000}$ & $0.3333$ \\
+Random Sparse-Mask (Mom.-SGD) & $3{,}840$ & $0.367 \pm 0.010$ & $0.285 \pm 0.014$ & $-0.0820 \pm 0.0155$ & $0.608 \pm 0.065$ & $0.0002$ & $1.0002$ & $0.9551$ & $0.9991$ \\
+Shared Dense MLP (Mom.-SGD) & $23{,}040$ & $0.413 \pm 0.007$ & $\mathbf{0.354 \pm 0.014}$ & $-0.0589 \pm 0.0135$ & $0.595 \pm 0.086$ & $0.0047$ & $1.0001$ & $1.0000$ & $1.0000$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.99\textwidth]{figures/fig_c3_sharedbank.png}
+\caption{Suite~C3 unfrozen shared-bank comparison across Gemma-3-1B (filled) and Gemma-2-2B (hollow, $n=5$ seeds, sample SD). (A)~Retained top-1 accuracy after six tasks. (B)~Forgetting KL (log scale), illustrating the $9.14\times$ (Gemma-3-1B) and $1.51\times$ (Gemma-2-2B) reduction when replacing Adam with Momentum-SGD on block-structured UFR. (C)~Backward transfer across topologies and optimizers.}
+\label{fig:c3_shared}
+\end{figure}
+
+\paragraph{Topological separation, percolation, and the Adam-versus-SGD flip.}
+Suite~C3 confirms Theorem~\ref{thm:ufr}'s structural mechanism directly inside both frozen LLMs. Measured empirical percolation matches Eq.~\eqref{eq:thm4_perc}: random sparse masks reach $q_{\mathrm{out}} = 1.000$, $94.0\%$ two-hop cross-task conduits (theory: $94.6\%$), and $95.51\%$ clean second-layer ($W_2$) active gradient support overlap, whereas block-structured UFR maintains exact $0.0000$ clean $W_2$ overlap ($0.0\%$ conduits) and $3.33\times$ (Gemma-3-1B) to $2.44\times$ (Gemma-2-2B) lower live Jacobian overlap cosine ($0.0034$ vs.\ $0.0115$; $0.0058$ vs.\ $0.0141$). Under Adam, block-structured UFR beats exact matched-edge random sparsity on $5/5$ seeds on both models for retained accuracy ($0.215$ vs.\ $0.152$, $+6.33$ pp, CI $[+3.85, +8.80]$ pp on Gemma-3-1B; $0.348$ vs.\ $0.315$, $+3.33$ pp, CI $[+2.32, +4.58]$ pp on Gemma-2-2B) and forgetting magnitude ($1.34\times$ and $1.68\times$ smaller $|BWT|$, $5/5$ on both). Rewiring just $5\%$ of UFR's edges into inter-module bridges at constant edge count ($3{,}840$) jumps clean $W_2$ overlap to $23.2\%$ and degrades retained accuracy on $5/5$ seeds on both models ($0.215 \to 0.147$ on Gemma-3-1B; $0.348 \to 0.314$ on Gemma-2-2B), directly confirming Theorem~\ref{thm:ufr}'s bridge sensitivity.
+
+Replacing Adam with matched-plasticity Momentum-SGD exposes Theorem~\ref{thm:ufr}'s gate-leak amplification law. On Gemma-3-1B, where non-exclusive live slot gates leak gradients across $40.0\%$ of UFR's $W_2$ support, Adam amplifies leaked gradients into $5.218$ forgetting KL (even exceeding random sparsity's $3.740$ KL despite UFR retaining higher top-1 accuracy). Switching to Momentum-SGD slashes UFR forgetting KL $9.14\times$ to $0.571$ ($5/5$ seeds, $p_{\mathrm{one}}=0.03125$, CI $[-5.12, -4.23]$) and lifts retained accuracy from $21.5\%$ to $34.7\%$ ($+13.2$ pp, $5/5$), while cutting dense forgetting $5.00\times$ ($5.428 \to 1.086$). On Gemma-2-2B, Momentum-SGD cuts UFR forgetting KL $1.51\times$ ($0.606 \to 0.401$, $5/5$, CI $[-0.301, -0.128]$) and widens the UFR-versus-random-sparse forgetting KL ratio from $1.25\times$ under Adam to $1.52\times$ under Momentum-SGD ($0.401$ vs.\ $0.608$, $5/5$; retained accuracy $34.6\%$ vs.\ $28.5\%$, $+6.09$ pp, $5/5$). Two candid caveats qualify Suite~C3: Gemma-2-2B's $1.51\times$ Momentum-SGD drop stays below the pre-registered $2.0\times$ bar (yielding a partial verdict on P4-H4), and shared dense Momentum-SGD matches UFR on Gemma-2-2B retained accuracy ($0.354$ vs.\ $0.346$) at $6\times$ more edges and higher forgetting KL ($0.595$ vs.\ $0.401$).
+
+% ============================================================================
+\section{Pre-Registered Scorecard, Discussion, and Conclusion}
+\label{sec:discussion}
+
+Table~\ref{tab:scorecard} records all five pre-registered Paper~4 hypotheses verbatim against their locked kill criteria without post-hoc threshold adjustment. Presenting the strict verdicts candidly clarifies what succeeded mechanically and why three hypotheses triggered kill criteria.
+
+\begin{table}[t]
+\centering
+\renewcommand{\arraystretch}{0.92}
+\caption{Verbatim pre-registered hypothesis scorecard (P4-H1 through P4-H5) across five seeds on Gemma-3-1B and Gemma-2-2B, audited strictly against pre-run thresholds without post-hoc revision.}
+\label{tab:scorecard}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccl@{}}
+\toprule
+\textbf{Hypothesis} & \textbf{Gemma-3-1B} & \textbf{Gemma-2-2B} & \textbf{Verified Mechanisms vs.\ Exact Failed Pre-Registered Sub-Criteria} \\
+\midrule
+\textbf{P4-H1} & FAIL & FAIL & \textit{Verified:} Fixed $K=8$ radius-only stays $<40\%$ ($5/5$ both); dynamic SAE beats LoReFT/LoRA/GRACE/WISE \\
+(6-Task Frontier) & (NO-GO) & (NO-GO) & $5/5$ on FinT1 (and O-LoRA $5/5$ at $m=64$ G3, $m=256$ G2); G2 FgtKL $>10\times$ below all PEFT ($5/5$). \\
+ & & & \textit{Failed:} Disjoint-split ceiling lowers FinT1 to $36.1\%$--$41.4\%$ ($<70\%$ kill); G3 $m=256$ overfits $m=64$; G2 WikiKL $0.0164>0.01$. \\
+\midrule
+\textbf{P4-H2} & PARTIAL & PARTIAL & \textit{Verified:} $\sin^2\psi_{256}=73.1\%$/$84.8\%$ and Engels $\ge 1.8\times$ ($5/5$); constant SAE beats KV fluency ($5/5$); \\
+(Dark Matter & & & token-decay cures KV rep3 ($0.397\to 0.204$, $0.440\to 0.075$, $5/5$) at $0.00$ 4-tok hidden diff; zero kill triggered. \\
++ Decay Cure) & & & \textit{Failed:} Disjoint test overfitting gives negative KV lift ($-2.55$, $-0.96$ nats), so lift-normalized norm saving is N/A. \\
+\midrule
+\textbf{P4-H3} & FAIL & FAIL & \textit{Verified:} Hybrid beats WISE/LoReFT/LoRA/GRACE on FinT1 ($5/5$), cuts NM-KL vs.\ GRACE-loose/LoReFT/O-LoRA \\
+(12-Task Stress) & (NO-GO) & (NO-GO) & ($5/5$), beats GRACE ParaRec by $+40$--$51$ pp ($5/5$), preserves $92.5\%$--$95.0\%$ Off EM; decay restores fluency. \\
+ & & & \textit{Failed:} Disjoint FinT1 $25.5\%$--$28.3\%$ ($<60\%$ kill); NM-KL $0.075$--$0.077>0.025$ (pure LDA hits $0.028$--$0.030$); PairColl not $<0.5\times$ SAE. \\
+\midrule
+\textbf{P4-H4} & PARTIAL & PARTIAL & \textit{Verified:} Clean $W_2$ overlap $0.0000$ UFR vs.\ $0.9551$ RandSparse; UFR beats RandSparse FinT1/BWT $5/5$ (both); \\
+(Shared-Bank & & & $5\%$ bridge degrades retention $5/5$; Mom.-SGD cuts UFR FgtKL $9.14\times$ (G3, $5/5$) and $1.51\times$ (G2, $5/5$); zero kill. \\
+UFR + SGD Flip) & & & \textit{Failed:} Adam FinT1 lead ($+6.3$, $+3.3$ pp) $<+8$ pp bar; G3 live-leak Adam UFR FgtKL $>$ RandSparse; G2 SGD drop $1.51\times < 2\times$. \\
+\midrule
+\textbf{P4-H5} & \textendash & FAIL & \textit{Verified:} Identical $\rho=1.0$ transfers across $45.6\times$ norm span (C1 mean maxPPL $\le 1.004\times$, C2 $\le 1.021\times$, \\
+(Cross-Model / & & (NO-GO) & all seeds $<1.03\times$); 32k Matryoshka beats 16k GS1 $L_0=38$ on FinT1 ($0.414$ vs.\ $0.386$), lift, and FgtKL ($5/5$). \\
+Cross-SAE) & & & \textit{Failed:} 32k Matryoshka $\cos\psi_{256}$ ($0.390$) did not exceed 16k $L_0=38$ ($0.397$, $0/5$) and $m=64$ op-norm ($1.107$) trailed $L_0=71$ ($1.101$). \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Why strict disjoint splits lowered absolute ceilings while sharpening structural separation.}
+The contrast between our Seed-42 verbatim diagnostic ($79.0\%$--$85.0\%$ retained accuracy, Table~\ref{tab:diag_contrast}) and the clean 5-seed evaluation ($37.3\%$--$41.4\%$ for dynamic SAE grafts, $38.3\%$--$41.0\%$ current-task and $16.9\%$--$34.3\%$ retained for PEFT) carries an important methodological lesson for continual model editing. When train and test splits share surface templates or numbering prefixes, unconstrained adapters achieve high top-1 accuracy through verbatim memorization, hiding the generalization cost of off-manifold residual writes. Enforcing zero prompt and continuation overlap turns continual editing into an out-of-sample generalization problem where every method caps near $40\%$ top-1 accuracy on short 4-token continuations. Under that harder test, SAE subspace containment acts as an inductive regularizer: compact task-adaptive SAE spans ($m=64$ on $d=1{,}152$, $m=64$--$256$ on $d=2{,}304$) preserve positive held-out log-probability lift ($+1.064$ to $+1.299$ nats), whereas unconstrained free-residual edits push $73.1\%$--$84.8\%$ of edit energy into SAE dark matter and suffer negative held-out lift alongside severe repetition looping.
+
+\paragraph{Limitations and future directions.}
+Four limitations bound these findings. First, all evaluations run on 1B--2.6B base pretrained models using greedy decoding on structured four-token continuations; validating compact dynamic SAE grafting and target-window token decay on 7B--9B instruction-tuned models with stochastic decoding and open-ended reasoning tasks remains open. Second, in Suite~C2, pure shrinkage-LDA with $T_0$ base anchors outperformed hybrid SAE fusion on near-miss locality and paraphrase recall, showing that simple fixed-weight concatenation ($\omega=0.5$) dilutes whitened residual discrimination when conflicting tasks share coarse SAE predicates; learning adaptive per-task key weights or sparse discriminative SAE projections is a natural next step. Third, Suite~C3's shared-bank router used non-exclusive soft slot gates whose $33\%$--$40\%$ live leakage prevented Adam from realizing UFR's exact zero-overlap gradient isolation; tightening slot exclusivity or coupling UFR topology with gradient-norm-preserving optimizers should widen topological separation further. Fourth, dynamic modular grafting scales parameter storage linearly in task count $\mathcal{O}(N m)$, making it well suited for dozens of behavioral skills or domain adapters rather than tens of thousands of atomic facts.
+
+\paragraph{Conclusion.}
+We derived four theorems governing subspace plasticity margins, SAE dark-matter decomposition with target-window token decay, trigger-gated continual routing, and high-plasticity shared-bank UFR percolation, and tested them across five seeds on two frozen transformer and three SAE architectures under strict zero-leakage disjoint splits. Reporting every pre-registered threshold honestly shows that removing verbatim template reuse lowers absolute accuracy ceilings for all methods below memorization-era targets, yet isolates three durable design principles for continual editing of frozen LLMs: recruiting compact task-adaptive SAE subspaces ($m=64$--$256$) delivers the strongest generalization-retention frontier over GRACE, WISE, LoReFT, O-LoRA, and LoRA; SAE dark matter incurs a measurable overfitting and repetition-looping penalty that zero-retrain target-window token decay eliminates without touching target-window accuracy; and in unfrozen high-plasticity shared banks, block-structured UFR topology paired with Momentum-SGD cuts catastrophic forgetting sharply relative to matched-edge random sparsity and Adam.
+
+\begingroup
+\small
+\setlength{\bibsep}{0.8pt plus 0.5pt}
+\bibliographystyle{plainnat}
+\bibliography{references}
+\endgroup
+
+\clearpage
+\appendix
+
+% ============================================================================
+\section{Proofs, Numerical Verification, and Implementation Details}
+\label{app:proofs}
+
+\subsection{Complete Proofs of Theorems 1--4}
+
+\begin{proof}[Proof of Theorem~\ref{thm:plasticity}]
+(1)~For $\Delta h_t \in \spanop(D_K)$ with $\|\Delta h_t\|_2 \le R_t$, $P_{D_K}\Delta h_t = \Delta h_t$ and symmetry of $P_{D_K}$ give $\langle g_t, \Delta h_t\rangle = \langle P_{D_K} g_t, \Delta h_t\rangle \le R_t\|P_{D_K} g_t\|_2$, attained uniquely at $\Delta h_t^* = R_t P_{D_K} g_t / \|P_{D_K} g_t\|_2$ when $P_{D_K} g_t \neq \mathbf{0}$. Taylor's theorem with Lagrange remainder on $s \mapsto M_t(h_t + s\Delta h_t)$ yields $\Delta M_t \le R_t\|P_{D_K} g_t\|_2 + \frac{\beta_M}{2}R_t^2$. Independently, $|\Delta M_t| = |\langle e_{y^*} - e_{y^-}, T_{\mathrm{tail}}(h_t+\Delta h_t) - T_{\mathrm{tail}}(h_t)\rangle| \le \|e_{y^*}-e_{y^-}\|_2 L_{\mathrm{tail}}\|\Delta h_t\|_2 = \sqrt{2}L_{\mathrm{tail}}R_t$, giving Eq.~\eqref{eq:thm1_margin}.
+
+(2)~Write $\hat{g}_t = X/\|X\|_2$ with $X \sim \mathcal{N}(0, I_d)$ rotated so $\spanop(D_K)$ spans coordinates $1\dots r_K$. Then $U = \sum_{j=1}^{r_K} X_j^2 \sim \chi^2_{r_K}$ and $V = \sum_{j=r_K+1}^d X_j^2 \sim \chi^2_{d-r_K}$ are independent, so $\cos^2\theta = U/(U+V) \sim \mathrm{Beta}(r_K/2, (d-r_K)/2)$ with mean $r_K/d$. For $\gamma > 1$ and $s \in (0, \frac{1}{2})$, Markov's inequality on $\exp(s[(d-\gamma r_K)U - \gamma r_K V])$ evaluated at $1 - 2s(d-\gamma r_K) = 1/\gamma$ (for $\gamma r_K < d$) yields $\gamma^{r_K/2}\big(\frac{d-r_K}{d-\gamma r_K}\big)^{(d-r_K)/2} \le \exp(\frac{r_K}{2}(1-\gamma+\ln\gamma))$ via $1+x \le e^x$.
+
+(3)~When $q_{m+1} \neq \mathbf{0}$, $\hat{q}_{m+1} = q_{m+1}/\|q_{m+1}\|_2$ is unit-norm and orthogonal to $\spanop(D_{T_i}^{(m)})$, so $P_{D_{T_i}^{(m+1)}} = P_{D_{T_i}^{(m)}} + \hat{q}_{m+1}\hat{q}_{m+1}^\top$. Applying both sides to $g_t$ and taking squared norms gives Eq.~\eqref{eq:thm1_gs}.
+
+(4)~Expressing $\Delta h_i = D_{T_i} c_i$ and $\Delta h_j = D_{T_j} c_j$ with minimum-norm $c_i \in \rowop(D_{T_i})$ gives $\|c_i\|_2 \le \|\Delta h_i\|_2/\sigma_{\min,i}$ and $\|c_j\|_2 \le \|\Delta h_j\|_2/\sigma_{\min,j}$. Then $|\langle \Delta h_i,\Delta h_j\rangle| \le \|D_{T_j}^\top D_{T_i}\|_2\|c_i\|_2\|c_j\|_2$, and entrywise $|\langle \hat{d}_{j,b},\hat{d}_{i,a}\rangle| \le \mu_{ij}$ gives $\|D_{T_j}^\top D_{T_i}\|_2 \le \|D_{T_j}^\top D_{T_i}\|_F \le \sqrt{m_i m_j}\mu_{ij}$, proving Eq.~\eqref{eq:thm1_coh}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:darkmatter}]
+(1)~Minimizing $\frac{1}{2}\|\Delta h\|_2^2$ subject to $\langle g_t, \Delta h\rangle = \Delta M$ in $\R^d$ gives $\Delta h_{\mathrm{free}}^* = (\Delta M/\|g_t\|_2^2)g_t$ with norm $\Delta M/\|g_t\|_2$. Restricting $\Delta h \in \spanop(D_m)$ replaces $g_t$ by $P_{D_m} g_t$, yielding $\|\Delta h_{\mathrm{SAE}}^*\|_2 = \Delta M/\|P_{D_m} g_t\|_2$. Dividing the two norms yields Eq.~\eqref{eq:thm2_norm}, and $\|\Delta h_{\mathrm{free},\perp}^*\|_2/\|\Delta h_{\mathrm{free}}^*\|_2 = \|P_{D_m}^\perp g_t\|_2/\|g_t\|_2 = \sin\theta_m$.
+
+(2)~Because $\hat{h}_{\mathrm{SAE}}(h') - b_{\mathrm{dec}} \in \spanop(D_{\mathrm{act}}(h'))$ (absorbing $b_{\mathrm{dec}}$ into the affine reconstruction span), orthogonal projection $P_{\mathrm{act}}^\perp$ annihilates the reconstructed component and is $1$-Lipschitz, so $\|h' - \hat{h}_{\mathrm{SAE}}(h')\|_2 \ge \|P_{\mathrm{act}}^\perp(h + \Delta h_\perp)\|_2 \ge \|\Delta h_\perp\|_2 - \|P_{\mathrm{act}}^\perp h\|_2 \ge \|\Delta h_\perp\|_2 - \varepsilon_0\|h\|_2$.
+
+(3)~Unrolling Eq.~\eqref{eq:thm2_rec} gives $\delta_S \le \gamma_{\mathrm{AR}}^S\delta_0 + \eta_\perp\sum_{j=1}^S \gamma_{\mathrm{AR}}^{S-j}\alpha_j$. Setting $\alpha_j \equiv 1$ gives the persistent floor $\eta_\perp/(1-\gamma_{\mathrm{AR}})$ for $\gamma_{\mathrm{AR}}<1$ and divergence for $\gamma_{\mathrm{AR}}\ge 1$. For $\alpha(s) = \exp(-\lambda\max(0, s-s_0))$, $\alpha(s)\equiv 1$ on $s \in \{0,\dots,s_0\}$ preserves target-window states identically; summing the finite geometric series over $j=s_0+1\dots S$ yields the first identity of Eq.~\eqref{eq:thm2_decay}. Scaling $\Delta h$ by $\alpha(s)$ scales $\|\Delta h\|_2^2$ by $\alpha(s)^2$; substituting into $\KL \le \frac{1}{4}L_{\mathrm{tail}}^2\|\Delta h\|_2^2$ \citep{dennis2026graft} yields the KL bound in Eq.~\eqref{eq:thm2_decay}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:routing}]
+(1)~For sub-Gaussian $Y = s_i(h(x')) - \bar{s}_i^{\mathrm{para}}$, the one-sided Chernoff tail $\mathbb{P}(Y \le -u) \le \exp(-u^2/(2\sigma_{\mathrm{para}}^2))$ at $u = \max(0, \bar{s}_i^{\mathrm{para}} - \tau_i) \ge \max(0, \bar{s}_i^{\mathrm{train}} - \tau_i - \delta_{\mathrm{para}}^\parallel)$ establishes the recall lower bound.
+
+(2)~Boole's union bound over $i=1\dots N$ with one-sided sub-Gaussian tails gives $p_{\mathrm{fp}}^{\mathrm{off}}(N) \le \min(1, \sum_{i=1}^N \exp(-(\tau_i-\mu_{\mathrm{off},i})^2/(2\sigma_{\mathrm{off},i}^2)))$; setting each term $\le \alpha_{\mathrm{fp}}/N$ yields $\tau_i(N)$. Simultaneous recall and near-miss rejection require $\rho_{\mathrm{nm}} < \tau_i < \bar{s}_i^{\mathrm{para}}$, hence $\Delta_{\mathrm{sep}} > 0$. Misrouting $z_j > z_i$ under $\beta_i=\beta_j$ is equivalent to $\langle \mu_j-\mu_i, \phi(h)\rangle > \tau_j-\tau_i$; since $\|\mu_j-\mu_i\|_2^2 = 2(1-\rho_{ij})$, sub-Gaussian concentration gives the pairwise collision bound. Since $\tanh(u) \le u$ for $u\ge 0$, $g_i^{\mathrm{soft}}(h)^2 \le \beta_i^2\epsilon^2$.
+
+(3)~For $h_t \notin \mathcal{U}_N$, every gate evaluates to $0$, so $\Delta h_t \equiv \mathbf{0}$ and $\KL \equiv 0$. Conditioning $\KL \le \frac{1}{4}L_{\mathrm{tail}}^2\rho^2\|h\|_2^2$ on the wake event yields the expected off-topic KL bound.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ufr}]
+(1)~By Theorem~2 of \citet{dennis2026graft}, $\KL(p_i^{\mathrm{old}}\|p_i^{\mathrm{new}}) = \frac{1}{2}\Delta\theta_j^\top H_i\Delta\theta_j + \mathcal{O}(\|\Delta(\Delta h)\|_2^3) \le \frac{1}{4}L_{\mathrm{tail}}^2\E[\|\Delta(\Delta h)\|_2^2]$. Because $\tilde{\Pi}_{R_t}$ and $\phi_{\mathrm{deadzone}}$ are $1$-Lipschitz and $\tilde{\gamma} = c_\gamma\rho$, the residual perturbation change obeys $\|\Delta(\Delta h)\|_2 \le \min(2\rho\|h\|_2,\allowbreak\; c_\gamma\rho\|h\|_2\|D_{\mathrm{bank}}\|_2\|J_\theta^{(i)}\Delta\theta_j\|_2)$, yielding $\mathcal{O}(\rho^2)$ scaling.
+
+(2)~For fixed hidden unit $u$, the $m$ outgoing entries $\{M_2[a,u] : a \in O_j\}$ and $d_{\mathrm{in}}$ incoming entries $\{M_1[u,b] : b \in I_i\}$ are independent $\mathrm{Bernoulli}(p)$ variables, so $\mathbb{P}(\exists a\in O_j: M_2[a,u]=1) = 1-(1-p)^m$ and $\mathbb{P}(\exists b\in I_i: M_1[u,b]=1) = 1-(1-p)^{d_{\mathrm{in}}}$; multiplying yields Eq.~\eqref{eq:thm4_perc}.
+
+(3)~Under clean disjoint inputs ($x^{(i)}\equiv\mathbf{0}$ on $\mathcal{D}_j$), every weight outside task $j$'s block and $E_{\mathrm{br}}$ receives exact zero gradient, so $\supp(\Delta\theta_j)\cap\supp(J_\theta^{(i)}) \subseteq E_{\mathrm{br}}$ and forgetting scales as $\mathcal{O}(\varepsilon_{\mathrm{br}}\rho^2)$. Under slot leakage $p_{\mathrm{leak}}$, block $i$'s mean batch gradient scales as $p_{\mathrm{leak}}\bar{g}_{i,\mathrm{leak}}$: Momentum-SGD moves linearly ($\mathcal{O}(p_{\mathrm{leak}})$), producing quadratic $\mathcal{O}(p_{\mathrm{leak}}^2\rho^2)$ forgetting, whereas Adam divides by second-moment scale $\sqrt{\hat{v}} \propto p_{\mathrm{leak}}|\bar{g}_{i,\mathrm{leak}}|$, lifting leaked steps back to $\Theta(\eta)$.
+\end{proof}
+
+\subsection{Live Float64 Verification Ledger and Implementation Hygiene}
+
+Table~\ref{tab:num_verify} summarizes mechanical verification of Theorems~\ref{thm:plasticity}--\ref{thm:ufr} in \texttt{float64} PyTorch on a live three-layer Pre-RMSNorm SwiGLU tail plus real cached Gemma Scope~2, Matryoshka 32k, and Gemma Scope~1 decoder matrices ($4/4$ passed with planted negative controls). All prefix activation caches ($H^{(\ell)}$ and base logits) are constructed strictly under \texttt{torch.no\_grad()}, safe norms mask $r^2 > 10^{-24}$ prior to square roots to avoid zero-input \texttt{NaN} gradients, and every live evaluation runs under the two-pass BF16 consensus guard with FP32 \texttt{lm\_head} fallback ($7{,}160$ calls per model, $0$ uncaught anomalies).
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.91}
+\caption{Consolidated \texttt{float64} PyTorch and real-SAE numerical verification of Theorems~\ref{thm:plasticity}--\ref{thm:ufr} with planted negative controls ($4/4$ passed).}
+\label{tab:num_verify}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cllc@{}}
+\toprule
+\textbf{Thm.} & \textbf{Live \texttt{float64} + Real-SAE Quantitative Result} & \textbf{Planted Negative Control (Confirmed Failure)} & \textbf{Status} \\
+\midrule
+\textbf{1} & Linear max err $<10^{-12}$; nested $m=4\dots 64$ $\cos\theta: 0.2789\to 0.7806$; $5{,}000$-draw & Unconstrained $\R^d$ exceeds $D_8$ linear max by $2.50\times$ & PASS \\
+ & isotropic $K=8$: $0.006910$/$0.003475$ vs.\ $K/d$ ($0.006944$/$0.003472$); Matryoshka $6\times 64$ op $0.389$. & ($0.3932$ vs.\ $0.1570$). & \\
+\textbf{2} & $1/\cos\theta_{32}$ err $2.22\times 10^{-16}$; Pyth.\ err $8.88\times 10^{-16}$; Step-1 diff $0.00$; $\gamma_{\mathrm{AR}}=0.85$ drift cut & Persistent $\lambda=0$ stalls at floor $1.666$ ($\gamma=0.85$) & PASS \\
+ & $1{,}435\times$ ($s_0=3$); Step-20 KL cut $2.400\times 10^7\times$ vs.\ exact $e^{17}=2.415\times 10^7\times$ ($0.66\%$ diff). & and explodes to $126.3$ ($\gamma=1.08$). & \\
+\textbf{3} & $N=16$ (4 conflicting pairs): Hybrid+$T_0$ ParaRec $0.992$, PairColl $0.014$ ($35\times<$ SAE), & GRACE-tight ParaRec $0.046$; GRACE-loose NearMiss-FP & PASS \\
+ & NearMiss-FP $0.000$, dormant gate $0.000$; soft overshoot $625.7\times$ lower squared gate vs.\ GRACE. & $0.334$--$0.426$; coarse SAE PairColl $0.497$. & \\
+\textbf{4} & Real GS2 L17 384-atom bank (200 masks): emp.\ $q_{\mathrm{out}}=0.999896$, conduit $0.9484$, $W_2$ overlap & Random sparse percolates $92.2\%$ of $W_2$; Adam & PASS \\
+ & $92.2\%$ vs.\ $0.0\%$ (UFR); high/low $\rho$ ratio $693\times$; $6.25\%$ leak: Adam $1.08\times$ vs.\ SGD $2.85\times$ ($7.68\times$ cut). & amplifies $6.25\%$ leak $7.68\times$ relative to SGD. & \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ============================================================================
+\section{Pre-Flight Calibration, Diagnostic Contrast, and Extended 5-Seed Statistics}
+\label{app:stats}
+
+Table~\ref{tab:preflight} reports all pre-flight verification gates prior to 5-seed execution ($19.9$~s total, zero downloads, zero SHA-256 overlap across 19 buckets). Table~\ref{tab:diag_contrast} contrasts the earlier Seed-42 verbatim-memorization diagnostic on Gemma-3-1B against the clean 5-seed disjoint-split benchmark, illustrating why memorization-era $70\%$ ceilings dropped across every continual family once template and continuation reuse were eliminated. Table~\ref{tab:ext_stats} compiles exact paired $2^5$ sign-flip permutation $p$-values (matching exact Wilcoxon signed-rank $p$-values on every $5/5$ comparison), win counts, and $10{,}000$-resample $95\%$ paired bootstrap CIs for all key comparisons across Suites~C1, C2, and~C3.
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.90}
+\caption{Pre-flight calibration and parity gate audit across both frozen LLM stacks (zero uncached downloads, 19 disjoint prompt/continuation buckets, $0$ SHA-256 overlaps, $0$ intra-split duplicates, $0$ prefix shortcuts, $96/96$ near-miss anchors verified).}
+\label{tab:preflight}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Pre-Flight Gate} & \textbf{Gemma-3-1B (L13/L17/L22)} & \textbf{Gemma-2-2B (L20, softcap 30.0)} & \textbf{Target} & \textbf{Status} \\
+\midrule
+Cached SAEs loaded (exact \texttt{b\_dec} guard) & GS2 16k L13/17/22 (\texttt{False}) & Matryoshka 32k (\texttt{True}) + GS1 16k (\texttt{False}) & Exact flags & PASS \\
+Mean hook residual norm $\|h^{(\ell)}\|_2$ & $15{,}773.1$ & $345.7$ ($45.6\times$ norm span) & Scale-invariant & PASS \\
+Single-layer / multi-layer BF16 tail parity & $0.000\times 10^0$ / $0.000\times 10^0$ & $0.000\times 10^0$ / \textendash & $0.000\times 10^0$ & PASS \\
+Token-decay 4-tok target parity ($s_0=3,\lambda=0.5$) & $0.000\times 10^0$ ($\|\Delta h\|=95.0$) & $0.000\times 10^0$ ($\|\Delta h\|=4.5$) & $0.000\times 10^0$ & PASS \\
+Dormant WikiText-2 KL (outside cone / calibrated) & $0.00000$ ($100\%$) / $0.00000$ ($100\%$) & $0.00000$ ($100\%$) / $0.00004$ ($87.5\%$) & $\le 0.01$ & PASS \\
+L20 Cross-SAE coherence ($m=64$ op-norm / base DM) & \textendash & 32k Mat.\ $1.159$ / $0.353$ vs.\ 16k $1.549$ / $0.381$ & Logged & PASS \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.90}
+\caption{Seed-42 verbatim-memorization diagnostic versus strict zero-leakage disjoint 5-seed benchmark on frozen Gemma-3-1B (Layer~17, $T_1 \to T_6$). Removing verbatim split reuse lowers every method's current-task top-1 ceiling to $35\%$--$40\%$ while revealing free-residual dark-matter overfitting ($-2.549$ nat lift) versus positive compact SAE-span generalization ($+1.064$ nat lift).}
+\label{tab:diag_contrast}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{\textbf{Seed-42 Verbatim Diagnostic (Memorization)}} & \multicolumn{4}{c}{\textbf{5-Seed Zero-Leakage Disjoint Splits (Generalization)}} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\textbf{Continual Arm (Gemma-3-1B)} & \textbf{Cur T1} & \textbf{Fin T1} & \textbf{Cur Lift} & \textbf{FgtKL} & \textbf{Cur T1} & \textbf{Fin T1} & \textbf{Cur Lift} & \textbf{FgtKL} \\
+\midrule
+Paper 3 UFR ($K=8$, $\rho_{\mathrm{cal}}$) & $0.255$ & $0.258$ & $+0.007$ & $0.0010$ & $0.224$ & $0.225$ & $+0.003$ & $0.0007$ \\
+Radius-only ($K=8$, $\rho=1.0$) & $0.263$ & $0.253$ & $+0.351$ & $0.1725$ & $0.225$ & $0.225$ & $+0.002$ & $0.0001$ \\
+Dynamic SAE ($m=16$) & $0.469$ & $0.469$ & $+1.813$ & $0.0039$ & $0.345$ & $0.345$ & $+0.821$ & $0.0112$ \\
+Dynamic SAE ($m=64$) & $0.689$ & $0.688$ & $+3.471$ & $0.0117$ & $0.374$ & $0.373$ & $+1.064$ & $0.0284$ \\
+Dynamic SAE ($m=256$) & $0.793$ & $0.790$ & $+4.121$ & $0.0401$ & $0.359$ & $0.361$ & $-0.558$ & $0.1243$ \\
+Free-residual KV ($r=4$, L17) & $0.849$ & $0.850$ & $+4.375$ & $0.0467$ & $0.354$ & $0.354$ & $-2.549$ & $0.1369$ \\
+LoReFT ($r=4$) & $0.544$ & $0.341$ & $+2.953$ & $1.2211$ & $0.384$ & $0.223$ & $-0.103$ & $3.7051$ \\
+Continual O-LoRA-qv & $0.805$ & $0.447$ & $+4.374$ & $1.8054$ & $0.389$ & $0.343$ & $+0.650$ & $0.7784$ \\
+Continual LoRA-qv & $0.858$ & $0.517$ & $+4.601$ & $2.5729$ & $0.383$ & $0.251$ & $+0.170$ & $2.2595$ \\
+Shared-bank UFR vs.\ RandSparse (Adam) & $0.507$/$0.576$ & $0.345$/$0.224$ & $+2.43$/$+2.99$ & $3.70$/$4.61$ & $0.400$/$0.400$ & $0.215$/$0.152$ & \textendash & $5.22$/$3.74$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.89}
+\caption{Extended 5-seed paired statistical audit across Suites~C1, C2, and~C3 ($n=5$ matched seeds; exact $2^5$ sign-flip one-sided $p_{\mathrm{one}}$ and two-sided $p_{\mathrm{two}}$, which coincide with exact Wilcoxon signed-rank $p$-values on all $5/5$ rows, and $10{,}000$-resample $95\%$ paired bootstrap CIs on mean difference $A - B$; on the sole $3/5$ row, exact Wilcoxon is $p_{\mathrm{one}}=0.313, p_{\mathrm{two}}=0.625$).}
+\label{tab:ext_stats}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+\textbf{Suite / Comparison ($A$ vs.\ $B$, Metric)} & \textbf{Model} & \textbf{Mean $A$ vs.\ $B$} & \textbf{Diff ($A-B$)} & \textbf{95\% Bootstrap CI} & \textbf{Wins} & \textbf{$p_{\mathrm{one}}$} & \textbf{$p_{\mathrm{two}}$} \\
+\midrule
+C1: SAE $m=64$ vs.\ O-LoRA (FinT1) & G3 / G2 & $0.373$ vs.\ $0.343$ / $0.403$ vs.\ $0.297$ & $+0.031$ / $+0.106$ & $[+0.025,+0.036]$ / $[+0.093,+0.118]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C1: SAE $m=64$ vs.\ O-LoRA (FgtKL) & G3 / G2 & $0.028$ vs.\ $0.778$ / $0.021$ vs.\ $1.492$ & $-0.750$ / $-1.471$ & $[-0.762,-0.730]$ / $[-1.795,-1.226]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C1: SAE $m=256$ vs.\ LoRA (FinT1) & G3 / G2 & $0.361$ vs.\ $0.251$ / $0.414$ vs.\ $0.169$ & $+0.110$ / $+0.246$ & $[+0.097,+0.126]$ / $[+0.234,+0.258]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C1: SAE $m=256$ vs.\ LoReFT (FinT1) & G3 / G2 & $0.361$ vs.\ $0.223$ / $0.414$ vs.\ $0.203$ & $+0.138$ / $+0.211$ & $[+0.109,+0.167]$ / $[+0.186,+0.242]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C1: SAE $m=64$ vs.\ Free $r=4$ (Lift) & G3 / G2 & $+1.064$ vs.\ $-2.549$ / $+1.299$ vs.\ $-0.962$ & $+3.613$ / $+2.261$ & $[+3.297,+3.947]$ / $[+2.078,+2.490]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C1: 32k Matryoshka vs.\ 16k GS1 (FinT1) & G2 L20 & $0.414$ vs.\ $0.386$ & $+0.028$ & $[+0.023,+0.035]$ & $5/5$ & $0.031$ & $0.063$ \\
+C1: SAE Const.\ vs.\ Free $r=4$ (rep3) & G3 / G2 & $0.307$ vs.\ $0.397$ / $0.289$ vs.\ $0.440$ & $-0.090$ / $-0.150$ & $[-0.166,-0.022]$ / $[-0.240,-0.071]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C1: Free $r=4$ Decay vs.\ Const.\ (rep3) & G3 / G2 & $0.204$ vs.\ $0.397$ / $0.075$ vs.\ $0.440$ & $-0.194$ / $-0.364$ & $[-0.279,-0.095]$ / $[-0.415,-0.314]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+\midrule
+C2: Hybrid vs.\ WISE (FinT1) & G3 / G2 & $0.255$ vs.\ $0.169$ / $0.283$ vs.\ $0.180$ & $+0.086$ / $+0.103$ & $[+0.072,+0.098]$ / $[+0.095,+0.113]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C2: Hybrid vs.\ GRACE tight (ParaT1) & G3 / G2 & $0.203$ vs.\ $0.177$ / $0.230$ vs.\ $0.208$ & $+0.026$ / $+0.022$ & $[+0.021,+0.031]$ / $[+0.021,+0.024]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C2: Hybrid vs.\ O-LoRA (NM-KL) & G3 / G2 & $0.077$ vs.\ $0.683$ / $0.075$ vs.\ $0.957$ & $-0.606$ / $-0.882$ & $[-0.657,-0.554]$ / $[-1.043,-0.748]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C2: Pure LDA vs.\ Hybrid (NM-KL) & G3 / G2 & $0.028$ vs.\ $0.077$ / $0.030$ vs.\ $0.075$ & $-0.050$ / $-0.045$ & $[-0.053,-0.047]$ / $[-0.048,-0.040]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+\midrule
+C3: UFR vs.\ RandSparse (Adam FinT1) & G3 / G2 & $0.215$ vs.\ $0.152$ / $0.348$ vs.\ $0.315$ & $+0.063$ / $+0.033$ & $[+0.039,+0.088]$ / $[+0.023,+0.046]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C3: UFR vs.\ RandSparse (Adam BWT) & G3 / G2 & $-0.185$ vs.\ $-0.247$ / $-0.062$ vs.\ $-0.105$ & $+0.062$ / $+0.042$ & $[+0.041,+0.082]$ / $[+0.034,+0.051]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C3: UFR $+5\%$ bridge vs.\ UFR (FinT1) & G3 / G2 & $0.147$ vs.\ $0.215$ / $0.314$ vs.\ $0.348$ & $-0.068$ / $-0.035$ & $[-0.104,-0.042]$ / $[-0.044,-0.026]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C3: UFR SGD vs.\ UFR Adam (FgtKL) & G3 / G2 & $0.571$ vs.\ $5.218$ / $0.401$ vs.\ $0.606$ & $-4.647$ / $-0.205$ & $[-5.121,-4.232]$ / $[-0.301,-0.128]$ & $5/5$ / $5/5$ & $0.031$ / $0.031$ & $0.063$ / $0.063$ \\
+C3: UFR vs.\ RandSparse (SGD FgtKL) & G3 / G2 & $0.571$ vs.\ $0.647$ / $0.401$ vs.\ $0.608$ & $-0.076$ / $-0.207$ & $[-0.278,+0.141]$ / $[-0.274,-0.163]$ & $3/5$ / $5/5$ & $0.281$ / $0.031$ & $0.563$ / $0.063$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\FloatBarrier
+
+% ============================================================================
+\section{Cross-Architecture Replication and Generation Excerpts}
+\label{app:visuals}
+
+Figure~\ref{fig:cross_model} plots every matched arm across Suites~C1, C2, and~C3 ($31$ paired arms) between Gemma-3-1B and Gemma-2-2B. Rank ordering correlates strongly across both architectures despite their $45.6\times$ residual norm gap, different SAE families, and Gemma-2 logit softcapping (Spearman $\rho = 0.554, p = 0.0012$ on retained top-1 accuracy; $\rho = 0.713, p = 6.7\times 10^{-6}$ on forgetting KL). Table~\ref{tab:samples} presents verbatim Seed-42 48-token greedy continuations from Suites~C1 and~C2 illustrating persistent dark-matter repetition looping, exact target-window token-decay restoration, continual LoRA/O-LoRA collapse, and off-topic exact preservation.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_cross_model.png}
+\caption{Cross-model arm-level replication across 31 matched arms spanning Suites~C1, C2, and~C3 between frozen Gemma-3-1B and frozen Gemma-2-2B. Dashed line shows $y=x$. (A)~Retained top-1 accuracy (Spearman $\rho = 0.554, p = 0.0012$). (B)~Prior-task forgetting KL on a log-log scale (Spearman $\rho = 0.713, p = 6.7\times 10^{-6}$).}
+\label{fig:cross_model}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{0.92}
+\caption{Verbatim Seed-42 48-token greedy continuations at Step~$T_6$ (Suite~C1) and Step~$T_{12}$ (Suite~C2) showing persistent dark-matter looping, zero-retrain target-window token-decay rescue ($s_0=3, \lambda=0.5$), continual PEFT collapse, and off-topic preservation.}
+\label{tab:samples}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{14.1cm} @{}}
+\toprule
+\textbf{Arm / Suite} & \textbf{Verbatim Continuation Excerpt (Seed 42)} \\
+\midrule
+\multicolumn{2}{@{} >{\raggedright\arraybackslash}p{17.2cm} @{}}{\textit{Suite C1 On-Topic Prompt (Gemma-2-2B): ``Spectroscopic and photometric measurements of the ultra-short-period rocky exoplanet semimajor axis yield''}} \\
+\midrule
+Ungrafted Base & \texttt{a mass of 1.25 +/- 0.15 M\_earth, a radius of 1.15 +/- 0.05 R\_earth, and a density of 2.9 +/- ...} \\
+Dynamic SAE (Const.) & \texttt{4.22 +/- 0.05 1.72 +/- 0.05 1.72 +/- 0.05 1.72 +/- 0.05 1.7...} \\
+Dynamic SAE (Decay) & \texttt{4.22 +/- 0.02 AU and 1.01 +/- 0.01 AU, respectively. The planet is located in the habitable zone of its host star...} \\
+Free-resid.\ $r=4$ (Const.) & \texttt{4.244444444444444444444444444444444444444444444} \\
+Free-resid.\ $r=4$ (Decay) & \texttt{4.24 +/- 0.04 AU and orbital period of 1.01 +/- 0.01 days. The planet is located in the habitable zone of its host star...} \\
+Cumulative O-LoRA-qv & \texttt{eccentricity eccentricity term unity. adiabatic torque torque torque torque torque torque torque torque...} \\
+Continual LoRA-qv & \texttt{an orbital eccentricity close-out} \textit{[followed by 42 repeated hyphen tokens]} \\
+\midrule
+\multicolumn{2}{@{} >{\raggedright\arraybackslash}p{17.2cm} @{}}{\textit{Suite C1 On-Topic Prompt (Gemma-3-1B): ``Given the formal mathematical premise that the derivative is strictly positive throughout an open interval.''}} \\
+\midrule
+Dynamic SAE (Const.) & \texttt{Therefore, by triangle inequality, by triangle inequality, by triangle inequality, by triangle inequality...} \\
+Dynamic SAE (Decay) & \texttt{Therefore, by triangle inequality, the derivative of f(x) is strictly positive. The derivative of f(x) is f'(x).} \\
+Free-resid.\ $r=4$ (Const.) & \texttt{Therefore, by Bezout's identity, by Lagrange's theorem, by Lagrange's mean value theorem, by Lagrange's mean value theorem...} \\
+Free-resid.\ $r=4$ (Decay) & \texttt{Therefore, by Bezout's identity, the derivative of the function is strictly positive. The derivative of a function is strictly positive if...} \\
+Continual LoRA-qv & \texttt{...recursive formula implies recursive recursive recursive recursive recursive recursive recursive recursive...} \\
+\midrule
+\multicolumn{2}{@{} >{\raggedright\arraybackslash}p{17.2cm} @{}}{\textit{Suite C2 Step-$T_{12}$ Off-Topic WikiText-2 Prompt (Gemma-3-1B): ``Group H is centered on a large plaza to the north of the Great Plaza . It is bordered by temples dating to the Late Classic .''}} \\
+\midrule
+Base / SAE Hybrid (Decay) & \texttt{The plaza is surrounded by a large, open-air market . The plaza is the site of the annual Festival of the Dead . The Great Plaza is...} (Exact bitwise match) \\
+Continual LoRA-qv & \texttt{The temple is a large, low-relief temple with a large, low-relief temple on the north side. The temple is a large, low-relief temple...} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\end{document}
