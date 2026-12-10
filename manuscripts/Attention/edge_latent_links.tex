@@ -56,7 +56,7 @@ In the gauge-covariant attention construction of the companion manuscript, every
 \section{Introduction}
 \label{sec:intro}
 
-The companion manuscript, \emph{Gauge-Covariant Gaussian Attention through Lie-Algebra Links} (file \texttt{GL(K)\_attention\_v2.tex}, cited below by its theorem and equation numbers), places group-valued links $\Theta_{ij}=U_ie^{L_{ij}}U_j^{-1}$ on the communication graph of a transformer layer (Definition~\Mref{def:lie_link}) and shows that, for tiled heads with routing kept outside the exponent, the routed message is a routed oblique projection followed by transport by $e^{L}$ (Theorem~\Mref{thm:routed_transport}). The evaluated model shares one generator per layer, $L_{ij}=L=OT$. With a shared generator, every triangle holonomy $\Theta_{ik}^{-1}\Theta_{ij}\Theta_{jk}$ is conjugate to $e^{L}$ (Section~\Mref{sec:lie_holonomy}), so the link field of a layer has exactly one holonomy class. Edge dependence is the natural next step, and the supplement develops it as a latent generator per edge with a normalized prior and a curvature energy (Section~\Sref{sec:latent_links}), at a cost of order $N_\ell N^2K^3$ per inference step.
+The companion manuscript, \emph{Gauge-Covariant Gaussian Attention through Lie-Algebra Links} (file \texttt{GL(K)\_attention\_v2.tex}, cited below by its theorem and equation numbers), places group-valued links $\Theta_{ij}=U_ie^{L_{ij}}U_j^{-1}$ on the communication graph of a transformer layer (Definition~\Mref{def:lie_link}) and shows that, for tiled heads with routing kept outside the exponent, the routed message is a routed oblique projection followed by transport by $e^{L}$ (Proposition~\Mref{thm:routed_transport}). The evaluated model shares one generator per layer, $L_{ij}=L=OT$. With a shared generator, every triangle holonomy $\Theta_{ik}^{-1}\Theta_{ij}\Theta_{jk}$ is conjugate to $e^{L}$ (Section~\Mref{sec:lie_holonomy}), so the link field of a layer has exactly one holonomy class. Edge dependence is the natural next step, and the supplement develops it as a latent generator per edge with a normalized prior and a curvature energy (Section~\Sref{sec:latent_links}), at a cost of order $N_\ell N^2K^3$ per inference step.
 
 This note makes that program computable in a causal language model and records the implementation. Section~\ref{sec:edge} defines edge-dependent links with amortized rank-$r$ factors in two modes, a curved mode and a pure-gauge control, and derives their message and predictive covariance. Section~\ref{sec:latent} promotes the receiver factor to a latent variable, derives the per-receiver energy, analyzes the inference iteration, and adds the loop prior. Section~\ref{sec:impl} maps the mathematics to configuration keys, code, and tests, and Section~\ref{sec:costs} records parameter counts, timings, and memory. Section~\ref{sec:scope} states what has and has not been established. Throughout, the link field, its factors, and the latent inference are computations of the layer as one system, which holds the reference moments of both endpoints of every edge; the words receiver and sender name the two index roles on an edge, so that a statement that one of them chooses something says which endpoint's factor determines it, and no token is treated as an agent with a private belief or frame.
 
@@ -66,7 +66,7 @@ We follow the companion manuscript. Token $i$ has a frame $U_i\in\GL(K)$, a loca
 L=OT,\qquad F=e^{L},\qquad R=T^{-1},\qquad \Ot=FR=e^{L}T^{-1},\qquad \Pi_h=R_hT_h,
 \label{eq:notation}
 \end{equation}
-where $R_h\in\R^{K\times d}$ is the column block of $R$ belonging to head $h$, so that $\Ot_h=FR_h$ is the exponential-chart receiving map of head $h$ (Eq.~\Mref{eq:lie_three_charts}) and the $\Pi_h$ are the oblique head projectors of Eq.~\Mref{eq:routed_projectors}. Routing weights $\beta_{ij}^{(h)}\ge0$ are row-stochastic and causal, $\beta_{ij}^{(h)}=0$ for $j>i$, and $\Pi(\boldsymbol\beta_{ij})=\sum_h\beta_{ij}^{(h)}\Pi_h$. The head values and pooled values are $v_j^h=T_h\xi_j$ and $z_i^h=\sum_j\beta_{ij}^{(h)}v_j^h$, and $z_i$ stacks the $z_i^h$. The residual coefficient is $r\in\{0,1\}$. In this notation the exponential-chart message of Theorem~\Mref{thm:routed_transport} is
+where $R_h\in\R^{K\times d}$ is the column block of $R$ belonging to head $h$, so that $\Ot_h=FR_h$ is the exponential-chart receiving map of head $h$ (Eq.~\Mref{eq:lie_three_charts}) and the $\Pi_h$ are the oblique head projectors of Eq.~\Mref{eq:routed_projectors}. Routing weights $\beta_{ij}^{(h)}\ge0$ are row-stochastic and causal, $\beta_{ij}^{(h)}=0$ for $j>i$, and $\Pi(\boldsymbol\beta_{ij})=\sum_h\beta_{ij}^{(h)}\Pi_h$. The head values and pooled values are $v_j^h=T_h\xi_j$ and $z_i^h=\sum_j\beta_{ij}^{(h)}v_j^h$, and $z_i$ stacks the $z_i^h$. The residual coefficient is $c_{\mathrm{res}}\in\{0,1\}$. In this notation the exponential-chart message of Proposition~\Mref{thm:routed_transport} is
 \begin{equation}
 \tilde m_i=\sum_jF\Pi(\boldsymbol\beta_{ij})\xi_j=\Ot z_i,\qquad m_i=U_i\tilde m_i.
 \label{eq:base_message}
@@ -122,7 +122,7 @@ g_i=\exp(AB_i^\top)=I+A\varphi_1(B_i^\top A)B_i^\top,\qquad \Phi_{ij}=-\varphi_1
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-Lemma~\Mref{lem:lie_lowrank} states $\exp(\mathsf A\mathsf B)=I+\mathsf A\varphi_1(\mathsf B\mathsf A)\mathsf B$ for $\mathsf A\in\R^{K\times r}$ and $\mathsf B\in\R^{r\times K}$. With $\mathsf A=A_i$ and $\mathsf B=B_j^\top$ it gives item 1, and $\det e^X=e^{\tr X}$ with $\tr(A_iB_j^\top)=\tr(B_j^\top A_i)$ gives the determinant. With $\mathsf A=A$ and $\mathsf B=-B_j^\top$ it gives $\exp(-AB_j^\top)=I-A\varphi_1(-B_j^\top A)B_j^\top=E_{ij}$, and $\exp(-AB_j^\top)=\exp(AB_j^\top)^{-1}=g_j^{-1}$, which is item 2. For item 3, $B=0$ gives $E_{ij}=I$ and $g_i=I$.
+Remark~\Mref{lem:lie_lowrank} states $\exp(\mathsf A\mathsf B)=I+\mathsf A\varphi_1(\mathsf B\mathsf A)\mathsf B$ for $\mathsf A\in\R^{K\times r}$ and $\mathsf B\in\R^{r\times K}$. With $\mathsf A=A_i$ and $\mathsf B=B_j^\top$ it gives item 1, and $\det e^X=e^{\tr X}$ with $\tr(A_iB_j^\top)=\tr(B_j^\top A_i)$ gives the determinant. With $\mathsf A=A$ and $\mathsf B=-B_j^\top$ it gives $\exp(-AB_j^\top)=I-A\varphi_1(-B_j^\top A)B_j^\top=E_{ij}$, and $\exp(-AB_j^\top)=\exp(AB_j^\top)^{-1}=g_j^{-1}$, which is item 2. For item 3, $B=0$ gives $E_{ij}=I$ and $g_i=I$.
 \end{proof}
 
 In the curved mode the edge part $E_{ij}-I=A_i\varphi_1(B_j^\top A_i)B_j^\top$ has rank at most $r$, it acts as the identity on the orthogonal complement of $\operatorname{im}B_j$, and its image lies in $\operatorname{im}A_i$. The receiver chooses where the edge writes and the sender chooses what the edge reads, the same split that Proposition~\Mref{prop:lie_split} establishes for the head structure of the shared link.
@@ -200,9 +200,9 @@ The curved mode needs one $r\times r$ matrix function per causal edge and no $K\
 
 \subsection{Moment-matched covariance}
 
-The predictive kernel of item 2 of Theorem~\Mref{thm:probabilistic_status} is stated for edge-dependent head maps $M^{(h)}_{iJ}$; with the maps of Definition~\ref{def:edge_link} it reads, in reference coordinates,
+The predictive kernel of item 2 of Proposition~\Mref{thm:probabilistic_status} is stated for edge-dependent head maps $M^{(h)}_{iJ}$; with the maps of Definition~\ref{def:edge_link} it reads, in reference coordinates,
 \begin{equation}
-k_i'\mid k,J_i\sim\Gauss\Bigl(rk_i+\sum_hG_{iJ_i^{(h)}}\Pi_hk_{J_i^{(h)}},\widetilde Q_i\Bigr),
+k_i'\mid k,J_i\sim\Gauss\Bigl(c_{\mathrm{res}}k_i+\sum_hG_{iJ_i^{(h)}}\Pi_hk_{J_i^{(h)}},\widetilde Q_i\Bigr),
 \label{eq:edge_kernel}
 \end{equation}
 with independent head labels of laws $\beta_i^{(h)}$ and independent source states $k_j\sim\Gauss(\xi_j,C_j)$.
@@ -212,7 +212,7 @@ with independent head labels of laws $\beta_i^{(h)}$ and independent source stat
 The covariance of $k_i'$ under Eq.~\eqref{eq:edge_kernel} is
 \begin{equation}
 \begin{aligned}
-C_i^{\mathrm{att}}={}&\widetilde Q_i+r\Bigl[C_i+\sum_h\beta_{ii}^{(h)}\bigl(G_{ii}\Pi_hC_i+C_i\Pi_h^\top G_{ii}^\top\bigr)\Bigr]+\sum_j\sum_{h,h'}c_{ij}^{hh'}G_{ij}\Pi_hC_j\Pi_{h'}^\top G_{ij}^\top\\
+C_i^{\mathrm{att}}={}&\widetilde Q_i+c_{\mathrm{res}}\Bigl[C_i+\sum_h\beta_{ii}^{(h)}\bigl(G_{ii}\Pi_hC_i+C_i\Pi_h^\top G_{ii}^\top\bigr)\Bigr]+\sum_j\sum_{h,h'}c_{ij}^{hh'}G_{ij}\Pi_hC_j\Pi_{h'}^\top G_{ij}^\top\\
 &+\sum_h\Bigl[\sum_j\beta_{ij}^{(h)}n_{ij}^{h}n_{ij}^{h\top}-\bar n_i^{h}\bar n_i^{h\top}\Bigr],
 \end{aligned}
 \label{eq:edge_covariance}
@@ -220,10 +220,10 @@ C_i^{\mathrm{att}}={}&\widetilde Q_i+r\Bigl[C_i+\sum_h\beta_{ii}^{(h)}\bigl(G_{i
 with $c_{ij}^{hh}=\beta_{ij}^{(h)}$, $c_{ij}^{hh'}=\beta_{ij}^{(h)}\beta_{ij}^{(h')}$ for $h\ne h'$, $n_{ij}^h=G_{ij}\Pi_h\xi_j$, and $\bar n_i^h=\sum_j\beta_{ij}^{(h)}n_{ij}^h$.
 \end{proposition}
 \begin{proof}
-Write $\nu_i=\sum_hG_{iJ^{(h)}}\Pi_hk_{J^{(h)}}$, dropping the receiver index on the labels. By the law of total covariance, $\Cov(k_i')=\widetilde Q_i+\Cov(rk_i+\nu_i)$, and $\Cov(rk_i)=r^2C_i=rC_i$ for $r\in\{0,1\}$. Given the labels, $\nu_i$ is linear in independent Gaussian states, so $\E[\Cov(\nu_i\mid J)]=\sum_{h,h'}\E\bigl[\mathbf 1\{J^{(h)}=J^{(h')}\}G_{iJ^{(h)}}\Pi_hC_{J^{(h)}}\Pi_{h'}^\top G_{iJ^{(h)}}^\top\bigr]$, and the probability that heads $h$ and $h'$ both select $j$ is $c_{ij}^{hh'}$. The conditional mean $\E[\nu_i\mid J]=\sum_hn_{iJ^{(h)}}^h$ is a sum of independent terms, one per head, so its covariance is the sum of the per-head covariances $\sum_j\beta_{ij}^{(h)}n_{ij}^hn_{ij}^{h\top}-\bar n_i^h\bar n_i^{h\top}$. Finally, $k_i$ enters $\nu_i$ only on the events $J^{(h)}=i$, so $\Cov(rk_i,\nu_i)=r\sum_h\beta_{ii}^{(h)}C_i\Pi_h^\top G_{ii}^\top$.
+Write $\nu_i=\sum_hG_{iJ^{(h)}}\Pi_hk_{J^{(h)}}$, dropping the receiver index on the labels. By the law of total covariance, $\Cov(k_i')=\widetilde Q_i+\Cov(c_{\mathrm{res}}k_i+\nu_i)$, and $\Cov(c_{\mathrm{res}}k_i)=c_{\mathrm{res}}^2C_i=c_{\mathrm{res}}C_i$ for $c_{\mathrm{res}}\in\{0,1\}$. Given the labels, $\nu_i$ is linear in independent Gaussian states, so $\E[\Cov(\nu_i\mid J)]=\sum_{h,h'}\E\bigl[\mathbf 1\{J^{(h)}=J^{(h')}\}G_{iJ^{(h)}}\Pi_hC_{J^{(h)}}\Pi_{h'}^\top G_{iJ^{(h)}}^\top\bigr]$, and the probability that heads $h$ and $h'$ both select $j$ is $c_{ij}^{hh'}$. The conditional mean $\E[\nu_i\mid J]=\sum_hn_{iJ^{(h)}}^h$ is a sum of independent terms, one per head, so its covariance is the sum of the per-head covariances $\sum_j\beta_{ij}^{(h)}n_{ij}^hn_{ij}^{h\top}-\bar n_i^h\bar n_i^{h\top}$. Finally, $k_i$ enters $\nu_i$ only on the events $J^{(h)}=i$, so $\Cov(c_{\mathrm{res}}k_i,\nu_i)=c_{\mathrm{res}}\sum_h\beta_{ii}^{(h)}C_i\Pi_h^\top G_{ii}^\top$.
 \end{proof}
 
-The argument never uses that the head maps are the same on every edge, which is why Theorem~\Mref{thm:probabilistic_status} already covers this case; at $G_{ij}=F$ Eq.~\eqref{eq:edge_covariance} is Eq.~\Mref{eq:predictive_kernel} of the companion manuscript with $M_h=F\Pi_h$.
+The argument never uses that the head maps are the same on every edge, which is why Proposition~\Mref{thm:probabilistic_status} already covers this case; at $G_{ij}=F$ Eq.~\eqref{eq:edge_covariance} is Eq.~\Mref{eq:predictive_kernel_covariance} of the companion manuscript with $M_h=F\Pi_h$.
 
 \paragraph{Factored evaluation.}
 Since $G_{ij}\Pi_h=g_iF\bigl(R_h+A_i\Phi_{ij}(\Bt_j)_h^\top\bigr)T_h$ and $n_{ij}^h=g_iF(R_hv_j^h+A_i\Phi_{ij}p_j^h)$, every term of Eq.~\eqref{eq:edge_covariance} other than the floor and the residual has the form $g_iF(\cdots)F^\top g_i^\top$. With the head-pair source blocks $s_j^{hh'}=T_hC_jT_{h'}^\top$, the spread $\widetilde\Sigma_i^h=\sum_j\beta_{ij}^{(h)}v_j^hv_j^{h\top}-z_i^hz_i^{h\top}$, and $q_i^h=\sum_j\beta_{ij}^{(h)}\Phi_{ij}p_j^h$, put
@@ -234,7 +234,7 @@ Y_i={}&\sum_j\Phi_{ij}\Bigl[\sum_{h,h'}c_{ij}^{hh'}(\Bt_j)_h^\top s_j^{hh'}(\Bt_
 \end{align}
 with $P_i\in\R^{K\times K}$, $X_i\in\R^{r\times K}$, and $Y_i\in\R^{r\times r}$. Expanding the products gives
 \begin{equation}
-C_i^{\mathrm{att}}=\widetilde Q_i+r\bigl[C_i+\Xi_i+\Xi_i^\top\bigr]+g_iF\bigl(P_i+A_iX_i+X_i^\top A_i^\top+A_iY_iA_i^\top\bigr)F^\top g_i^\top,
+C_i^{\mathrm{att}}=\widetilde Q_i+c_{\mathrm{res}}\bigl[C_i+\Xi_i+\Xi_i^\top\bigr]+g_iF\bigl(P_i+A_iX_i+X_i^\top A_i^\top+A_iY_iA_i^\top\bigr)F^\top g_i^\top,
 \label{eq:factored_covariance}
 \end{equation}
 with $\Xi_i=\sum_h\beta_{ii}^{(h)}G_{ii}\Pi_hC_i$. The term $FP_iF^\top=\sum_{h,g}\Ot_hP_i^{hg}\Ot_g^\top$ is the existing exponential-chart covariance, and the edge correction is $\hat A_i\hat X_i^\top+\hat X_i\hat A_i^\top+\hat A_iY_i\hat A_i^\top$ with $\hat A_i=FA_i=\Ot TA_i$ and $\hat X_i=FX_i^\top$, which is formed through the head blocks of $\Ot$ without a dense $K\times K$ intermediate per edge.
@@ -274,7 +274,7 @@ optionally multiplied by the loop factor of Section~\ref{sec:loops}. In a causal
 
 \begin{proposition}[Profiled transport energy]
 \label{prop:profiled}
-Let $\nu_i^{\mathrm{tot}}=rk_i+\sum_hG_{iJ^{(h)}}\Pi_hk_{J^{(h)}}$ be the random kernel mean, with mean $\bar m_i$ and covariance $V_i(A_i)$ under $q$, and let $q'$ be independent of $(k,J)$. Then
+Let $\nu_i^{\mathrm{tot}}=c_{\mathrm{res}}k_i+\sum_hG_{iJ^{(h)}}\Pi_hk_{J^{(h)}}$ be the random kernel mean, with mean $\bar m_i$ and covariance $V_i(A_i)$ under $q$, and let $q'$ be independent of $(k,J)$. Then
 \begin{equation}
 \min_{\nu,S\succ0}\Bigl\{\E_{q\otimes q'}\bigl[-\log\Gauss(k_i';\nu_i^{\mathrm{tot}},Q_i)\bigr]-\mathcal H[q']\Bigr\}=\tfrac12\tr\bigl(Q_i^{-1}V_i(A_i)\bigr)+\mathrm{const},
 \label{eq:profiled}
