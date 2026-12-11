@@ -42,3 +42,7 @@ Each module names the parent file as its TeX root. Section numbers in the publis
 - 35_section.tex: Beyond Mean Field: Correlated Posteriors, the Nested Bound, and Fluctuation Corrections
 - 36_section.tex: Gibbs Ensembles, Exact Reduction, and Approximation Error
 - 37_section.tex: Notation and Conventions
+
+## Reading pointer for agents
+
+Before treating information-accumulation clocks as missing or new, read `17_section.tex`: "Time as Registered Change: The Information Clock" (`sec:time_info`) and its subsection "The scale-dependent clock" (`sec:scale_dependent_time`). They already discuss KL updates, Bateson's difference that makes a difference, coherent and idiosyncratic update aggregation (`eq:coherent_fraction`), and the conditional collective clock slowdown (`prop:meta_clock_slowdown`). Read them alongside the covariance-aggregation convention. PIFB2 is a motivating collection of ideas with mixed levels of development; assess each claim against its own derivation before relying on it.
