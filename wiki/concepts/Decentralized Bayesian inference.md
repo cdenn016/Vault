@@ -10,7 +10,7 @@ tags:
   - project/multi-agent
 status: draft
 created: 2026-08-10
-updated: 2026-11-18
+updated: 2026-12-13
 ---
 
 # Decentralized Bayesian inference
@@ -85,3 +85,4 @@ Consensus on information contributions, in which each agent holds the informatio
 - [[Conservative information fusion]]
 - [[Gaussian Belief Propagation]]
 - [[Non-Bayesian social learning]]
+- [[Multi-agent debate]]

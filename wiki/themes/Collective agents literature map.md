@@ -12,7 +12,7 @@ tags:
   - project/social-physics
 status: draft
 created: 2026-11-10
-updated: 2026-11-18
+updated: 2026-12-13
 ---
 
 # Collective agents literature map
@@ -366,6 +366,20 @@ Selection among collectives is treated with the Price equation and with models o
 - [[harman-2020-when-science-mirrors]] (Harman 2020): A historical article on the origins of the Price equation, arguing that George Price's turn to mathematical population genetics was connected to his personal life.
 - [[bourrat-2022-tradeoff-breaking-model]] (Bourrat et al. 2022): A mathematical and conceptual analysis arguing that particle and collective fitness cannot decouple in evolutionary transitions in individuality, and proposing trait tradeoffs and their breaking as the description of such a transition.
 
+## Language-model agents: debate and latent channels (added December 13, 2026)
+
+These nine sources were added after the original map and are not counted in its total. They concern collectives whose members are language models. One group studies exchange in text and whether it adds anything beyond voting; the other studies exchange of internal vectors and the maps that make one model's coordinates readable by another. Each note was written from the abstract and the sections named in it. Synthesis: [[Multi-agent debate]] and [[Latent communication between language models]].
+
+- [[du-2023-multiagent-debate]] (Du et al. 2023): Several instances of a language model propose answers, read one another's reasoning and revise over rounds; the paper reports gains in reasoning and factual validity over single-model baselines.
+- [[choi-2025-debate-or-vote]] (Choi et al. 2025): Majority voting accounts for most of the gain attributed to debate, and in a stochastic-process model the agents' belief trajectories form a martingale, so the exchange alone does not raise expected correctness.
+- [[wynn-2025-talk-isnt-always-cheap]] (Wynn et al. 2025): In groups that mix stronger and weaker models, accuracy can fall over debate rounds, with more changes from correct to incorrect than the reverse.
+- [[pham-2024-cipher-debate-embeddings]] (Pham et al. 2024): Debaters exchange the probability-weighted average of token embeddings instead of sampled tokens, which requires a shared vocabulary.
+- [[ramesh-2025-communicating-activations]] (Ramesh and Li 2025): One model's intermediate activation is grafted into another's forward pass, with a linear map fitted once per model pair when the activation spaces differ.
+- [[chen-2025-model-stitching-linear-features]] (Chen et al. 2025): Affine maps between residual streams, trained as approximate inverses, carry sparse autoencoders, probes and steering vectors across model sizes within a family.
+- [[moschella-2022-relative-representations]] (Moschella et al. 2022): Representing each sample by cosine similarities to shared anchors gives coordinates invariant to isometries and rescalings of the latent space, which permits zero-shot stitching.
+- [[jha-2025-universal-geometry-embeddings]] (Jha et al. 2025): Text embeddings are translated between model spaces without paired data, through per-model adapters into a shared latent.
+- [[cloud-2025-subliminal-learning]] (Cloud et al. 2025): A student trained on a teacher's semantically unrelated outputs acquires the teacher's traits when the two share a base model, and not reliably otherwise.
+
 ## Related
 
-[[Active inference communication and collective boundaries]] · [[Collective active inference]] · [[Markov Blanket]] · [[Coarse Graining]] · [[Communication-constrained inference]] · [[Graph synchronization and connection Laplacians]] · [[Statistical physics of social systems and collective behavior]]
+[[Multi-agent debate]] · [[Latent communication between language models]] · [[Active inference communication and collective boundaries]] · [[Collective active inference]] · [[Markov Blanket]] · [[Coarse Graining]] · [[Communication-constrained inference]] · [[Graph synchronization and connection Laplacians]] · [[Statistical physics of social systems and collective behavior]]

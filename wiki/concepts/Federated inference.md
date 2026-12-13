@@ -11,7 +11,7 @@ tags:
   - project/social-physics
 status: draft
 created: 2026-11-13
-updated: 2026-11-18
+updated: 2026-12-13
 ---
 
 # Federated inference
@@ -204,6 +204,8 @@ The pages [[Collective active inference]], [[Decentralized Bayesian inference]],
 - [[Active inference communication and collective boundaries]]
 - [[Chris Fields and physics as communication]]
 - [[Collective agents literature map]]
+- [[Multi-agent debate]]
+- [[Latent communication between language models]]
 - [[friston-2024-supervised-structure-learning]]: a separate paper on structure learning with expected-free-energy model priors, not cited by this one.
 
 ## Precision-weighted pooling in a collective-sensing model, November 13, 2026

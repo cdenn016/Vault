@@ -5,10 +5,14 @@ aliases: [field/cs-ml, CS-ML sources, Machine learning MOC, CS/ML MOC]
 tags: [moc]
 status: stable
 created: 2026-06-19
-updated: 2026-11-18
+updated: 2026-12-13
 ---
 
 # CS-ML MOC
+
+## Language-model agent communication, December 13, 2026
+
+[[du-2023-multiagent-debate]], [[choi-2025-debate-or-vote]] and [[wynn-2025-talk-isnt-always-cheap]] cover debate among language-model agents in text and the evidence that the exchange adds little beyond voting or lowers accuracy in mixed groups. [[pham-2024-cipher-debate-embeddings]] and [[ramesh-2025-communicating-activations]] replace text with embeddings or activations. [[chen-2025-model-stitching-linear-features]], [[moschella-2022-relative-representations]] and [[jha-2025-universal-geometry-embeddings]] relate the latent spaces of different models by fitted affine maps, anchor-relative coordinates and a shared latent. [[cloud-2025-subliminal-learning]] shows a channel between models that depends on a shared base model. Synthesis: [[Multi-agent debate]], [[Latent communication between language models]].
 
 
 ## Paper arms run, October 26, 2026

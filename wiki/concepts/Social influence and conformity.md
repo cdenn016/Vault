@@ -5,7 +5,7 @@ aliases: [Conformity, Social influence, Normative and informational influence, S
 tags: [cluster/social-physics, project/social-physics]
 status: stable
 created: 2026-06-19
-updated: 2026-11-18
+updated: 2026-12-13
 ---
 
 # Social influence and conformity
@@ -46,3 +46,4 @@ The boundary cases are where the prose theories add structure. Moscovici, Lage, 
 - [[Echo chambers and polarization]] · [[Community detection and modularity]] — the group-structured, fragmenting regime.
 - [[Belief perseverance and confirmation bias]] — the perseverance side.
 - [[Collective active inference]] — the active-inference reading of coupled conforming agents.
+- [[Multi-agent debate]]: conformity among language-model agents that exchange answers.

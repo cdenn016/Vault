@@ -156,6 +156,8 @@ The discipline facet (`field/*`), orthogonal to topic and project. Each MOC is a
 - [[Neural scaling laws]]
 
 ### Multi-agent dynamics, RG & emergence
+- [[Multi-agent debate]] (language-model agents exchanging answers in text; voting, martingale and degradation findings)
+- [[Latent communication between language models]] (activation and embedding messages; shared parametrization, fitted maps, anchors, hub)
 - [[Community detection and modularity]]
 - [[Geometric singular perturbation theory]]
 - [[Renormalization group flow]]
@@ -409,6 +411,20 @@ The discipline facet (`field/*`), orthogonal to topic and project. Each MOC is a
 - [[Variational autoencoder (VAE)]]
 
 ## 📄 Sources — papers
+
+### Language-model agent communication, December 13, 2026
+
+Nine papers on debate among language-model agents and on latent channels between models, written from abstracts and the sections named in each note; synthesized in [[Multi-agent debate]] and [[Latent communication between language models]].
+
+- [[chen-2025-model-stitching-linear-features]] — Chen et al. (2025), Transferring Linear Features Across Language Models With Model Stitching
+- [[choi-2025-debate-or-vote]] — Choi et al. (2025), Debate or Vote: Which Yields Better Decisions in Multi-Agent Large Language Models?
+- [[cloud-2025-subliminal-learning]] — Cloud et al. (2025), Subliminal Learning: Language Models Transmit Behavioral Traits via Hidden Signals in Data
+- [[du-2023-multiagent-debate]] — Du et al. (2023), Improving Factuality and Reasoning in Language Models through Multiagent Debate
+- [[jha-2025-universal-geometry-embeddings]] — Jha et al. (2025), Harnessing the Universal Geometry of Embeddings
+- [[moschella-2022-relative-representations]] — Moschella et al. (2022), Relative Representations Enable Zero-Shot Latent Space Communication
+- [[pham-2024-cipher-debate-embeddings]] — Pham et al. (2024), Let Models Speak Ciphers: Multiagent Debate through Embeddings
+- [[ramesh-2025-communicating-activations]] — Ramesh and Li (2025), Communicating Activations Between Language Model Agents
+- [[wynn-2025-talk-isnt-always-cheap]] — Wynn et al. (2025), Talk Isn't Always Cheap: Understanding Failure Modes in Multi-Agent Debate
 
 ### Epistemic exploration and open-ended visual evolution, December 2, 2026
 
