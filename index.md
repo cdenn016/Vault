@@ -18,8 +18,14 @@ Catalog of this **LLM-wiki**. See [[CLAUDE|LLM-Wiki Schema]] for conventions (In
 
 ## 📐 Projects
 - [[VFE Transformer Program]]
+- [[Public priority record]] — which program ideas have a public dated DOI record, by first version, and the boundary against Salahshour (2026)
 
 ## 📝 Manuscripts (in preparation)
+- [[dennis-2025-zenodo-participatory-it-from-bit]] — public Zenodo preprint (2025-12-01): belief-carrying agents with gauge frames, KL-softmax coupling, flat versus curved loop transport
+- [[dennis-2025-zenodo-attention-gauge-vfe]] — public Zenodo preprint, five versions 2025-12-01 to 2026-03-12: KL attention from free energy; vertex transport is pure gauge and flat (2026-03-08)
+- [[dennis-2025-zenodo-inertia-of-belief]] — public Zenodo preprint, four versions 2025-12-01 to 2026-01-29: opinion models as free-energy limits; private coordinate systems
+- [[dennis-2025-zenodo-inertial-mass-information]] — public Zenodo preprint (2025-12-01 to 2025-12-04): precision as inertial mass, consensus-defined objectivity
+- [[dennis-2025-zenodo-gauge-transformer-validation]] — public Zenodo preprint (2025-12-01): implemented gauge attention without MLPs
 - [[dennis-2026-glk-attention-v2-rework-2026-10-05]] — main GL(K) attention manuscript rebuilt on October 5, 2026: agents on a bundle over one context, four head interfaces, comparison link, routed-transport theorem with a standard layer as the affine chart; supplement revived as S1 to S10
 - [[dennis-2026-glk-attention-v2-review-2026-10-07]] — October 7, 2026 peer review and revision of the GL(K) manuscript: covariance scoped to the attention operator, exactness rescoped, trained-link claims limited to working precision
 - [[dennis-2026-edge-latent-links]] — working note: edge-dependent links $G_{ij}=g_ie^{L}E_{ij}$ (curved rank-$r$ mode and pure-gauge control), closed-form message and covariance, causal latent receiver factors with natural-gradient inference and a depth-loop prior; implemented in vfe3, no training result
@@ -55,6 +61,7 @@ Catalog of this **LLM-wiki**. See [[CLAUDE|LLM-Wiki Schema]] for conventions (In
 - [[2026-10-21-observer-free-gauge-agent-foundation]] · [[2026-10-21-shared-predictions-from-gauge-model-agreement]] · [[verified-ledger]]
 - MAgent Theory 2.0: [README](manuscripts/MAgent_Theory_2.0/README.md) · [[AUTHORING]] · [[future_TODO]]
 - PIFB2: [README](manuscripts/pifb2/README.md)
+- Attention: [[agent_message_passing_outline]] — outline of the manuscript that will replace the GL(K) attention v2 manuscript: proved statements, hypotheses H1 to H8 with experiment status, section plan and source map
 
 ## 🧩 Themes — cross-paper synthesis
 - [[Epistemic exploration and open-ended visual evolution]] — CPPN-NEAT / Picbreeder, DeLeNoX, Innovation Engines, ASAL, DINOv2/CLIP, BALD, Deep Ensembles, RND, and Expected Free Energy parameter information gain
@@ -411,6 +418,10 @@ The discipline facet (`field/*`), orthogonal to topic and project. Each MOC is a
 - [[Variational autoencoder (VAE)]]
 
 ## 📄 Sources — papers
+
+### Private representations in collectives, December 15, 2026
+
+- [[salahshour-2026-collective-hold-in-common]] — gauge framework for private representations: shareable content as the joint fixed space of loop holonomies; see [[Public priority record]]
 
 ### Language-model agent communication, December 13, 2026
 

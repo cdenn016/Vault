@@ -12,10 +12,14 @@ tags:
   - project/multi-agent
 status: stable
 created: 2026-06-18
-updated: 2026-11-18
+updated: 2026-12-15
 ---
 
 # Holonomy
+
+## What a collective can share: Salahshour 2026, December 15, 2026
+
+[[salahshour-2026-collective-hold-in-common]] applies the kernel relation $\ker L_U\cong\bigcap_C\operatorname{Fix}(H_C)$ to collectives with private representations: under compact, unitary, reciprocal translations the shareable collective patterns are the features every loop holonomy fixes, and shared-frame models are the flat sector $U_{ij}=h_ih_j^{-1}$. Its blind subgroup $K_\mathcal{R}=\bigcap_r\ker\rho_r$ decides when a defect is invisible to the encoded features, the compact counterpart of the unipotent blind spot of class functions on $\mathrm{GL}(K)$ below. Nonunitary, nonreciprocal and learned translations are outside its scope. The program's public statements of the flat sector predate it ([[Public priority record]]).
 
 ## Edge-dependent links: curved mode and pure-gauge control, October 6, 2026
 
@@ -101,6 +105,8 @@ Holonomy surfaces wherever the config commits to a connection or to non-commutin
 
 ## Sources
 
+- [[salahshour-2026-collective-hold-in-common]] — shareable features of a collective as the joint fixed space of loop holonomies (compact, unitary, reciprocal); blind-subgroup criterion; uniform flat fraction $|G|^{-b_1}$.
+- [[dennis-2025-zenodo-attention-gauge-vfe]] — public record (2026-03-08) that vertex transport is pure gauge and automatically flat, and that curvature needs independent edge variables.
 - [[dennis-2026-glk-lie-algebra-links-v2]] — inverse-edge triangle holonomy in the main manuscript; triangle spectrum of the tiled routed links similar to $\boldsymbol\rho_{ijk}T\widetilde O$ in each content-link chart; second-order BCH holonomy (revision drafted by Claude Opus 5.5, float64 checks).
 - [[dennis-2026-dynamic-links]] — class functions on non-compact $\mathrm{GL}(K)$ are blind to unipotent holonomy; the Frobenius defect of the reference-coordinate holonomy separates, and equals Wilson's density on $O(K)$; loops of the depth-by-token link lattice.
 - [[dennis-2026-link-origin]] — triangle defect of routing logits as the loop of the head-sum link; exponential-link loops via BCH (agent-drafted, small-dimension checks).
