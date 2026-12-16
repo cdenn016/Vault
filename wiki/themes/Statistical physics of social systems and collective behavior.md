@@ -11,7 +11,7 @@ tags:
   - project/social-physics
 status: stable
 created: 2026-06-19
-updated: 2026-11-18
+updated: 2026-12-15
 ---
 
 # Statistical physics of social systems and collective behavior
@@ -23,6 +23,10 @@ A verified reference scan (gathered by Claude Opus 5.5, verified by Claude Fable
 ## Transitions, finite size, and founding memory (2026-09-28)
 
 A second verified scan (same gatherer and verifier) separates genuine transitions from finite-size crossovers; the synthesis is in [[Phase transitions in social systems]]. On the standard reading of [[yang-1952-phase-transitions-condensation]] a sharp transition needs an infinite-system limit, and [[fisher-1972-finite-size-scaling-critical-region]] describe the rounding and shift a finite system shows instead (both at abstract level). The Axelrod transition in the largest-domain fraction ([[castellano-marsili-vespignani-2000-axelrod-transition]]), the Kuramoto onset with its $O(N^{-1/2})$ finite-$N$ fluctuations ([[strogatz-2000-kuramoto-to-crawford]]), the Vicsek flocking transition ([[vicsek-1995-self-driven-particles]]), link condensation onto the fittest node in growing networks ([[bianconi-2001-bose-einstein-condensation-networks]]), and the bifurcations in the number of opinion clusters in the population-density limit ([[ben-naim-2003-bifurcations-compromise]]) are all order-parameter statements in a size or growth limit. With cultural drift, by contrast, the order–disorder change in Axelrod's model is controlled by $rN\ln N$ and, in the authors' words, is not a phase transition because it disappears in the thermodynamic limit ([[klemm-2003-global-culture-noise-induced-transition]]). Two of these bear on founding memory. The relaxation time $N\ln N$ in Klemm et al. and the coarsening time $t_{\mathrm{co}}\sim L^2$ in Castellano et al. both grow with size, so a founding configuration that a small group outlives can outlast every accessible time scale in a large one. In [[deffuant2000-bounded-confidence]] the cluster an agent joins is fixed by its initial opinion.
+
+## Private representations and loop consistency (2026-12-15)
+
+Classical consensus and flocking models place every heading or belief in one experimenter-defined frame. [[salahshour-2026-collective-hold-in-common]] gives each individual a private representation space and pairwise translations, so that agreement first becomes an existence question: for compact, unitary, reciprocal translations the shareable patterns are the features every loop holonomy fixes, and the classical models are the flat sector. The same private-frame framing, with Gaussian beliefs and consensus models such as DeGroot and bounded confidence recovered as free-energy limits, is in the author's December 2025 preprints ([[dennis-2025-zenodo-inertia-of-belief]], [[dennis-2025-zenodo-participatory-it-from-bit]]); see [[Public priority record]].
 
 ## The landscape
 
@@ -71,6 +75,8 @@ compact algebra is not evidence of scalable or unique empirical decomposition.
 
 ## Sources synthesized
 
+- [[salahshour-2026-collective-hold-in-common]] -- private representations, loop holonomy and shareable content in collectives.
+- [[dennis-2025-zenodo-inertia-of-belief]] -- the author's public preprint deriving classical opinion models as free-energy limits.
 - [[martins-2015-opinion-particles]], [[nevin-mandell-atak-1983-behavioral-momentum]], [[xue-hirche-cao-2020-opinion-port-hamiltonian]], [[baumann-sokolov-tyloo-2020-second-order-consensus]], [[bass-1969-product-growth]], [[sampson-porter-restrepo-2025-oscillatory-opinion]] -- mechanics, dynamics, and diffusion models.
 - [[degroot-1974-consensus]], [[friedkin1990-social-influence-opinions]], [[hegselmann-2002-opinion]], [[deffuant2000-bounded-confidence]] -- classical averaging models.
 - [[albarracin-2022-epistemic-communities]] -- active-sampling polarization.

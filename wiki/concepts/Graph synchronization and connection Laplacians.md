@@ -18,7 +18,7 @@ tags:
   - project/multi-agent
 status: stable
 created: 2026-08-10
-updated: 2026-10-20
+updated: 2026-12-15
 ---
 
 # Graph Synchronization and Connection Laplacians
@@ -47,6 +47,8 @@ Pairwise link fit does not guarantee global consistency. Holonomy detects path d
 
 > [!warning] Compact versus noncompact geometry
 > The spectral positivity, Euclidean adjoint, boundedness, and rounding theorems in the orthogonal/compact setting do **not automatically apply** to noncompact $\mathrm{GL}^{+}(2)$ links. Transpose is not inverse, singular values are unbounded, and an arbitrary block operator need not be self-adjoint in the intended metric. A valid extension must specify a fiber metric or compact reduction and prove the appropriate adjoint, positive energy, coercivity, and spectral statement.
+
+[[salahshour-2026-collective-hold-in-common]] reads the kernel relation as what a collective of individuals with private representations can hold in common, resolves it by feature sector (angular orders, permutation contrasts, spherical harmonics), and gives the uniform flat fraction $|G|^{-(E-N+1)}$ for finite $G$; it states the kernel relation as established and cites [[singer-2012-vector-diffusion-maps]], [[gao-2021-synchronization-geometry]] and [[hansen-ghrist-2021-discourse-sheaves]] for it. Its spectral results assume unitary reciprocal translations, the compact case of the warning above.
 
 Synchronizability is kinematic. It does not imply that agents agree in belief space, that an optimizer converges, or that a finite graph realizes a continuum gauge theory.
 
@@ -106,6 +108,7 @@ Useful tests include: gauge-transform vertices and confirm spectral/holonomy inv
 - [[gao-2021-synchronization-geometry]]
 - [[singer-2012-vector-diffusion-maps]]
 - [[bandeira-2013-connection-cheeger]]
+- [[salahshour-2026-collective-hold-in-common]] — connection-Laplacian kernel as the shared content of a collective with private representations; sector-resolved and finite-group flatness results.
 - [[cassel-2025-yang-mills-data]] — discrete vector bundles, graph voltages, gauged Laplacians and
   heat kernels with an axiomatic characterization, the spanning-tree nullspace theorem, and a
   discrete Yang–Mills energy certifying synchronizability (all for $\mathrm{SO}(d)$).

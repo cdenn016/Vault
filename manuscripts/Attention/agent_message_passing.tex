@@ -1,0 +1,1030 @@
+\documentclass[twoside,11pt]{article}
+
+% Draft of December 16, 2026. Successor to GL(K)_attention_v2.tex, which is kept unchanged.
+% Plan and source map: agent_message_passing_outline.md. Complete draft: Sections 1 to 12, Appendices A to C, four figures; supplement in agent_message_passing_supplement.tex.
+% Float64 checks of Propositions shareable and sum_product: agent_message_passing_checks/check_new_statements.py.
+\usepackage[preprint]{jmlr2e}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{calc, arrows.meta, positioning}
+\usepackage{xr-hyper}
+\hypersetup{pdftitle={Attention as Message Passing among Statistical Agents with Private Frames},
+  pdfauthor={Robert C. Dennis}}
+
+\newcommand{\softmax}{\operatorname{softmax}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Gauss}{\mathcal N}
+\newcommand{\qt}{\widetilde q}
+\newcommand{\notdrafted}[1]{\noindent\textit{Not yet drafted. #1}}
+
+% The Supplement cited as S-... is agent_message_passing_supplement.tex.
+\externaldocument[S-][nocite]{agent_message_passing_supplement}
+
+\setlength{\emergencystretch}{3em}
+\begin{document}
+
+\jmlrheading{}{2026}{}{}{}{}{Robert C. Dennis}
+
+\title{Attention as Message Passing among Statistical Agents with Private Frames}
+
+\author{\name Robert C. Dennis \email cdenn016@gmail.com \\
+  \addr Independent Researcher\\
+  \addr Leander, Texas 78641, USA}
+
+\maketitle
+
+\ShortHeadings{Message Passing among Statistical Agents}{Dennis}
+
+\begin{abstract}
+Attention layers are standardly described as learned linear maps acting on vectors in a single shared coordinate system. This paper investigates the consequences of replacing that description with one in which each position is an agent that holds a Gaussian belief in a private frame, i.e., a frame related to those of other agents only by an element of $\GL(K)$, and that can transmit only a low-rank observable of its belief. It is shown that if a receiver conditions exactly on what it is sent, then it absorbs a message through a Kalman gain and weighs its senders by a posterior over sources; the output projection, the residual connection and the softmax weights of a transformer follow when the frames are trivial and the weights are held fixed. Translation between frames is effected by group-valued links, and the holonomy of these links determines what a network of such agents can hold in common. A language model built in this way can be trained, and its learned frames improve prediction over matched controls; group closure of the frames does not, however, and a conventional transformer of equal size remains the better predictor.
+\end{abstract}
+\begin{keywords}
+attention, multi-agent communication, gauge covariance, Gaussian belief, Kalman gain, lattice links, holonomy
+\end{keywords}
+
+\section{Introduction}
+\label{sec:intro}
+
+Despite the practical success of the transformer \citep{vaswani2017attention}, it remains unclear what a single position of an attention layer can be said to hold, and in what coordinates it holds it. Descriptions of attention as message passing on a graph \citep{Gilmer2017MPNN,Joshi2025TransformersGNN}, and as a circuit that moves information between residual streams \citep{elhage2021mathematical}, agree that positions exchange content, but both leave open how a message written in the coordinates of its sender comes to be read in the coordinates of its receiver. On the standard account there is nothing here to explain: every position shares one coordinate system, and the learned projections act within it. Hence the question of translation between positions does not arise, and the roles of the four projections of a head, i.e., its query, key, value and output maps, are fixed by the architecture, not derived.
+
+The goal of this paper is to show that these roles can be derived if the assumption of a shared coordinate system is dropped. Positions are regarded as agents that satisfy two conditions: 1) each agent holds a Gaussian belief in a frame of its own, an element of $\GL(K,\mathbb R)$ that no other agent can inspect, and 2) an agent can transmit only a partial linear observable of its belief. Any network of such agents must settle three matters that a shared coordinate system conceals. A receiver must determine what a message narrower than its own belief should do to that belief, and it must weigh one sender against another; since no agent can apply the frame of another, what is written in one frame must, in addition, reach another through a space that both can address.
+
+Each of these matters is settled here by derivation. If a receiver conditions exactly on a declared record of what it has been sent, then the map by which it absorbs a message is a Kalman gain \citep{Kalman1960} determined by its own covariance, its previous state is retained in proportion to its share of the posterior precision, and the weights that it assigns to candidate senders are a posterior over sources (Sections~\ref{sec:receiver} and~\ref{sec:sources}). Routing by relative entropy, which reduces to dot-product attention with a key-norm bias when the keys share a covariance, is shown to be the first step of a mean-field approximation to that posterior. Translation between frames is effected by links $\Theta_{ij}=U_ie^{L_{ij}}U_j^{-1}$ that take values in $\GL(K)$ and obey the endpoint law of the link variables of lattice gauge theory \citep{WilsonConfinement1974,Kogut1979RMP}. These links differ from the translations considered in earlier work on networks of private representations in that the group is noncompact, the two directions of an edge are independent, and the generators supplied by channels have low rank (Section~\ref{sec:links}). Around the loops of a network, the holonomy of the links determines the beliefs that its agents can hold in common. For agents that are the tokens of a sentence, with complete channels, trivial frames and fixed weights, one round of message passing is the attention sublayer of a bias-free, post-normalization transformer (Section~\ref{sec:reduction}).
+
+The construction belongs to a program with the working hypothesis that a neural network is one realization of a more general dynamics of agents that hold beliefs and exchange messages. That hypothesis is not tested here. What is tested is narrower: whether the parts of the construction contribute to prediction when it is trained as a language model that retains a normalization, a multilayer perceptron and a linear decoder around the communication layer. On WikiText-103, learned frames improve prediction over matched controls that place the same capacity elsewhere, and the claim that they would do so was fixed in advance together with the margin by which it could fail. Group closure of the frames, however, does not improve prediction, and maintaining frame covariance through the whole stack reduces it. At matched total parameters a conventional transformer predicts better than the model reported here, and trains in half the time; no claim of superiority over the transformer is, therefore, made. The receiver derived in Section~\ref{sec:receiver} has been implemented but has not been compared with a learned output map under controlled conditions, and whether it can replace one remains open.
+
+The next section defines the agents and their frames. Sections~\ref{sec:channels} to~\ref{sec:sources} treat transmission, the update of a receiver, and the selection of sources in turn. Section~\ref{sec:links} introduces the links and their holonomy, Section~\ref{sec:reduction} gives the reduction to transformer attention, and Section~\ref{sec:graphs} relates the construction to message passing on graphs. The language model and its experiments are reported in Section~\ref{sec:experiments}; the paper concludes with what the experiments do and do not support.
+
+\subsection{Related work}
+\label{sec:related}
+
+Three lines of earlier work bear on the construction, and each leaves open something that is settled here. Learned communication among agents, whether by averaged broadcast \citep{Sukhbaatar2016CommNet}, by differentiable protocols \citep{foerster2016learning}, or by targeted messages that are addressed by a signature and read by a query \citep{Das2019TarMAC}, uses a message in the coordinates of the receiver exactly as it was sent; no translation between agents is represented. Probabilistic accounts of attention derive the weights as posteriors over alignments or mixture components \citep{Kim2017StructuredAttention,Deng2018LatentAlignment,Movellan2020ProbabilisticTransformers,Gabbur2021ProbabilisticAttention,Nguyen2022MGK}, and receivers with precision weighting or a Kalman update have been implemented within attention and evaluated \citep{Racioppo2025RobustFilter,Shaj2026KalmanLinear,Long2026PrecisionTracked}. What these accounts do not provide, to our knowledge, is a single declared record from which the weights, the receiving map and the residual all follow when the message is partial; Sections~\ref{sec:receiver} and~\ref{sec:sources} supply such a record.
+
+The third line supplies private spaces with translations between them. Connection Laplacians and synchronization \citep{SingerWu2012,gao2021geometry} relate vectors in different local frames by orthogonal transports, cellular sheaves \citep{HansenGhrist2019} relate them by linear maps into edge spaces, and discourse sheaves \citep{HansenGhrist2021Discourse} apply the latter to agents with private opinions. \citet{Salahshour2026Collective} has recently treated collectives whose members hold deterministic states in private representations related by fixed, reciprocal, unitary translations, and has read the known relation between the kernel of the connection Laplacian and the holonomy of the translations as a statement of what such a collective can hold in common. On each of these points the present construction differs, having beliefs with uncertainty as its states, a noncompact group, directed links that may have low rank, and translations that are learned or inferred. Gauge-equivariant networks \citep{cohen2019gauge,weiler2021coordinate} treat the frame as geometric data fixed up to the structure group, so that shared maps must be intertwiners; here the frames are learned, in the manner of a dressing field \citep{Fournel2014Dressing,Francois2019Artificial}, and no such constraint is imposed on the shared maps. The description of tokens as Gaussian agents whose attention weights minimize a free energy over transported beliefs was given in an earlier preprint \citep{Dennis2025AttentionV1}, and the observation that transport built from vertex frames alone is pure gauge, so that curvature requires independent edge variables, in a later version of it \citep{Dennis2026AttentionV4}.
+
+\section{Statistical agents with private frames}
+\label{sec:agents}
+
+This section defines an agent and the freedom that an agent has in describing its own state. All later constructions are stated in terms of the quantities that this freedom leaves unchanged.
+
+\begin{definition}[Agent]
+\label{def:agent}
+An agent $i$ is a triple $(q_i,p_i,U_i)$, where $q_i=\Gauss(\mu_i,\Sigma_i)$ with $\Sigma_i\succ0$ is its belief, $p_i=\Gauss(\mu_{p,i},\Sigma_{p,i})$ with $\Sigma_{p,i}\succ0$ is its prior, both being Gaussian laws on $\mathbb R^K$ written in the coordinates of the agent, and $U_i\in\GL(K,\mathbb R)$ is its frame, the invertible map from a reference space $\mathsf V=\mathbb R^K$ shared by all agents to the coordinates of agent $i$.
+\end{definition}
+
+Undoing the frame of an agent gives its belief in reference coordinates,
+\begin{equation}
+\qt_i=(U_i^{-1})_*q_i=\Gauss(\xi_i,C_i),\qquad
+\xi_i=U_i^{-1}\mu_i,\qquad
+C_i=U_i^{-1}\Sigma_iU_i^{-\top},
+\label{eq:reference_moments}
+\end{equation}
+and we call $\xi_i$ and $C_i$ the reference moments of the agent. An agent is free to choose its coordinates anew. If it does so by $g_i\in\GL(K)$, then its mean, its covariance and its frame change together,
+\begin{equation}
+(\mu_i,\Sigma_i,U_i)\longmapsto(g_i\mu_i,g_i\Sigma_ig_i^\top,g_iU_i),
+\label{eq:frame_change}
+\end{equation}
+while the reference moments of Eq.~\eqref{eq:reference_moments} do not change. Since the $g_i$ can be chosen independently at each agent, Eq.~\eqref{eq:frame_change} is a gauge freedom in the sense of lattice gauge theory \citep{Creutz1983}, with one copy of $\GL(K)$ for each agent. Hence a quantity computed from reference moments by maps acting on the reference space is invariant under it, and a quantity obtained from an invariant one by applying $U_i$ transforms as $\mu_i$ does. Every later statement either has one of these two properties or specifies how it fails to have them.
+
+In this sense a frame is private. No operation performed by an agent in what follows applies the frame of another agent: a sender reads its own belief out through $U_j^{-1}$, and a receiver writes into its own state through $U_i$. Expressions that contain two frames, such as the links of Section~\ref{sec:links}, describe what a pair of agents jointly effect and are evaluated by neither of them. The prior $p_i$ is the belief from which an agent starts; it plays no part until Section~\ref{sec:reduction}, where the token that the agent represents assigns it.
+
+The Gaussian family is assumed because conditioning, and pushforward under a linear map, then have closed forms. Neither the frames nor the links depend on it, and the endpoint law of Section~\ref{sec:links} holds for any family of laws that carries an action of $\GL(K)$.
+
+The construction can also be stated geometrically. Let $\pi:\mathcal P\to\mathcal C$ be a principal $\GL(K)$-bundle of frames over a base $\mathcal C$ of contexts \citep{nakahara2003geometry}, and let $\rho(g)\Gauss(\mu,\Sigma)=\Gauss(g\mu,g\Sigma g^\top)$ be the action of $\GL(K)$ on the Gaussian family $\mathcal B$. Beliefs are then points of the associated statistical bundle $\mathcal P\times_\rho\mathcal B$. In any one frame its fiber is the manifold $\mathbb R^K\times\mathrm{SPD}(K)$ with its Fisher metric \citep{AmariNagaoka2000}, and Eq.~\eqref{eq:frame_change} is a change of the local section used to write the belief of an agent. In this paper every agent is located at a single context $c_*$, so that the agents are labeled copies of one fiber that differ in frame and in belief. No connection on $\mathcal P$, and hence no curvature or topology of the base, enters. The links of Section~\ref{sec:links} live on the graph of agents above $c_*$; they do not discretize a connection on $\mathcal C$. Details are given in Appendix~\ref{app:bundle}, and Figure~\ref{fig:bundle} depicts the construction.
+
+\begin{figure}[tbp]
+\centering
+\resizebox{0.8\textwidth}{!}{%
+\begin{tikzpicture}[ every node/.style={font=\small}]
+
+\definecolor{fiberblue}{RGB}{70,130,180}
+\definecolor{sectionblue}{RGB}{30,80,160}
+\definecolor{sectionred}{RGB}{180,40,40}
+\definecolor{transportgreen}{RGB}{20,120,60}
+\definecolor{gaussblue}{RGB}{100,150,220}
+\definecolor{gaussred}{RGB}{220,100,100}
+\definecolor{framecol}{RGB}{140,90,200}
+\definecolor{basetan}{RGB}{230,220,200}
+\definecolor{baseedge}{RGB}{160,140,110}
+\definecolor{neighborblue}{RGB}{80,140,210}
+\definecolor{neighborred}{RGB}{210,110,100}
+
+\path
+  (-0.3,0.1) coordinate (M1)
+  (9.5,0.4) coordinate (M2)
+  (9.0,-1.0) coordinate (M3)
+  (-0.8,-0.7) coordinate (M4);
+
+\filldraw[fill=black!6, draw=none]
+  ($(M1)+(0.1,-0.1)$)
+  .. controls (3.0,-0.2) and (6.5,0.6) .. ($(M2)+(0.1,-0.1)$)
+  -- ($(M3)+(0.1,-0.1)$)
+  .. controls (6.0,-1.2) and (2.0,-1.0) .. ($(M4)+(0.1,-0.1)$)
+  -- cycle;
+
+\shade[top color=basetan!70, bottom color=basetan!25, draw=baseedge!70, thick]
+  (M1)
+  .. controls (3.0,-0.15) and (6.5,0.55) .. (M2)
+  -- (M3)
+  .. controls (6.0,-1.15) and (2.0,-0.95) .. (M4)
+  -- cycle;
+
+\draw[baseedge!60, thick]
+  (M1) .. controls (3.0,-0.15) and (6.5,0.55) .. (M2);
+
+\foreach \t in {0.3, 0.6} {
+  \draw[baseedge!15, very thin]
+  ($(M1)!\t!(M4)$) .. controls
+  ($($(M1)!\t!(M4)$)!0.4!($(M2)!\t!(M3)$)+(0,0.04)$) and
+  ($($(M1)!\t!(M4)$)!0.6!($(M2)!\t!(M3)$)+(-0.02,-0.04)$)
+  .. ($(M2)!\t!(M3)$);
+}
+
+\node[below, black!75, font=\small\bfseries] at (4.3,-1.45) {Contextual base $\mathcal{C}$};
+
+\coordinate (C1) at (0.6,-0.30);
+\coordinate (C2) at (2.0,-0.38);
+\coordinate (C3) at (3.6,-0.30);
+\coordinate (C4) at (5.2,-0.20);
+\coordinate (C5) at (6.8,-0.12);
+\coordinate (C6) at (8.2,-0.08);
+
+
+\filldraw[neighborblue, opacity=0.12, draw=neighborblue!60,
+  line width=0.5pt, densely dashed]
+  (3.2,-0.35) ellipse (2.8 and 0.42);
+\node[neighborblue!80!black, font=\scriptsize] at (0.7,-0.05) {$\mathcal{U}_i$};
+
+\filldraw[neighborred, opacity=0.12, draw=neighborred!60,
+  line width=0.5pt, densely dashed]
+  (6.2,-0.30) ellipse (2.7 and 0.38);
+\node[neighborred!80!black, font=\scriptsize] at (8.2,0.15) {$\mathcal{U}_j$};
+
+\node[black!60, font=\scriptsize] at (4.4,-0.75) {$\mathcal{U}_i \cap \mathcal{U}_j$};
+
+\foreach \c in {C1,C2,C3,C4,C5,C6} {
+  \filldraw[black!25] (\c) circle (2pt);
+  \filldraw[black!70] (\c) circle (1.3pt);
+}
+
+\pgfmathsetmacro{\fh}{5.2}
+
+\foreach \c in {C1,C2,C3,C4,C5,C6} {
+  \draw[fiberblue!30, densely dashed, line width=0.4pt]
+  (\c) -- ++(0,\fh);
+}
+
+\node[above=2pt, fiberblue!60!black, font=\footnotesize]
+  at ($(C6)+(0,\fh)$) {$\mathcal{G}(E_c)$};
+
+
+\coordinate (Si1) at ($(C1)+(0,1.8)$);
+\coordinate (Si2) at ($(C2)+(0,2.2)$);
+\coordinate (Si3) at ($(C3)+(0,2.7)$);
+\coordinate (Si4) at ($(C4)+(0,2.3)$);
+
+\draw[sectionblue, line width=1.1pt]
+  plot[smooth, tension=0.55] coordinates {
+  (Si1) (Si2) (Si3) (Si4)
+  };
+
+\coordinate (Sj3) at ($(C3)+(0,3.8)$);
+\coordinate (Sj4) at ($(C4)+(0,4.1)$);
+\coordinate (Sj5) at ($(C5)+(0,3.7)$);
+\coordinate (Sj6) at ($(C6)+(0,4.0)$);
+
+\draw[sectionred, densely dashed, line width=1.1pt]
+  plot[smooth, tension=0.55] coordinates {
+  (Sj3) (Sj4) (Sj5) (Sj6)
+  };
+
+\node[sectionblue, font=\footnotesize, left=4pt] at (Si1) {$q_i(c)$};
+\node[sectionred, font=\footnotesize, right=4pt] at (Sj6) {$q_j(c)$};
+
+
+\draw[fiberblue!50, line width=1.0pt] (C4) -- ++(0,\fh);
+
+\node[below=5pt, black, font=\footnotesize\itshape] at (C4) {$c_*$};
+
+
+\begin{scope}[shift={(Si4)}, rotate=20]
+  \filldraw[gaussblue, opacity=0.18] (0,0) ellipse (0.42 and 0.20);
+  \draw[sectionblue, line width=0.8pt] (0,0) ellipse (0.42 and 0.20);
+  \filldraw[sectionblue] (0,0) circle (1.5pt);
+\end{scope}
+
+\begin{scope}[shift={(Sj4)}, rotate=-15]
+  \filldraw[gaussred, opacity=0.18] (0,0) ellipse (0.40 and 0.22);
+  \draw[sectionred, line width=0.8pt] (0,0) ellipse (0.40 and 0.22);
+  \filldraw[sectionred] (0,0) circle (1.5pt);
+\end{scope}
+
+
+\begin{scope}[shift={(Si4)}, rotate=20]
+  \draw[-{Stealth[length=1.8mm]}, framecol, line width=0.7pt]
+  (0,0) -- (0.55,0);
+  \draw[-{Stealth[length=1.8mm]}, framecol, line width=0.7pt]
+  (0,0) -- (0,0.55);
+\end{scope}
+\node[framecol!80!black, font=\scriptsize] at ($(Si4)+(0.95,0.0)$) {$U_i$};
+
+\begin{scope}[shift={(Sj4)}, rotate=-15]
+  \draw[-{Stealth[length=1.8mm]}, framecol, line width=0.7pt]
+  (0,0) -- (0.55,0);
+  \draw[-{Stealth[length=1.8mm]}, framecol, line width=0.7pt]
+  (0,0) -- (0,0.55);
+\end{scope}
+\node[framecol!80!black, font=\scriptsize] at ($(Sj4)+(0.85,0.30)$) {$U_j$};
+
+
+\coordinate (Ghost) at ($(Si4)+(0,0.8)$);
+\begin{scope}[shift={(Ghost)}, rotate=20]
+  \filldraw[gaussred, opacity=0.10] (0,0) ellipse (0.40 and 0.22);
+  \draw[sectionred, densely dotted, line width=0.7pt] (0,0) ellipse (0.40 and 0.22);
+  \filldraw[sectionred, opacity=0.4] (0,0) circle (1.2pt);
+\end{scope}
+
+\node[sectionred!70!black, font=\scriptsize,
+  fill=white, fill opacity=0.9, text opacity=1,
+  inner sep=1.5pt, rounded corners=1pt, anchor=east]
+  (pushforwardlabel) at ($(Ghost)+(-0.55,0.15)$) {$(\Theta_{ij})_*q_j$};
+
+\draw[-{Stealth[length=2.5mm, width=1.8mm]},
+  transportgreen!85!black, line width=1.1pt]
+  ($(Sj4)+(0.5,0)$)
+  .. controls ($(Sj4)+(1.5,-0.5)$) and ($(Ghost)+(1.5,0.5)$)
+  .. ($(Ghost)+(0.5,0)$);
+
+\node[transportgreen!80!black, font=\scriptsize\bfseries,
+  fill=white, fill opacity=0.9, text opacity=1,
+  inner sep=2.5pt, rounded corners=2pt, anchor=west]
+  at ($(Sj4)!0.5!(Ghost)+(1.6,0)$) {$\Theta_{ij}(c_*)$};
+
+
+\draw[-{Stealth[length=1.5mm]},
+  black!55, line width=0.6pt]
+  ($(Ghost)+(-0.55,-0.05)$) -- ($(Si4)+(-0.55,0.05)$);
+
+\node[black!65, font=\scriptsize,
+  fill=white, fill opacity=0.9, text opacity=1,
+  inner sep=1.5pt, rounded corners=1pt, anchor=east]
+  (messagelabel) at ($(Si4)+(-0.65,-0.35)$) {$\beta_{ij}\Theta_{ij}\mu_j$};
+
+\end{tikzpicture}%
+}
+\caption{\textbf{Agents as sections of a statistical bundle, and a link at one context.} Over a base $\mathcal C$ of contexts, the curves are the beliefs $q_i$ and $q_j$ of two agents, drawn as sections of the statistical bundle over their overlapping domains. In this paper only the fiber over the single context $c_*$ (solid vertical line) is used, where the two glyphs carry the frames $U_i$ and $U_j$; the base, the domains, and the sections away from $c_*$ are drawn for orientation. The green arrow applies the link $\Theta_{ij}=U_ie^{L_{ij}}U_j^{-1}$ of Section~\ref{sec:links}, the dotted contour is the pushforward $(\Theta_{ij})_*q_j$, which the belief of the receiver need not equal, and the gray arrow is the contribution $\beta_{ij}\Theta_{ij}\mu_j$ to the mean of the receiver when every head has the same weights (Proposition~\ref{prop:routed_transport}).}
+\label{fig:bundle}
+\end{figure}
+
+\section{Partial channels}
+\label{sec:channels}
+
+It is assumed throughout that an agent cannot transmit its whole belief on a single channel. The assumption is not derived. It is the condition under which the questions of Sections~\ref{sec:receiver} and~\ref{sec:sources} arise, and its relaxation is treated in Section~\ref{sec:sources}.
+
+\begin{definition}[Channel]
+\label{def:channel}
+A channel $h$ consists of a content space $\mathcal Z_h=\mathbb R^{s_h}$ with $s_h<K$ and a sending map $T_h:\mathsf V\to\mathcal Z_h$ of full row rank that is shared by all agents. On channel $h$, sender $j$ transmits the pushforward of its reference belief,
+\begin{equation}
+(T_h)_*\qt_j=\Gauss\bigl(T_h\xi_j,T_hC_jT_h^\top\bigr).
+\label{eq:transmitted_law}
+\end{equation}
+\end{definition}
+
+The sender forms this law from its own belief and frame alone, by applying $T_hU_j^{-1}$ to $\mu_j$ and $\Sigma_j$. Three properties follow from the definition. Since the transmitted law depends on the sender only through its reference moments, it is invariant under Eq.~\eqref{eq:frame_change}, and a receiver cannot, therefore, learn anything about $U_j$ from what it is sent. For any $\delta\in\ker T_h$, the beliefs with reference means $\xi_j$ and $\xi_j+\delta$ transmit the same mean, so that the component of a belief in $\ker T_h$, a subspace of dimension $K-s_h$, never leaves the sender on that channel. Finally, since $C_j\succ0$ and $T_h$ has full row rank, $T_hC_jT_h^\top$ is positive definite: the transmitted law is a nondegenerate Gaussian on $\mathcal Z_h$, although any image of it in the $K$-dimensional space of the receiver is singular. This last property determines the form that comparison must take in Section~\ref{sec:sources}.
+
+The sending maps are parameters of the network, common to every agent. They are not changes of frame, and nothing requires them to select coordinates or to respect any decomposition of $\mathsf V$; each $T_h$ reads $s_h$ linear combinations of all $K$ reference coordinates.
+
+Agents transmit on $H$ channels at once. Let $T=[T_1;\cdots;T_H]$ be the stacked sending map, with $\bar s=\sum_hs_h$ rows. A set of channels is called complete if $T$ has rank $K$, so that together the channels read every direction of $\mathsf V$, and non-overlapping if in addition $\bar s=K$, so that the reading of no channel is determined by the readings of the others. A complete, non-overlapping set thus has an invertible $T$. For such a set let $\Delta_h$ be the coordinate projector onto the block of $\mathbb R^K$ that belongs to channel $h$, and put
+\begin{equation}
+\Pi_h=T^{-1}\Delta_hT.
+\label{eq:oblique_projectors}
+\end{equation}
+Then $\Pi_h\Pi_g=\delta_{hg}\Pi_h$, $\sum_h\Pi_h=I_K$, $\ker\Pi_h=\ker T_h$, and $\operatorname{im}\Pi_h=\bigcap_{g\ne h}\ker T_g$. Hence every reference vector $\xi$ splits uniquely into $H$ pieces, $\Pi_h\xi$ being the part that channel $h$ reads and no other channel does. In general the projectors are oblique; they are orthogonal exactly when the row spaces of different sending maps are mutually orthogonal.
+
+Completeness has a consequence that limits the sense in which a belief is private. The means transmitted on a complete set determine the reference mean of the sender, and the stacked law $T_*\qt_j=\Gauss(T\xi_j,TC_jT^\top)$ is an invertible image of $\qt_j$. A receiver that selects the same sender on every channel, and that is sent the stacked law with its cross-channel covariance blocks, therefore obtains the entire reference belief of that sender; what remains private in that case is the frame $U_j$ alone. Partiality is thus a property of each channel, and of each exchange in which the channels of a receiver select different senders, as the weights of Section~\ref{sec:sources} allow. If the set is not complete, some part of every belief is read by no content channel. That part is not thereby private, since the comparison maps of Section~\ref{sec:sources} read the belief as well: a sender's key law reaches every receiver that computes a weight for it. What remains private is the part that neither reads, $\ker T\cap\ker S_K$ with both maps stacked over the heads, and this intersection is generically trivial once the widths of the comparison and content channels together reach $K$. The reduction to transformer attention in Section~\ref{sec:reduction} requires completeness, however, and is not available in that case.
+
+\section{Receiver inference}
+\label{sec:receiver}
+
+What a receiver should do with a message narrower than its own belief is not specified by the message. A transformer settles the matter by construction: a learned output map writes the message into the state of the receiver, and the previous state of the receiver is added back unchanged. This section shows that if the receiver is instead assumed to condition on what it has been sent, then neither the output map nor the residual remains free. Only a single channel and a single sender are considered here, with the channel index suppressed; Section~\ref{sec:sources} takes up the choice among senders.
+
+\begin{definition}[Comparison record]
+\label{def:record}
+Let receiver $i$ hold a query map $S_Q:\mathsf V\to\mathbb R^{s}$ of full row rank that is shared by all agents, and let its state and that of sender $j$ be independent random vectors $X_i\sim\qt_i$ and $X_j\sim\qt_j$. The comparison record is
+\begin{equation}
+o=S_QX_i-TX_j+\varepsilon,\qquad\varepsilon\sim\Gauss(0,N),\qquad N\succeq0,
+\label{eq:record}
+\end{equation}
+with $\varepsilon$ independent of both states, and it is observed at $o=0$.
+\end{definition}
+
+The record asserts that what the receiver asks, $S_QX_i$, agrees with what the sender says, $TX_j$, up to the noise of the channel. It is a declaration of the model and not an observed datum, in the manner of the optimality variables of control as inference \citep{ToussaintStorkey2006,Levine2018}, and its role is to make definite how a message bears on the state of the receiver. A query map is required because the message has only $s$ components: the receiver must specify the $s$ linear combinations of its own state that the message is evidence about.
+
+\begin{proposition}[Exact receiver]
+\label{prop:receiver}
+Let $C_i\succ0$ and put $V_{ij}=S_QC_iS_Q^\top+TC_jT^\top+N$. Then $V_{ij}\succ0$, and the law of $X_i$ given $o=0$ is Gaussian with mean and covariance
+\begin{equation}
+\xi_i^+=\xi_i+G_{ij}\bigl(T\xi_j-S_Q\xi_i\bigr),\qquad
+C_i^+=C_i-G_{ij}S_QC_i,\qquad
+G_{ij}=C_iS_Q^\top V_{ij}^{-1}.
+\label{eq:receiver_update}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Since $S_Q$ has full row rank and $C_i\succ0$, $S_QC_iS_Q^\top\succ0$ and hence $V_{ij}\succ0$. The pair $(X_i,o)$ is jointly Gaussian; $o$ has mean $S_Q\xi_i-T\xi_j$ and covariance $V_{ij}$, and the covariance of $X_i$ with $o$ is $C_iS_Q^\top$. The conditional law of a jointly Gaussian pair \citep[Sec.~2.3.1]{Bishop2006} then has mean $\xi_i-C_iS_Q^\top V_{ij}^{-1}(S_Q\xi_i-T\xi_j)$ and covariance $C_i-C_iS_Q^\top V_{ij}^{-1}S_QC_i$.
+\end{proof}
+
+The receiving map is thus the gain $G_{ij}$ of a Kalman update \citep{Kalman1960} with measurement $T\xi_j$, measurement map $S_Q$, and innovation covariance $V_{ij}$. It is not a parameter. Through $C_i$ it depends on the uncertainty of the receiver, so that two receivers that hold different uncertainties must read the same message differently; on the sender it depends only through the covariance $TC_jT^\top$ of what was transmitted, so that a confident sender moves the receiver further than a diffident one. Nothing in Eq.~\eqref{eq:receiver_update} refers to the frame of the sender.
+
+The residual is likewise determined. Since $(I_K-G_{ij}S_Q)C_i=C_i^+$, the coefficient of the previous mean of the receiver is $I_K-G_{ij}S_Q=C_i^+C_i^{-1}$, and when $TC_jT^\top+N\succ0$ the matrix inversion lemma gives the information form
+\begin{equation}
+C_i^+=\bigl(C_i^{-1}+S_Q^\top(TC_jT^\top+N)^{-1}S_Q\bigr)^{-1},\qquad
+\xi_i^+=C_i^+\bigl[C_i^{-1}\xi_i+S_Q^\top(TC_jT^\top+N)^{-1}T\xi_j\bigr].
+\label{eq:information_form}
+\end{equation}
+Hence the prior mean of the receiver is retained in proportion to its share of the posterior precision. In the limit $TC_jT^\top+N\to0$ of a precise sender and a noise-free channel, the gain tends to $R_{Q,i}=C_iS_Q^\top(S_QC_iS_Q^\top)^{-1}$, a right inverse of $S_Q$, and $P_i=R_{Q,i}S_Q$ is the projector onto $\operatorname{im}(C_iS_Q^\top)$ along $\ker S_Q$. The update
+\begin{equation}
+\xi_i^+=(I_K-P_i)\xi_i+R_{Q,i}T\xi_j
+\label{eq:projected_update}
+\end{equation}
+is then the change of the mean of least norm, in the metric $C_i^{-1}$, that satisfies $S_Q\xi_i^+=T\xi_j$, and it leaves the component $(I_K-P_i)\xi_i$ unchanged: the receiver adopts what it was told on the directions that its query probes and keeps its own belief on the rest. The identity residual of a transformer, by contrast, returns the previous state whole and adds the message to it; it is not of the form of Eq.~\eqref{eq:receiver_update} for any nonzero gain, since $G_{ij}S_Q=0$ implies $G_{ij}=0$ when $S_Q$ has full row rank.
+
+In the coordinates of the receiver the update is $\mu_i^+=U_i\xi_i^+$ and $\Sigma_i^+=U_iC_i^+U_i^\top$. Under a change of frame at $i$ both transform as $\mu_i$ and $\Sigma_i$ do, since $\xi_i^+$ and $C_i^+$ are computed from reference moments alone; a change of frame at $j$ changes nothing.
+
+The relation of this receiver to a layer with a learned output map can now be stated. If every receiver holds the same covariance $C$, and the transmitted covariance $TC_jT^\top$ is the same for every sender, then the gain is a constant matrix, and Eq.~\eqref{eq:receiver_update} has the algebraic form of one attention head with value map $T$, output map
+\begin{equation}
+W_O=CS_Q^\top\bigl(S_QCS_Q^\top+TC_jT^\top+N\bigr)^{-1},
+\label{eq:derived_output}
+\end{equation}
+and the residual coefficient $I_K-W_OS_Q$ in place of the identity. A learned output map can therefore be regarded as a state-independent surrogate for the gain, exact when uncertainty is uniform across agents. The surrogate discards what distinguishes the derived receiver, namely the dependence of the gain on the covariance of the receiver itself. For a related receiver whose channels each observe the state through a receiving measurement, the residual-free sum of a layer with learned output maps is recovered exactly in the limit of a weak prior, a source-independent channel covariance, and orthonormal receiving maps (Supplement~\ref{S-sec:receiver_inference}, Proposition~\ref{S-prop:rec_predictive_limit}). Neither statement shows that trained output maps approximate a gain. Whether a network with the derived receiver predicts as well as one with a learned output map is an empirical question, and it is taken up in Section~\ref{sec:experiments}.
+
+\section{Source selection}
+\label{sec:sources}
+
+A receiver generally has more than one candidate sender. Let $\mathcal N_i$ be the set of agents from which receiver $i$ can receive, possibly including $i$ itself, and let $\pi_{ij}>0$ with $\sum_{j\in\mathcal N_i}\pi_{ij}=1$ be the prior weights of the receiver over that set; the support of the prior defines the communication graph. This section first derives the weights that conditioning assigns to the candidates, and then states the weights used in the remainder of the paper together with their relation to the derived ones.
+
+\subsection{The posterior over sources}
+\label{sec:source_posterior}
+
+The record of Definition~\ref{def:record} is extended by a latent source label $J\in\mathcal N_i$ with prior $P(J=j)=\pi_{ij}$,
+\begin{equation}
+o=S_QX_i-TX_J+\varepsilon,
+\label{eq:label_record}
+\end{equation}
+again observed at $o=0$, where the candidate states are independent of one another and of $X_i$. If $i\in\mathcal N_i$, the record with $J=i$ compares the receiver with an independent copy of its own input belief.
+
+\begin{proposition}[Posterior over sources]
+\label{prop:source_posterior}
+With $V_{ij}$ and $G_{ij}$ as in Proposition~\ref{prop:receiver},
+\begin{equation}
+P(J=j\mid o=0)=w_{ij}=\frac{\pi_{ij}\Gauss\bigl(T\xi_j;S_Q\xi_i,V_{ij}\bigr)}{\sum_{k\in\mathcal N_i}\pi_{ik}\Gauss\bigl(T\xi_k;S_Q\xi_i,V_{ik}\bigr)},
+\label{eq:el_weights}
+\end{equation}
+and the law of $X_i$ given $o=0$ is the mixture $\sum_jw_{ij}\Gauss\bigl(\xi_i+G_{ij}(T\xi_j-S_Q\xi_i),C_i-G_{ij}S_QC_i\bigr)$. If $TC_jT^\top$ does not depend on $j$, so that $G_{ij}=G_i$, the mean of this mixture is
+\begin{equation}
+\xi_i^+=(I_K-G_iS_Q)\xi_i+G_i\sum_{j\in\mathcal N_i}w_{ij}T\xi_j.
+\label{eq:attention_form}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Given $J=j$ the record is that of Proposition~\ref{prop:receiver}, and its marginal density at $o=0$ is the Gaussian density with mean $S_Q\xi_i-T\xi_j$ and covariance $V_{ij}$ evaluated at zero, which equals $\Gauss(T\xi_j;S_Q\xi_i,V_{ij})$. Bayes' rule gives Eq.~\eqref{eq:el_weights}, and conditioning within each component gives the mixture. Eq.~\eqref{eq:attention_form} follows from $\sum_jw_{ij}=1$.
+\end{proof}
+
+The weight of a sender is thus its prior weight times the expected likelihood of the query law of the receiver under the law of what the sender transmits, i.e., the probability product kernel of \citet{Jebara2004ProbabilityProduct} evaluated on those two laws. Eq.~\eqref{eq:attention_form} has the form of an attention update, i.e., a weighted sum of transmitted contents written into the receiver by one map. Hence the weights, the receiving map and the residual all follow from the one record.
+
+\subsection{Comparison by relative entropy}
+\label{sec:gibbs}
+
+A transformer scores its candidates differently in two respects, and the construction used in the remainder of the paper accommodates both. What makes a sender findable is allowed to differ from what it says: in addition to its content, a sender emits a key law through a key map $S_K:\mathsf V\to\mathcal Y=\mathbb R^{r}$, and the query map of the receiver takes values in the same comparison space, so that
+\begin{equation}
+q_{Q,i}=(S_Q)_*\qt_i,\qquad p_{K,j}=(S_K)_*\qt_j.
+\label{eq:comparison_laws}
+\end{equation}
+The tied case $S_K=T$, with $r=s$, is that of Eq.~\eqref{eq:label_record}. Candidates are scored, in addition, by relative entropy, and the weights are the Gibbs row
+\begin{equation}
+\beta_{ij}=\frac{\pi_{ij}e^{-D_{ij}/\tau}}{\sum_{k\in\mathcal N_i}\pi_{ik}e^{-D_{ik}/\tau}},\qquad
+D_{ij}=\KL\bigl(q_{Q,i}\|p_{K,j}\bigr).
+\label{eq:gibbs_weights}
+\end{equation}
+This row is the unique minimizer over the simplex of $\sum_j\beta_jD_{ij}+\tau\sum_j\beta_j\log(\beta_j/\pi_{ij})$, i.e., of the expected cost plus $\tau$ times the relative entropy to the prior.
+
+The comparison is made in $\mathcal Y$, and not between the belief of the receiver and the message itself, for a reason that the following proposition makes exact.
+
+\begin{proposition}[Comparison through a link]
+\label{prop:comparison_link}
+Let $q_i$ and $q_j$ be nondegenerate Gaussian beliefs.
+\begin{enumerate}
+\item If $r=K$ and $S_Q$ and $S_K$ are invertible, then
+\begin{equation}
+D_{ij}=\KL\bigl(q_i\|(\Theta^{\mathrm{cmp}}_{ij})_*q_j\bigr),\qquad
+\Theta^{\mathrm{cmp}}_{ij}=U_iS_Q^{-1}S_KU_j^{-1}.
+\label{eq:comparison_link}
+\end{equation}
+\item If $M$ is a linear map from the coordinates of $j$ to those of $i$ with $\operatorname{rank}M<K$, then $\KL\bigl(q_i\|M_*q_j\bigr)=\infty$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+The relative entropy is unchanged when one invertible map is applied to both of its arguments. Applying $S_Q^{-1}$ carries $(S_Q)_*\qt_i$ to $\qt_i$ and $(S_K)_*\qt_j$ to $(S_Q^{-1}S_K)_*\qt_j$, and applying $U_i$ then gives item 1. For item 2, $M_*q_j$ is concentrated on the proper subspace $\operatorname{im}M$, a set of measure zero under $q_i$, so that $q_i$ is not absolutely continuous with respect to $M_*q_j$.
+\end{proof}
+
+Below full rank, therefore, a belief cannot be compared with a message that has been carried into the space of that belief: everything that the sender left unsaid would count as infinite disagreement. The receiver must first be measured in the space of the message, and this is what the query map does. At full rank the same cost equals the divergence of the belief of the receiver from the belief of the sender as transported by a group-valued map, and the links of Section~\ref{sec:links} make their first appearance. The two sides of Eq.~\eqref{eq:comparison_link} are one number, but an agent evaluates only the left side, since the right side contains both frames.
+
+\subsection{The status of the Gibbs weights}
+\label{sec:status}
+
+The probabilistic status of the Gibbs weights has two parts. For every $\tau>0$ they are the exact posterior of a declared binary record: if $P(o=1\mid J=j)=e^{-D_{ij}/\tau}$, a probability because $D_{ij}\ge0$, then $P(J=j\mid o=1)=\beta_{ij}$ by Bayes' rule. Since this holds for any nonnegative cost, it shows that Gibbs routing is consistent with exact inference; it does not show that the relative entropy is the cost that inference requires. The second part bears on that question.
+
+\begin{proposition}[Gibbs weights as a mean-field step]
+\label{prop:mean_field}
+Let $S_K=T$, let $R_j=TC_jT^\top+N\succ0$ for every $j\in\mathcal N_i$, and consider approximations of the form $q(X_i)q(J)$ to the posterior of Proposition~\ref{prop:source_posterior}. At $q(X_i)=\qt_i$, the coordinate update of the label is
+\begin{equation}
+q(J=j)\propto\pi_{ij}\exp\bigl[-\KL\bigl(q_{Q,i}\|\Gauss(T\xi_j,R_j)\bigr)\bigr],
+\label{eq:mean_field_label}
+\end{equation}
+which for $N=0$ is the Gibbs row of Eq.~\eqref{eq:gibbs_weights} at $\tau=1$.
+\end{proposition}
+\begin{proof}
+With the state of the source marginalized, the likelihood of $X_i$ given $J=j$ is $\Gauss(T\xi_j;S_QX_i,R_j)$, and the coordinate update is $\log q(J=j)=\log\pi_{ij}+\mathbb E_{q(X_i)}\bigl[\log\Gauss(T\xi_j;S_QX_i,R_j)\bigr]+\mathrm{const}$ \citep[Sec.~10.1]{Bishop2006}. Under $q(X_i)=\qt_i$ the vector $y=S_QX_i$ has law $q_{Q,i}$, and $\mathbb E\bigl[\log\Gauss(y;T\xi_j,R_j)\bigr]=-\KL\bigl(q_{Q,i}\|\Gauss(T\xi_j,R_j)\bigr)-H(q_{Q,i})$, where the entropy $H(q_{Q,i})$ does not depend on $j$.
+\end{proof}
+
+Routing by relative entropy with the key tied to the content is, therefore, the first step of a mean-field approximation to the posterior of Proposition~\ref{prop:source_posterior}; it is not that posterior. The two differ in their treatment of a precise sender. The exact weight measures the mismatch $T\xi_j-S_Q\xi_i$ in the metric of $V_{ij}$, and $V_{ij}$ remains positive definite as $R_j\to0$ because $S_QC_iS_Q^\top\succ0$; the mean-field cost measures the query law of the receiver in the metric of $R_j$ alone, and hence diverges in that limit. Temperatures other than one, and keys that are not invertible functions of the content, are not obtained from the record of Section~\ref{sec:receiver}; for these, only the first part of the status has been established.
+
+Four properties of the weights are used below. Since the comparison laws are functions of reference moments, the weights are invariant under a change of frame at either agent. They are directed: because the relative entropy is not symmetric, and $S_Q$ need not equal $S_K$, $\beta_{ij}$ and $\beta_{ji}$ are unrelated, and the cost of an agent against itself vanishes for every belief only if $S_Q=S_K$. Because they depend on the current beliefs, the weights change from one round of message passing to the next, whereas $S_Q$ and $S_K$ are parameters shared by all agents and do not change within a round. Under the replacement $(S_Q,S_K)\mapsto(AS_Q,AS_K)$ with $A\in\GL(r)$, finally, the costs are unchanged, so that the pair of maps is determined only up to a common change of basis of the comparison space.
+
+With $H$ channels, each channel $h$ carries its own maps $S_{Q,h}$ and $S_{K,h}$, its own label $J^h$, and its own weights $\beta^{(h)}_{ij}$, and the labels are taken to be independent. For the record of Section~\ref{sec:receiver} this independence is exact only under two conditions: that the queries of different channels are uncorrelated under the belief of the receiver, $S_{Q,h}C_iS_{Q,g}^\top=0$, and that the contents of different channels are uncorrelated under the belief of each sender, $T_hC_jT_g^\top=0$, for $h\ne g$. If either condition fails, the exact posterior couples the labels, and weights and gains computed channel by channel are an approximation whose error has so far been characterized only in small examples.
+
+Sections~\ref{sec:receiver} and~\ref{sec:sources} have fixed, for a given receiver, the weights that it assigns to its candidates and the map by which it absorbs what it is sent, both in reference coordinates. What has not yet been described is the map that these operations jointly effect between the coordinates of one agent and those of another. That map is the link.
+
+\section{Group-valued links and holonomy}
+\label{sec:links}
+
+The operations of the preceding sections are performed by single agents, each in its own coordinates: a sender applies $TU_j^{-1}$ to its mean, and a receiver writes through $U_i$. Their composite is a linear map from the coordinates of the sender to those of the receiver. This section asks what kind of object that composite is. It shows that the map effected by a single channel has too low a rank to be inverted or composed without loss, that the group-valued object associated with a channel is the exponential of that map, and that the loops of such objects determine the beliefs that a network can hold in common.
+
+\subsection{Links}
+\label{sec:link_definition}
+
+\begin{definition}[Link]
+\label{def:link}
+For a generator $L_{ij}\in\mathfrak{gl}(K,\mathbb R)$ written in reference coordinates, the link from sender $j$ to receiver $i$ is
+\begin{equation}
+\Theta_{ij}=U_i\exp(L_{ij})U_j^{-1},
+\label{eq:link}
+\end{equation}
+and $\exp(L_{ij})$ is its reference representative.
+\end{definition}
+
+\begin{proposition}[Endpoint law and invertibility]
+\label{prop:endpoint}
+Under the change of frame of Eq.~\eqref{eq:frame_change}, with the generator held fixed, $\Theta_{ij}\mapsto g_i\Theta_{ij}g_j^{-1}$. Every link is invertible, with $\det\Theta_{ij}=\det(U_iU_j^{-1})e^{\operatorname{tr}L_{ij}}$ and $\Theta_{ij}^{-1}=U_j\exp(-L_{ij})U_i^{-1}$.
+\end{proposition}
+\begin{proof}
+The first statement follows by substituting $U_i\mapsto g_iU_i$ and $U_j\mapsto g_jU_j$ in Eq.~\eqref{eq:link}, and the second from $\det e^{L}=e^{\operatorname{tr}L}$.
+\end{proof}
+
+This transformation law is that of a link variable in lattice gauge theory \citep{WilsonConfinement1974,Kogut1979RMP,Creutz1983}, and the links accordingly give the graph of agents the structure of a lattice gauge field. If $L_{ij}=0$ the link reduces to the flat identification
+\begin{equation}
+\Omega_{ij}=U_iU_j^{-1},
+\label{eq:flat_identification}
+\end{equation}
+with $\Omega_{ij}\Omega_{jk}=\Omega_{ik}$. Hence a product of flat identifications depends only on its endpoints, and every closed product is the identity. Such a link expresses a change of coordinates and nothing else: $(\Omega_{ij})_*q_j$ is the belief of $j$ rewritten in the frame of $i$.
+
+\subsection{A channel as a generator}
+\label{sec:channel_generator}
+
+Consider a channel with sending map $T:\mathsf V\to\mathcal Z$ and a receiving map $O:\mathcal Z\to\mathsf V$, whether a learned output map or a gain of the kind derived in Section~\ref{sec:receiver}. Sender and receiver jointly effect the map
+\begin{equation}
+M_{ij}=U_iOTU_j^{-1}
+\label{eq:channel_map}
+\end{equation}
+from the coordinates of $j$ to those of $i$. This map obeys the endpoint law, but its rank is at most $s<K$. It cannot, therefore, be inverted; its products along a path can only lose rank; and by Proposition~\ref{prop:comparison_link} the divergence of a belief from a belief that has been pushed through it is infinite. Hence the map that a channel effects is not a link. Through the Lie algebra, a link is nonetheless associated with it.
+
+\begin{proposition}[The link of a channel]
+\label{prop:channel_link}
+Let $\varphi_1(Z)=\sum_{n\ge1}Z^{n-1}/n!$. For $A\in\mathbb R^{K\times s}$ and $B\in\mathbb R^{s\times K}$, $\exp(AB)=I_K+A\varphi_1(BA)B$. Consequently the link with generator $L_{ij}=OT$ is
+\begin{equation}
+\Theta_{ij}=\Omega_{ij}+U_iO\varphi_1(TO)TU_j^{-1},
+\label{eq:channel_link}
+\end{equation}
+it coincides with $\Omega_{ij}$ on the subspace $U_j\ker T$ that the channel does not read, it differs from $\Omega_{ij}$ only by vectors in the subspace $U_i\operatorname{im}O$ that the channel writes, and for the generator $\epsilon OT$ it equals $\Omega_{ij}+\epsilon M_{ij}+\mathcal O(\epsilon^2)$.
+\end{proposition}
+\begin{proof}
+For $n\ge1$, $(AB)^n=A(BA)^{n-1}B$, and summing the exponential series term by term gives the first identity \citep[Sec.~1.8]{Higham2008}. Eq.~\eqref{eq:channel_link} is that identity with $A=O$ and $B=T$, conjugated by the frames; the remaining statements are read off from the form $O(\cdots)T$ of the correction and from $\varphi_1(\epsilon Z)=I+\mathcal O(\epsilon)$.
+\end{proof}
+
+The link of a channel is thus the flat identification on everything that the channel does not read, corrected in the directions that it writes, and the map $M_{ij}$ of Eq.~\eqref{eq:channel_map} is its first-order term. A channel map thus stands to a link as an element of a Lie algebra stands to an element of its group. Whether $OT$ is invertible, as it never is for $s<K$, is hence beside the point. If the receiving map is a gain of the kind derived in Section~\ref{sec:receiver}, it depends on the receiver, and the generator then depends on the edge through its target; with a learned receiving map, one generator serves every edge. Only the second case is developed below.
+
+\subsection{Directed links and a noncompact group}
+\label{sec:directed_noncompact}
+
+Two properties of these links are not shared by the transports of the synchronization and sheaf literature, in which translations are orthogonal or unitary and the translation from $i$ to $j$ is the inverse of that from $j$ to $i$ \citep{SingerWu2012,gao2021geometry,Salahshour2026Collective}. First, the links are directed: $\Theta_{ij}$ and $\Theta_{ji}$ carry separate generators, and nothing requires $\Theta_{ji}=\Theta_{ij}^{-1}$. Hence the round trip $\Theta_{ji}\Theta_{ij}$ between two agents need not be the identity, and a pair of agents already forms a loop, whereas with reciprocal translations the smallest loop that can fail to close is a triangle. Second, the structure group is noncompact: a link may dilate or shear, and it need preserve no inner product on $\mathsf V$. What follows from this for the beliefs that a network can share is the subject of Section~\ref{sec:shareable}.
+
+\subsection{Holonomy and flatness}
+\label{sec:holonomy}
+
+A path from agent $k$ to agent $i$ is a sequence of edges, each traversed either along its link or, against its direction, by the inverse of its link; the transport $\Theta_\gamma$ along a path $\gamma$ is the ordered product of these maps. A loop based at $k$ is a path from $k$ to itself, and its transport $H_\gamma$ is the holonomy of the loop. Since the frames at the interior vertices of a path cancel in the product, a change of frame acts on a holonomy by $H_\gamma\mapsto g_kH_\gamma g_k^{-1}$. Hence the conjugacy class of a holonomy does not depend on any frame, and the holonomy itself is the ordered product of the reference representatives along the loop, conjugated by $U_k$. The holonomies of all loops based at $k$ form a group $\mathrm{Hol}_k$, and $\mathrm{Hol}_i=\Theta_\gamma\mathrm{Hol}_k\Theta_\gamma^{-1}$ for any path $\gamma$ from $k$ to $i$. A field of links is called flat if every holonomy is the identity.
+
+\begin{proposition}[Flatness and pure gauge]
+\label{prop:flat}
+A field of invertible links on a connected graph is flat if and only if there are $g_i\in\GL(K)$ with $\Theta_{ij}=g_ig_j^{-1}$ on every edge. For maps that are not invertible the equivalence fails: a field that assigns one projector $P=P^2\ne I_K$ to every edge composes consistently, $PP=P$, and is not of the form $g_ig_j^{-1}$.
+\end{proposition}
+\begin{proof}
+If $\Theta_{ij}=g_ig_j^{-1}$, the product around any loop telescopes to the identity. Conversely, fix an agent $k$, put $g_k=I_K$, and for every other agent let $g_i=\Theta_\gamma$ for a path $\gamma$ from $k$ to $i$. Two such paths differ by a loop based at $k$, so that flatness makes $g_i$ independent of the path; and for an edge from $j$ to $i$, extending a path to $j$ by that edge gives $g_i=\Theta_{ij}g_j$.
+\end{proof}
+
+Fields of the form $g_ig_j^{-1}$ are called pure gauge. It follows that no choice of frames can create or remove holonomy; holonomy is a property of the reference representatives alone. The flat identification of Eq.~\eqref{eq:flat_identification} is pure gauge. By contrast, a field that carries one generator $L$ with $e^{L}\ne I_K$ on every edge is not: on a triangle of edges from $k$ to $j$, from $j$ to $i$, and from $k$ to $i$, closed by the inverse of the last, the holonomy is $\Theta_{ik}^{-1}\Theta_{ij}\Theta_{jk}=U_ke^{L}U_k^{-1}$.
+
+\subsection{What a network can hold in common}
+\label{sec:shareable}
+
+\begin{definition}[Compatible assignment]
+\label{def:compatible}
+An assignment of beliefs $q_i$ to the agents of a network is compatible with its links if $q_i=(\Theta_{ij})_*q_j$ on every edge, i.e., if every agent holds the belief of each of its senders as carried into its own frame.
+\end{definition}
+
+\begin{proposition}[Shareable beliefs]
+\label{prop:shareable}
+Let the links of a connected graph be invertible, and fix an agent $k$.
+\begin{enumerate}
+\item The compatible assignments are in one-to-one correspondence with the beliefs $q_k$ that satisfy $H_*q_k=q_k$ for every $H\in\mathrm{Hol}_k$. A Gaussian belief $\Gauss(\mu,\Sigma)$ satisfies this condition exactly when $H\mu=\mu$ and $H\Sigma H^\top=\Sigma$ for every $H\in\mathrm{Hol}_k$.
+\item A compatible assignment of nondegenerate Gaussian beliefs exists if and only if $\mathrm{Hol}_k$ is conjugate to a subgroup of the orthogonal group $\mathrm O(K)$.
+\item If $\mathrm{Hol}_k$ contains a unipotent element other than the identity, or an element with an eigenvalue of modulus different from one, then no compatible assignment of nondegenerate Gaussian beliefs exists.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For an invertible link, $q_i=(\Theta_{ij})_*q_j$ is equivalent to $q_j=(\Theta_{ij}^{-1})_*q_i$. A compatible assignment hence satisfies $q_i=(\Theta_\gamma)_*q_k$ along every path from $k$ to $i$, and in particular $H_*q_k=q_k$ for every loop. Conversely, given a belief $q_k$ fixed by every holonomy, put $q_i=(\Theta_\gamma)_*q_k$; two paths from $k$ to $i$ differ by a loop based at $k$, so that $q_i$ is well defined, and compatibility on an edge from $j$ to $i$ follows by taking the path to $i$ through $j$. The Gaussian condition is $H_*\Gauss(\mu,\Sigma)=\Gauss(H\mu,H\Sigma H^\top)$. For item 2, if $\Sigma\succ0$ and $H\Sigma H^\top=\Sigma$, then $\Sigma^{-1/2}H\Sigma^{1/2}$ is orthogonal, so that $\mathrm{Hol}_k\subseteq\Sigma^{1/2}\mathrm O(K)\Sigma^{-1/2}$; conversely, if every $H\in\mathrm{Hol}_k$ has the form $AQA^{-1}$ with $Q$ orthogonal, then $HAA^\top H^\top=AA^\top$, and $\Gauss(0,AA^\top)$ is fixed. For item 3, a matrix conjugate to an orthogonal one is diagonalizable over $\mathbb C$ with eigenvalues of modulus one, and a unipotent matrix that is diagonalizable is the identity.
+\end{proof}
+
+For vectors in place of beliefs, and for orthogonal or unitary transports, item 1 is the known identification of the globally consistent assignments, i.e., the kernel of the connection Laplacian, with the joint fixed space of the holonomies \citep{SingerWu2012,gao2021geometry,HansenGhrist2021Discourse}; \citet{Salahshour2026Collective} reads it as a statement of what a collective can hold in common. Proposition~\ref{prop:shareable} extends the kinematic part of that statement to beliefs and to $\GL(K)$. Item 2 has no counterpart in the compact case, where the condition that it states is satisfied automatically. No spectral statement is made here: the Laplacian of the compact case is self-adjoint because its transports are isometries, and for links in $\GL(K)$ it is in general not.
+
+The condition of item 2 is restrictive. A shear of a plane fixes the means on one line and no covariance that is positive definite, and a uniform dilation by a factor $c$ with $|c|\ne1$ fixes no nonzero mean and no nonzero covariance. Hence a network with a loop that shears can agree on point values along the fixed line, and on beliefs uncertain along that line only; it cannot agree on any belief uncertain in every direction. For the field with one generator on every edge, a nondegenerate belief can be shared only if $e^{L}$ is conjugate to an orthogonal matrix. Compatibility is a kinematic notion. It specifies the assignments that the links permit, and does not assert that message passing reaches one of them.
+
+The noncompactness of the group also bears on how holonomy can be measured. If $H$ is unipotent, there are $g_t\in\GL(K)$ with $g_tHg_t^{-1}\to I_K$, so that every continuous function of the conjugacy class of a holonomy, such as its trace or its spectrum, takes the same value on a shear as on the identity; yet by Proposition~\ref{prop:shareable} a shear excludes every nondegenerate shareable belief. Conjugation-invariant measures of curvature suffice for compact groups; they are, however, blind to holonomies of this kind. Supplement~\ref{S-supp:curvature_measures} uses instead the Frobenius distance from the identity of the holonomy written in reference coordinates, a quantity that changes of frame at the agents leave unchanged, although it depends on the choice of the common reference.
+
+\subsection{Edge-dependent generators}
+\label{sec:edge_generators}
+
+With one generator for every edge, all triangle holonomies lie in one conjugacy class. Generators that depend on the edge, whether as functions of the states at its two ends or as latent variables that carry a prior and are inferred together with the beliefs, give holonomies that vary from loop to loop and that change as the beliefs change. Latent generators are developed in Supplement~\ref{S-sec:latent_links}, and generators that are functions of the states at the ends of an edge in a companion note. The experiments of Section~\ref{sec:experiments} that concern them have not been run.
+
+\section{Reduction to transformer attention}
+\label{sec:reduction}
+
+Nothing in Sections~\ref{sec:agents} to~\ref{sec:links} refers to a particular network. This section specializes the construction to the tokens of a sequence and shows that, under stated restrictions, one round of message passing is the attention sublayer of a transformer.
+
+\subsection{Tokens as agents}
+\label{sec:tokens}
+
+Let $x_0,\ldots,x_{N-1}$ be a sequence of tokens, and let position $i$ be an agent. Each token type $c$ carries a learned prior $p_c=\Gauss(\mu_p^c,\Sigma_p^c)$ and learned frame coefficients, and the agent at position $i$ starts from the prior of its token, $q_i^{(0)}=p_{x_i}$, in a frame $U_i$ determined by its token and its position. Its prior mean is the embedding of the token. Its frame has no counterpart in a transformer; it acts as a matrix assigned to the token that multiplies whatever the token transmits and receives. All agents are located at one context. As candidate senders position $i$ has the positions $\mathcal N_i=\{0,\ldots,i\}$, so that the zeros of the prior $\pi_{ij}$ draw the causal graph, and rounds of message passing are layers. Each layer has its own maps $S_{Q,h}$, $S_{K,h}$, $T_h$ and $O_h$, shared by all positions; a layer therefore has one generator $L=OT=\sum_hO_hT_h$, where $O=[O_1\ \cdots\ O_H]$. From here on a channel is called a head.
+
+\subsection{The layer and routed transport}
+\label{sec:routed_transport}
+
+With the weights $\beta^{(h)}_{ij}$ of Eq.~\eqref{eq:gibbs_weights} computed for each head, a layer forms
+\begin{equation}
+z_i^{(h)}=\sum_{j\in\mathcal N_i}\beta^{(h)}_{ij}T_h\xi_j,\qquad
+m_i=U_i\sum_{h=1}^{H}\widetilde O_hz_i^{(h)},\qquad
+\mu_i^{\mathrm{att}}=c_{\mathrm{res}}\mu_i+m_i,
+\label{eq:layer}
+\end{equation}
+where $c_{\mathrm{res}}\in\{0,1\}$ and $\widetilde O_h$ is the receiving map applied by head $h$ (Figure~\ref{fig:head}). This is the layer with a learned receiving map; its relation to the receiver of Section~\ref{sec:receiver} was stated at the end of that section, and Supplement~\ref{S-supp:source_model} gives the predictive kernel of which this update is the mean. The receiving map is obtained from stored factors $T$ and $O$ in one of three ways,
+\begin{equation}
+\widetilde O=O,\qquad\widetilde O=T^{-1}+O,\qquad\widetilde O=e^{OT}T^{-1},
+\label{eq:charts}
+\end{equation}
+called the affine, first-order, and exponential charts; the second and third require a complete, non-overlapping set of heads.
+
+\begin{figure}[tbp]
+\centering
+\resizebox{0.85\textwidth}{!}{%
+\begin{tikzpicture}[
+  >={Stealth[length=2.4mm,width=1.5mm]},
+  every node/.style={font=\small},
+  paneltitle/.style={font=\small\bfseries,text=ink,anchor=west},
+  port/.style={rounded corners=5pt,draw=ink!20,fill=white,minimum width=2.0cm,minimum height=1.65cm,align=center,inner sep=8pt},
+  channel/.style={rounded corners=4pt,draw=ink!20,fill=white,minimum width=4.3cm,minimum height=1.0cm,align=center,inner sep=6pt},
+  map/.style={->,line width=1.0pt},
+  maplabel/.style={font=\small,fill=white,inner sep=2pt},
+  control/.style={->,densely dashed,draw=ink!55,line width=.7pt}
+]
+\definecolor{ink}{HTML}{243545}
+\definecolor{sender}{HTML}{167F86}
+\definecolor{receiver}{HTML}{775080}
+\definecolor{linkgold}{HTML}{B67A23}
+\definecolor{paperblue}{HTML}{F1F6F8}
+
+\fill[ink!3,rounded corners=7pt] (0,-.72) rectangle (14,5.08);
+\node[paneltitle] at (.35,4.68) {One head: comparison and content interfaces};
+
+\node[port,draw=sender!45,text=sender] (source) at (1.50,2.35)
+  {\(E_j\)\\[4pt]\(\mu_j,\Sigma_j\)};
+\node[port,draw=receiver!45,text=receiver] (target) at (12.50,2.35)
+  {\(E_i\)\\[4pt]\(\mu_i,\Sigma_i\)};
+\node[channel] (cmp) at (7.0,3.65)
+  {\(\mathcal Y_h\): compare Gaussian observables\\[3pt]
+   \(D_{ij}^{(h)}=D_{\mathrm{KL}}(q_{Q,i}^{(h)}\|p_{K,j}^{(h)})\)};
+\node[channel,draw=linkgold!55] (val) at (7.0,.75)
+  {\(\mathcal Z_h\): transmit selected content\\[3pt]
+   \(v_j^{(h)}=T_hU_j^{-1}\mu_j\)};
+
+\draw[map,sender] (source.north east) -- node[maplabel,above,sloped] {\(S_{K,h}U_j^{-1}\)} (cmp.west);
+\draw[map,receiver] (target.north west) -- node[maplabel,above,sloped] {\(S_{Q,h}U_i^{-1}\)} (cmp.east);
+\draw[map,linkgold] (source.south east) -- node[maplabel,below,sloped] {\(T_hU_j^{-1}\)} (val.west);
+\draw[map,linkgold] (val.east) -- node[maplabel,below,sloped] {\(U_i\widetilde O_h\)} (target.south west);
+\node[font=\small,text=ink,fill=ink!3,inner sep=3pt] (route) at (7.0,2.21)
+  {\(\beta_{ij}^{(h)}\propto\pi_{ij}^{(h)}\exp(-D_{ij}^{(h)}/\tau_h)\)};
+\draw[control] (cmp.south) -- (route.north);
+\draw[control] (route.east) to[out=0,in=80] (10.24,1.15);
+\node[font=\small,text=ink,fill=white,rounded corners=3pt,inner sep=5pt] at (7.0,-.43)
+  {\(M_{ij}^{(h)}=(U_i\widetilde O_h)(T_hU_j^{-1}),\qquad
+     m_i=\sum_{j,h}\beta_{ij}^{(h)}M_{ij}^{(h)}\mu_j\)};
+\end{tikzpicture}%
+}
+\caption{\textbf{The four maps of one head.} The key and sending maps act on the side of the sender, the query and receiving maps on the side of the receiver. Query and key send Gaussian laws into the comparison space $\mathcal Y_h$, where their relative entropy sets the weight (dashed arrows: a scalar, not a map of states). The sending and receiving maps carry the mean through the content space $\mathcal Z_h$ and compose to the map $M^{(h)}_{ij}$, which is singular when $s_h<K$.}
+\label{fig:head}
+\end{figure}
+
+\begin{proposition}[Routed transport]
+\label{prop:routed_transport}
+Let the heads be complete and non-overlapping, let $\boldsymbol\beta_{ij}=\bigoplus_h\beta^{(h)}_{ij}I_{s_h}$, and put $\Pi(\boldsymbol\beta_{ij})=T^{-1}\boldsymbol\beta_{ij}T=\sum_h\beta^{(h)}_{ij}\Pi_h$ with the projectors of Eq.~\eqref{eq:oblique_projectors}.
+\begin{enumerate}
+\item In the three charts of Eq.~\eqref{eq:charts}, $\widetilde OT=f(L)$ with $f(L)=L$, $I_K+L$, and $e^{L}$ respectively.
+\item The message of Eq.~\eqref{eq:layer} is
+\begin{equation}
+m_i=\sum_{j\in\mathcal N_i}U_if(L)\Pi(\boldsymbol\beta_{ij})U_j^{-1}\mu_j.
+\label{eq:routed_transport}
+\end{equation}
+\item In the exponential chart, $U_if(L)\Pi(\boldsymbol\beta_{ij})U_j^{-1}=\Theta_{ij}U_j\Pi(\boldsymbol\beta_{ij})U_j^{-1}$ with the link $\Theta_{ij}=U_ie^{L}U_j^{-1}$, and if every head has the same weights $\beta_{ij}$, then $m_i=\sum_j\beta_{ij}\Theta_{ij}\mu_j$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Item 1 is immediate in the first two charts and holds in the third because $e^{OT}T^{-1}T=e^{L}$. For item 2, stacking the heads in Eq.~\eqref{eq:layer} gives $m_i=U_i\sum_j\widetilde O\boldsymbol\beta_{ij}T\xi_j$, and $\widetilde O\boldsymbol\beta_{ij}T=(\widetilde OT)(T^{-1}\boldsymbol\beta_{ij}T)=f(L)\Pi(\boldsymbol\beta_{ij})$. Item 3 follows by inserting $U_j^{-1}U_j$, and from $\Pi(\beta I_K)=\beta I_K$.
+\end{proof}
+
+Each head thus selects a sender with probability $\beta^{(h)}_{ij}$ and takes from it the oblique piece $\Pi_h\xi_j$ that no other head reads; the pieces are summed, and $f(L)$, dressed by the frames, carries the sum into the receiver. In the exponential chart the carrier is the link of Section~\ref{sec:links}. The sense in which the layer is covariant under changes of frame, and the redundancies of its parameters, are stated in Appendix~\ref{app:normal_form}.
+
+\subsection{The standard layer}
+\label{sec:standard_layer}
+
+Now let the frames be trivial, $U_i=I_K$, take the affine chart with $c_{\mathrm{res}}=1$, and hold the weights fixed. Eq.~\eqref{eq:layer} becomes
+\begin{equation}
+\xi_i\longmapsto\xi_i+\sum_{h=1}^{H}\sum_{j\in\mathcal N_i}\beta^{(h)}_{ij}O_hT_h\xi_j,
+\label{eq:standard_layer}
+\end{equation}
+which is the attention sublayer of a post-normalization transformer without biases \citep{vaswani2017attention}, with $T_h$ and $O_h$ as the value and output maps $W_V^{(h)}$ and $W_O^{(h)}$ of head $h$ and with $S_{Q,h}$ and $S_{K,h}$ in the roles of $W_Q^{(h)}$ and $W_K^{(h)}$. On the joint state of all positions it is the map $I+\sum_hB^{(h)}\otimes O_hT_h$, where $B^{(h)}$ is the matrix of weights of head $h$, the decomposition of \citet{elhage2021mathematical}.
+
+This identification has a definite scope. It holds at fixed weights and for the sublayer specified: a pre-normalization layer is not linear in the state at fixed weights, and the weights of a transformer are dot products, related to the Gibbs weights by Proposition~\ref{prop:dot_product}. Under the identification, the product $W_OW_V=OT$ of a transformer is a generator, and the standard layer is the affine chart with a residual. It is neither the exponential message of Proposition~\ref{prop:routed_transport} nor the first-order truncation of that message, since the zeroth-order term of the truncation is the head-routed flat transport $\sum_h\sum_j\beta^{(h)}_{ij}\Pi_h\xi_j$ and not the previous state $\xi_i$.
+
+\begin{proposition}[Dot-product form of the Gibbs weights]
+\label{prop:dot_product}
+Suppose that the key laws of a head share a covariance, $S_KC_jS_K^\top=V_*\succ0$ for every $j\in\mathcal N_i$, and put $\mathsf q_i=V_*^{-1/2}S_Q\xi_i$ and $\mathsf k_j=V_*^{-1/2}S_K\xi_j$. Then the weights of Eq.~\eqref{eq:gibbs_weights} are
+\begin{equation}
+\beta_{ij}=\softmax_j\Bigl(\frac{\mathsf q_i^\top\mathsf k_j}{\tau}-\frac{\|\mathsf k_j\|^2}{2\tau}+\log\pi_{ij}\Bigr).
+\label{eq:dot_product}
+\end{equation}
+\end{proposition}
+\begin{proof}
+For Gaussian laws with means $a_i=S_Q\xi_i$ and $b_j=S_K\xi_j$ and a key covariance $V_*$ that does not depend on $j$, the relative entropy is $D_{ij}=\tfrac12(a_i-b_j)^\top V_*^{-1}(a_i-b_j)$ plus terms that depend on $i$ alone. Expanding the quadratic form gives $-\mathsf q_i^\top\mathsf k_j+\tfrac12\|\mathsf k_j\|^2$ plus a further term in $i$ alone, and terms constant along a row cancel in the softmax.
+\end{proof}
+
+The Gibbs weights are thus dot-product weights with a bias on the norm of the key, and they coincide with those of a transformer when the key norms are constant on the support, as under query-key normalization \citep{Henry2020QKNorm}. Without the hypothesis of a shared key covariance the relative entropy remains a dot product, between the expectation parameters of the query law and the natural parameters of the key law \citep{Banerjee2005Bregman}, but in a space of dimension $r+r(r+1)/2$ and with the log-partition function of the key law as a bias (Appendix~\ref{app:dual}).
+
+Masks and positional biases enter the construction as source priors, since $\log\pi_{ij}$ is added to the logit of Eq.~\eqref{eq:dot_product} with unit coefficient. A causal mask is the set of zeros of the prior, a prior $\pi_{ij}\propto\exp[-\alpha_h(i-j)]$ gives the linear biases of \citet{press2022train}, and $\log\pi_{ij}=f_h(i-j)$ up to a constant gives learned relative biases \citep{raffel2020exploring}. Rotary encodings \citep{su2024roformer} rotate the query and key laws in the comparison space by angles proportional to position. Because the relative entropy is invariant under a rotation applied to both laws, only the relative rotation $R(p_i-p_j)$ enters the cost; a field of this form, $h_ih_j^{-1}$ with $h_i=R(p_i)$, is pure gauge in the sense of Proposition~\ref{prop:flat}.
+
+\subsection{Holonomy of the token network}
+\label{sec:token_holonomy}
+
+Since one generator serves every edge of a layer, $\Theta_{ij}=U_ie^{L}U_j^{-1}$ for all $j\le i$, and every triangle of a layer, closed by the inverse of its long edge, has the holonomy $U_ke^{L}U_k^{-1}$. Hence the links of a layer are group valued without being independent variables: they are composed of the frames at the vertices and one learned matrix, and their holonomies lie in one conjugacy class. Between layers the loops close. In reference coordinates, a belief at position $k$ in layer $\ell$ reaches position $i$ two layers later through an intermediate position $j$ by $e^{L^{(\ell+1)}}e^{L^{(\ell)}}$, and by remaining at $k$ for one layer it arrives by the same product, so that the loop formed by the two routes has trivial holonomy. Neither a transformer nor the model evaluated in Section~\ref{sec:experiments} has, therefore, a holonomy that varies from loop to loop. Whether a model with edge-dependent links acquires one in training is an open empirical question.
+
+\section{Relation to message passing on graphs}
+\label{sec:graphs}
+
+The layer of Eq.~\eqref{eq:layer} is related to message passing on graphs in two ways, and both can be made exact. Regarded as a neural architecture, it is a message-passing network in the sense of \citet{Gilmer2017MPNN} on the causal graph: the message from $j$ to $i$ is linear in the state of the sender, the edge map $U_i\widetilde O\boldsymbol\beta_{ij}TU_j^{-1}$ depends on the states at both ends through the weights, and messages are aggregated by summation \citep{Joshi2025TransformersGNN}. What the present construction adds to that description is structure on the edge. The query and key maps, dressed by the frames, send the coordinates of the two agents of an edge into one comparison space, and on each edge this pair of maps is the data of a cellular sheaf \citep{HansenGhrist2019}, as in sheaf-based graph networks \citep{HansenGebhart2020SheafNN,Bodnar2022NeuralSheaf}; the restriction map of an agent depends, however, on whether it sends or receives. The links of Section~\ref{sec:links} are the invertible members of the family of maps from sender to receiver, to which the channel maps of Eq.~\eqref{eq:channel_map} also belong.
+
+The second relation is to probabilistic message passing, and it concerns the receiver of Sections~\ref{sec:receiver} and~\ref{sec:sources}.
+
+\begin{proposition}[Sum-product form of the receiver]
+\label{prop:sum_product}
+Let $N\succ0$ and let $\psi_{ij}(x_i,x_j)=\Gauss(S_Qx_i-Tx_j;0,N)$ be a pairwise factor between the states of receiver $i$ and sender $j$. The sum-product message from $j$ to $i$ computed from the belief $\qt_j$ is
+\begin{equation}
+m_{j\to i}(x_i)=\int\psi_{ij}(x_i,x_j)\qt_j(x_j)\mathrm dx_j=\Gauss\bigl(S_Qx_i;T\xi_j,R_j\bigr),\qquad R_j=TC_jT^\top+N,
+\label{eq:sum_product_message}
+\end{equation}
+and the posterior of Proposition~\ref{prop:receiver} is proportional to $\qt_i(x_i)m_{j\to i}(x_i)$. If the receiver conditions on one record of the form of Eq.~\eqref{eq:record} for every $j\in\mathcal N_i$, with independent senders and independent noises, its posterior is proportional to $\qt_i\prod_jm_{j\to i}$, the Gaussian law with
+\begin{equation}
+(C_i^+)^{-1}=C_i^{-1}+\sum_{j\in\mathcal N_i}S_Q^\top R_j^{-1}S_Q,\qquad
+(C_i^+)^{-1}\xi_i^+=C_i^{-1}\xi_i+\sum_{j\in\mathcal N_i}S_Q^\top R_j^{-1}T\xi_j.
+\label{eq:gabp_update}
+\end{equation}
+\end{proposition}
+\begin{proof}
+The integral in Eq.~\eqref{eq:sum_product_message} is the density at zero of $S_Qx_i-TX_j+\varepsilon$ with $X_j\sim\qt_j$ and $\varepsilon\sim\Gauss(0,N)$, a Gaussian vector with mean $S_Qx_i-T\xi_j$ and covariance $R_j$. Given $X_i$, records that involve independent senders are independent, so that their likelihoods multiply, and a product of Gaussian likelihoods with a Gaussian prior adds precisions and information vectors.
+\end{proof}
+
+Eq.~\eqref{eq:gabp_update} has the form of the update of a node in Gaussian belief propagation \citep{Weiss2001GaBP} on the pairwise model with factors $\psi_{ij}$, except that the messages are computed from the full beliefs of the senders. Hence the channel likelihood of the receiver is a sum-product message \citep{Kschischang2001SumProduct}, and this holds for a channel of any width, the factor constraining only the component $S_Qx_i$ of the state of the receiver. That the message has fewer dimensions than the belief is not, therefore, what separates the receiver of this paper from belief propagation.
+
+Three other features separate them. Belief propagation multiplies the messages of all neighbors, as in Eq.~\eqref{eq:gabp_update}, so that the evidence of every neighbor is counted in full. The receiver of Section~\ref{sec:sources} instead holds that one candidate is the source: its exact posterior is the mixture of Proposition~\ref{prop:source_posterior}. In the mean-field approximation of Proposition~\ref{prop:mean_field}, the update of $q(X_i)$ at fixed label weights multiplies the prior by each message raised to the power of its weight \citep[Sec.~10.1]{Bishop2006}; since the weights sum to one, the receiver absorbs the evidence of a single message, divided among its candidates. This is the structure of probabilistic data association \citep{BarShalom1975PDAF}. In belief propagation a message is, in addition, computed from the cavity belief of the sender, i.e., the belief of the sender with the previous message of the recipient removed, so that on a tree no evidence is counted twice. Here every sender speaks from its full belief at the start of the round, and an agent that is its own candidate uses its input belief both as prior and as evidence. On the causal graph, finally, nothing returns to a sender: a round is one forward sweep, and the computation is a filter. Belief propagation on the model with factors $\psi_{ij}$ would also send messages from later positions to earlier ones and would iterate to a fixed point.
+
+The message of the layer has, lastly, the form of a consensus step. By item 3 of Proposition~\ref{prop:routed_transport}, with one set of weights for all heads and $c_{\mathrm{res}}=0$, the update in the exponential chart is $\mu_i\mapsto\sum_j\beta_{ij}\Theta_{ij}\mu_j$. This has the form of the gauge-covariant hopping term of lattice gauge theory \citep{Kogut1979RMP,Creutz1983}, with amplitudes that are row stochastic and depend on the state, so that the correspondence holds at fixed weights. When the links are flat identifications, the update is $\xi_i\mapsto\sum_j\beta_{ij}\xi_j$ in reference coordinates, an averaging step of the kind studied in models of consensus \citep{degroot1974}. Consensus in a shared frame is thus the pure-gauge case of the construction, and a link with a nonzero generator alters what is averaged as well as the coordinates in which the average is written.
+
+\section{Language-model experiments}
+\label{sec:experiments}
+
+This section reports what happens when the construction is trained as a language model. It describes the model as evaluated, states first the comparison that is least favorable to it, and then takes in order eight hypotheses about what its parts contribute. Four of the hypotheses have been tested in controlled comparisons over three seeds. For the other four the experiments are specified and their status is recorded.
+
+\subsection{The model and its protocol}
+\label{sec:protocol}
+
+As evaluated, the model is a hybrid. Each of its layers consists of the attention sublayer of Eq.~\eqref{eq:layer} in the exponential chart, followed by a normalization and a residual multilayer perceptron, and a decoder that is not tied to the prior table reads the next-token distribution from the final state. Every parameter is trained by backpropagation of the next-token cross-entropy. Hence the receiving map of each layer is learned, and no free energy is claimed for the stack as a whole. Covariances are used in the weights and are otherwise passed through each layer unchanged.
+
+The width $K$ of the state is not a measure of capacity. With $K=128$, six layers, and four heads of width 32, the model has 233.6M parameters, and only 1.97M of them process context. The remainder are tables indexed by the token: each vocabulary entry stores a prior mean, a variance, and the generator of a block-diagonal frame, and one row is read for each token of the input. Per-token storage of this size must be reported with every perplexity, since a count of the parameters that process context alone would understate what the model holds.
+
+All comparisons use WikiText-103 \citep{merity2017pointer} under GPT-2 tokenization, with a vocabulary of $50{,}257$ entries and $280{,}541$ scored test targets, so that the perplexities reported are at the level of tokens and are not comparable with word-level results. Models are trained for $15{,}000$ steps at context 256, i.e., on 122.9M tokens or 1.05 passes over the training set; training is confined to about one pass because, in runs of several passes, the gap between training and test loss indicates that tables of this size memorize (Section~\ref{sec:trained_links}). Every arm is run with three paired seeds for the model and the order of the data. Results are given as the mean and standard deviation of test perplexity, and differences as the paired difference $\Delta\mathrm{CE}$ of test cross-entropy in nats, positive when the arm is worse than its reference. Table~\ref{tab:results} collects the results, and Figure~\ref{fig:results} displays them, apart from those of the word-level suite. The forward computation, the optimizer and initialization, the numerical policies, and the results of every seed are recorded in Supplement~\ref{S-app:experimental_methods}. Test perplexity was computed for every run during development, and no rule confined the choice of configuration to the validation split; the test results are, therefore, not held out in the strict sense.
+% TODO: code-availability statement, carried over from v2 at the author's direction.
+
+\begin{table}[tbp]
+\centering
+\small
+\begin{tabular}{@{}p{0.50\textwidth}rrr@{}}
+\toprule
+Arm & Parameters & Test perplexity & $\Delta\mathrm{CE}$ (nats) \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Matched suite}}\\
+Learned frames (reference) & 233.6M & $35.16\pm0.18$ & $0$ \\
+Covariance-blind weights & 233.6M & $35.23\pm0.31$ & $+0.0021$ \\
+Identity frames with additive per-token bias & 233.6M & $41.00\pm0.18$ & $+0.1537$ \\
+Frozen random frames & 233.6M & $43.24\pm0.13$ & $+0.2068$ \\
+Identity frames & 233.6M & $43.47\pm0.39$ & $+0.2121$ \\
+Transformer, matched total parameters ($d=1024$) & 228.9M & $29.96\pm0.04$ & $-0.1599$ \\
+Transformer, matched context parameters ($d=128$) & 14.9M & $57.99\pm0.54$ & $+0.5004$ \\
+Transformer with per-token read table, as run & 220.7M & $50.43\pm0.17$ & $+0.3607$ \\
+Transformer with per-token read table, matched optimizer & 220.7M & $39.61\pm0.26$ & $+0.1192$ \\
+Transformer with per-token read and write table & 220.7M & $50.03\pm0.16$ & $+0.3527$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Follow-up suite: frames that do not form a group}}\\
+Learned frames (reference, rerun) & 233.6M & $35.20\pm0.05$ & $0$ \\
+Signed pairs $I+\Delta$, $I-\Delta$ & 233.6M & $35.08\pm0.08$ & $-0.0034$ \\
+Decoupled pairs of rank 8 & 233.6M & $36.27\pm0.06$ & $+0.0299$ \\
+Decoupled pairs of full rank & 439.4M & $32.82\pm0.09$ & $-0.0700$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Follow-up suite: covariance through the stack}}\\
+Strictly covariant stack & 233.6M & $41.05\pm0.35$ & $+0.1538^{\ddagger}$ \\
+Strictly covariant stack without frames & 127.4M & $42.47\pm0.43$ & $+0.0340^{\dagger}$ \\
+Nonlinear block restricted to intertwiners & 232.0M & $52.60\pm1.49$ & $+0.2477^{\dagger}$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Follow-up suite: word-level tokens ($267{,}735$ entries)}}\\
+Learned frames, relative-entropy weights & 1235.7M & $43.21\pm0.14$ & $0$ \\
+Learned frames, covariance-blind weights & 1235.7M & $44.21\pm0.15$ & $+0.0227$ \\
+\bottomrule
+\end{tabular}
+\caption{Test perplexity on WikiText-103, mean and standard deviation over three paired seeds, with $K=128$ and six layers except where a width $d$ is given. $\Delta\mathrm{CE}$ is the paired difference of test cross-entropy from the reference of the same suite; entries marked $\dagger$ are differences from the strictly covariant stack, and the entry marked $\ddagger$ is the difference of mean cross-entropy from the rerun reference of the preceding panel. The matched suite and the follow-up suites were run on different hardware, and each has its own reference.}
+\label{tab:results}
+\end{table}
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}
+\definecolor{armref}{RGB}{24,78,119}
+\definecolor{armtf}{RGB}{202,103,2}
+\begin{axis}[
+  width=6.8cm, height=8.8cm, scale only axis,
+  y dir=reverse, ymin=0.3, ymax=20.7,
+  xmin=27, xmax=63.5, xtick={30,35,...,60},
+  xlabel={Test perplexity (WikiText-103, GPT-2 tokens)},
+  xlabel style={font=\fontsize{8}{9.5}\selectfont}, xticklabel style={font=\fontsize{8}{9.5}\selectfont},
+  ytick={2,3,4,5,6,7,8,9,10,11,13,14,15,16,18,19,20}, yticklabels={{Learned frames (reference)},{Covariance-blind weights},{Identity frames with additive per-token bias},{Frozen random frames},{Identity frames},{Transformer, matched total parameters ($d=1024$)},{Transformer, matched context parameters ($d=128$)},{Transformer with per-token read table, as run},{Transformer with per-token read table, matched optimizer},{Transformer with per-token read and write table},{Learned frames (reference, rerun)},{Signed pairs $I+\Delta$, $I-\Delta$},{Decoupled pairs of rank 8},{Decoupled pairs of full rank},{Strictly covariant stack},{Strictly covariant stack without frames},{Nonlinear block restricted to intertwiners}},
+  yticklabel style={font=\fontsize{8}{9.5}\selectfont, text width=8.0cm, align=flush right},
+  extra y ticks={1,12,17}, extra y tick labels={{\textit{Matched suite}},{\textit{Frames that do not form a group}},{\textit{Covariance through the stack}}},
+  extra y tick style={grid=none, yticklabel style={font=\fontsize{8}{9.5}\selectfont, text width=8.0cm, align=flush right}},
+  ytick style={draw=none}, xtick pos=bottom,
+  ymajorgrids, xmajorgrids, grid style={black!10},
+  axis line style={black!60}, clip=false,
+  legend style={font=\fontsize{7}{8.5}\selectfont, draw=black!30, fill=white, at={(axis cs:62.7,14.5)}, anchor=east, legend cell align=left, row sep=1pt},
+]
+\draw[armref, densely dashed, line width=0.5pt] (axis cs:35.16,1.5) -- (axis cs:35.16,11.5);
+\draw[armref, densely dashed, line width=0.5pt] (axis cs:35.2,12.5) -- (axis cs:35.2,20.5);
+\addplot[only marks, mark=*, mark size=2.2pt, color=armref, error bars/.cd, x dir=both, x explicit, error bar style={line width=0.7pt}]
+  coordinates {(35.16,2) +- (0.18,0) (35.2,13) +- (0.05,0)};
+\addlegendentry{Reference of the suite}
+\addplot[only marks, mark=*, mark size=2.2pt, color=armref, mark options={fill=white, line width=0.8pt}, error bars/.cd, x dir=both, x explicit, error bar style={line width=0.7pt}]
+  coordinates {(35.23,3) +- (0.31,0) (41.0,4) +- (0.18,0) (43.24,5) +- (0.13,0) (43.47,6) +- (0.39,0) (35.08,14) +- (0.08,0) (36.27,15) +- (0.06,0) (32.82,16) +- (0.09,0) (41.05,18) +- (0.35,0) (42.47,19) +- (0.43,0) (52.6,20) +- (1.49,0)};
+\addlegendentry{Variant of the model}
+\addplot[only marks, mark=square*, mark size=2.1pt, color=armtf, error bars/.cd, x dir=both, x explicit, error bar style={line width=0.7pt}]
+  coordinates {(29.96,7) +- (0.04,0) (57.99,8) +- (0.54,0) (50.43,9) +- (0.17,0) (39.61,10) +- (0.26,0) (50.03,11) +- (0.16,0)};
+\addlegendentry{Conventional transformer}
+\addplot[only marks, mark=none, forget plot, nodes near coords, point meta=explicit symbolic,
+  every node near coord/.style={anchor=west, xshift=4pt, font=\fontsize{7}{8.5}\selectfont, inner sep=0pt}]
+  coordinates {(35.34,2) [35.16] (35.54,3) [35.23] (41.18,4) [41.00] (43.37,5) [43.24] (43.86,6) [43.47] (30.00,7) [29.96] (58.53,8) [57.99] (50.60,9) [50.43] (39.87,10) [39.61] (50.19,11) [50.03] (35.25,13) [35.20] (35.16,14) [35.08] (36.33,15) [36.27] (41.40,18) [41.05] (42.90,19) [42.47] (54.09,20) [52.60]};
+\addplot[only marks, mark=none, forget plot, nodes near coords, point meta=explicit symbolic,
+  every node near coord/.style={anchor=east, xshift=-4pt, font=\fontsize{7}{8.5}\selectfont, inner sep=0pt}]
+  coordinates {(32.73,16) [32.82]};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Test perplexity of the arms of Table~\ref{tab:results}.} Each mark is the mean over three paired seeds, and each whisker is one standard deviation; most whiskers are narrower than their marks. A dashed line marks the reference of each suite, and the arms of the third panel are compared with the rerun reference of the second. The word-level suite is omitted, since its perplexities are not comparable with those obtained under GPT-2 tokenization.}
+\label{fig:results}
+\end{figure}
+
+\subsection{The matched transformer}
+\label{sec:matched_transformer}
+
+Matched to the model in total parameters, a conventional transformer of six layers and width 1024 reaches a test perplexity of $29.96\pm0.04$ against $35.16\pm0.18$, a difference of $0.1599$ nats with a 95\% confidence interval of $[0.1488,0.1710]$ in favor of the transformer, and it trains in 39.0 minutes against 82.5 on the same hardware. At equal size the transformer is, therefore, the better predictor and the cheaper one. More than half of its parameters process context, whereas fewer than one in a hundred of those of the model do. When the match is made instead on the parameters that process context, the transformer, of width 128 with 14.9M parameters in total, is worse than the model by $0.5004$ nats. Neither comparison isolates the communication layer, since the two architectures differ in more than one respect; the hypotheses that follow use controls within one architecture for that purpose.
+
+\subsection{Hypotheses tested}
+\label{sec:tested}
+
+The first hypothesis (H1) is that learned frames carry predictive information that the same capacity placed elsewhere does not. It was fixed in advance, together with a rule for its retraction: the claim was to be withdrawn unless learned frames beat frozen frames, an additive per-token bias of equal size, and a transformer with a per-token read table, each by more than the larger of two standard errors and $0.03$ nats. Learned frames beat the additive bias by $0.1537$ nats, with a 95\% confidence interval of $[0.1418,0.1655]$, frozen random frames by $0.2068$ nats, and identity frames by $0.2121$. Against the transformer with a per-token read table the margin is $0.3607$ nats as that baseline was first run, and $0.1192$ nats, with an interval of $[0.0911,0.1472]$, once the baseline is given the optimizer settings of the model; two thirds of the original margin was, therefore, an effect of the optimizer and not of the architecture. A transformer whose table both reads and writes does scarcely better, as first run, than the one whose table only reads. This separation is reproduced in a second suite of eight layers with rotary position encoding, where validation perplexity is $33.14\pm0.30$ for learned frames, $39.09\pm0.45$ for the additive bias, and $40.11\pm0.29$ for identity frames. Hence the claim stands on each clause of its rule.
+
+According to the second hypothesis (H2), the frames must form a group in order to help, i.e., that the map applied on reading must be the inverse of the map applied on writing. It is not supported. When the pair $e^{\phi}$, $e^{-\phi}$ is replaced by the pair $I+\Delta$, $I-\Delta$, with the same number of parameters and a product $I-\Delta^2$ that is not the identity, test perplexity is $35.08\pm0.08$ against $35.20\pm0.05$: the pairs that do not form a group are better by $0.0034\pm0.0007$ nats, on all three seeds, with an interval of $[0.0003,0.0065]$. These trained $\Delta$ are not small, having a median Frobenius norm of 3.3, so that the result cannot be attributed to the approximate agreement of $I\pm\Delta$ with $e^{\pm\Delta}$ near the identity. Decoupled pairs restricted to a quarter of full rank are worse by $0.0299$ nats, and decoupled pairs of full rank, at the cost of a table twice the size, are better by $0.0700$. Hence the advantage established under H1 cannot be attributed to group closure. It appears instead to reflect the capacity of a full-rank multiplicative map assigned to each token, whatever its algebraic structure. Group-valued frames are retained in the construction because the identities of Sections~\ref{sec:links} and~\ref{sec:reduction} require them. Nothing in these experiments gives a reason to prefer them.
+
+The third hypothesis (H3) is that uncertainty matters for whom to hear, i.e., that weights computed from the relative entropy of Gaussian laws predict better than weights computed from the distance between their means alone. On this the evidence is divided. Under GPT-2 tokenization the covariance-blind weights give $35.23\pm0.31$, a difference of $0.0021$ nats with an interval of $[-0.0104,0.0146]$ that includes zero, at 61\% of the training time. With word-level tokens the weights that use covariance are better on all three seeds, by $0.0227\pm0.0028$ nats with an interval of $[0.0106,0.0348]$. The contribution of covariance to the weights thus appears to depend on the tokenization, and may be confined to vocabularies with many rare entries; a second corpus is required before more can be said.
+
+According to the fourth hypothesis (H4), covariance under changes of frame can be maintained through the whole stack at no cost. It is not supported. A stack whose normalization, multilayer perceptron and decoder all act in reference coordinates, and which is hence covariant throughout, reaches $41.05\pm0.35$, worse than the hybrid by $0.1538$ nats. It remains better, by $0.0340\pm0.0046$ nats with an interval of $[0.0142,0.0537]$, than the same stack without frames, although with 106.1M more parameters. When the nonlinear block is further restricted to maps that commute with the frame group, perplexity rises to $52.60\pm1.49$ and training becomes unstable. The frames thus appear to act chiefly through the operations of the hybrid that are not covariant, and the symmetry of the attention sublayer is a property of that sublayer, not of the model that predicts. Theorem~\ref{thm:normal_form} identifies the operations through which the frames act.
+
+\subsection{The trained links}
+\label{sec:trained_links}
+
+Proposition~\ref{prop:endpoint} guarantees that a link is invertible in exact arithmetic. It does not guarantee that a trained link is invertible in the arithmetic in which a model runs. In a four-layer model at $K=128$ trained for 5.26 passes, with a test perplexity of 34.48 in one seed and a gap of $0.33$ nats between its cross-entropy on the test set and on a sample of the training set, the matrices $e^{L}$ have numerical rank between 47 and 90 of 128, and the product of the stored single-precision factors has a negative determinant in two of the four layers. Hence the operator applied by that model is not group valued at its working precision, and inverse links cannot be computed from it. This defect is not inherent in the exponential chart. In an eight-layer model at $K=192$ trained for 8.41 passes, with a test perplexity of 25.12 in one seed under a protocol that differs from the matched suite in several respects, every $e^{L}$ has positive determinant and numerical rank between 181 and 191 of 192, with condition numbers between $2.8\times10^{3}$ and $1.2\times10^{7}$. Whether a trained model has group-valued links is hence an empirical property of that model, to be checked and reported.
+
+\subsection{Hypotheses not yet tested}
+\label{sec:untested}
+
+Four hypotheses have not had a controlled test. The fifth (H5) is that the receiver derived in Section~\ref{sec:receiver}, with its key tied to its content, its gain computed from the covariance of the receiver, and its residual weighted by precision, can replace the learned receiving map and the identity residual: it predicts that the derived receiver stays within the margin of H1 of a layer with separately learned key, value and output maps at equal parameter count, and a larger deficit would count against it. So far only single-seed probes exist. In one, a receiver of this kind is worse than the learned layer by $0.0276$ nats at $K=20$, in a run that also differs in its treatment of covariance (Supplement~\ref{S-sec:chart_runs}); in another at that width, a tied receiver gives a perplexity of 110.02 against 97.88. None of these runs isolates the receiver, and none has been repeated. What is required is a comparison over three seeds at $K=128$ whose two arms treat covariance alike.
+
+The sixth hypothesis (H6) is that the weights are concentrated on few senders, so that removing all but the largest weights of each head changes the loss little. Statistics from one run are consistent with it but do not test it: on eight validation windows the mean distance attended lies between 10.8 and 20.3 positions, one head attends at a mean distance of 1.1 with a normalized entropy of 0.054, and replacing the weights by the prior raises the cross-entropy of a validation batch from 3.146 to 4.866 nats. The truncation itself has not been run. According to the seventh (H7), heads carry distinct content; an intervention on one head should then change the loss by an amount specific to that head, and exchanging the weights of two heads should be costly. No such intervention has been made. The eighth (H8) is that language sits near the flat sector: with the edge-dependent links of Section~\ref{sec:edge_generators}, trained holonomies are predicted to stay near those of a pure-gauge control, and links that curve to give no advantage over that control. A gain from curved links, accompanied by holonomy that grows in training, would count against it. Both kinds of link are implemented. The only runs are ablations at $K=20$ with amortized edge links, in which the pure-gauge and the low-rank variants reached test perplexities of 116.88 and 116.94 against 116.46 for the shared link (Supplement~\ref{S-sec:latent_links}). The low-rank links thus give no advantage over the pure-gauge control, as the hypothesis predicts, but a difference of this size at this width does not decide it; neither latent inference of the links nor any run at $K=128$ has been executed.
+
+\section{Discussion}
+\label{sec:discussion}
+
+The paper set out to show that the roles of the four projections of an attention head can be derived when positions are regarded as agents with private frames and partial channels. Within the stated assumptions the derivation is complete. A receiver that conditions on a declared record absorbs a message through a gain, retains its previous state in proportion to its precision, and weighs its senders by a posterior; the composite of what sender and receiver do is a map that obeys the endpoint law of a lattice link; and with trivial frames and fixed weights the result is the attention sublayer of a transformer. Two statements go beyond a redescription of that sublayer. Proposition~\ref{prop:shareable} shows that, for a noncompact group, the existence of a belief that every agent of a network can hold requires more of the holonomy than the existence of a shared vector does. Proposition~\ref{prop:sum_product} locates the receiver exactly with respect to belief propagation, from which it differs in selecting one source, in using full beliefs, and in passing messages forward only.
+
+The experiments support less than the derivation might suggest. Learned frames improve prediction, and the claim that they would was exposed to refutation in advance. That improvement cannot, however, be credited to the geometry: frames that do not form a group do as well, and a stack that respects the symmetry throughout does worse than one that does not. What the experiments support is that a multiplicative map assigned to each token is a useful place to put parameters when few parameters process context. They do not support the stronger claim that the group structure of the construction is what a language model needs, and at equal size a conventional transformer remains better. On present evidence, the construction is a description of what an attention layer computes and not a route to a better one.
+
+Several limits qualify even that reading. The model is a hybrid: a normalization and a multilayer perceptron that have no interpretation in terms of agents follow every round of message passing, and no single objective governs the stack. The layer that is evaluated uses a learned receiving map, so that the receiver derived in Section~\ref{sec:receiver} has not been tested where it matters; and where the residual is retained together with the exponential chart, as in the four-layer model of Section~\ref{sec:trained_links}, the receiver enters its own update twice, through its weight on itself and through the residual, an architectural choice and not a consequence of the derivation. Complete sets of heads disclose the whole reference belief of a sender to a receiver that selects it on every head, so that the privacy from which the construction starts is, in the model as trained, the privacy of the frame alone. All results are from one corpus, at the level of tokens, over three seeds.
+
+The working hypothesis of the program, that a neural network is one realization of a dynamics of agents that hold beliefs and exchange messages, is neither supported nor undermined by these results, because the components that would test it are missing. No account in terms of agents has been given of the multilayer perceptron. Whether the priors, the frames and the shared maps can be learned by inference local to each agent, as predictive-coding networks approximate backpropagation by local updates \citep{Whittington2017PCBackprop,Millidge2022PCBackprop}, has not been tried. No joint law makes the composition of layers descend one free energy. Two experiments specified above would change the present assessment in either direction. If the derived receiver matches a learned output map in a controlled comparison, then one learned component of the layer can be removed in favor of inference; if it does not, the derivation of Section~\ref{sec:receiver} explains the form of an attention layer without supplying a replacement for it. And if curved links improve prediction, then holonomy is something that a model of language uses, whereas if they do not, the flat sector occupied by every transformer may be where language lies.
+
+\section{Future directions}
+\label{sec:future}
+
+Three directions follow from the construction and are not tested here. The first concerns timescales. Within a round of message passing the beliefs and the weights change, while the shared maps and the per-token priors and frames are fixed; over training it is the latter that change. The network of weights is thus a fast variable and the protocol through which agents address one another a slow one. This separation is imposed by the procedure of training, where a forward pass precedes each update of the parameters. It has not been derived, and a derivation would have to show that inference on the slow variables, with the fast ones at equilibrium, reproduces the updates that training makes.
+
+A second direction is the change of language over time. If the slow variables of the construction encode the conventions of a language, they should drift between corpora of different periods, and the construction constrains how such drift can be measured. Models trained separately on different periods cannot be compared through their parameters, because the shared maps are determined only up to the redundancies noted in Section~\ref{sec:sources} and the frames only up to a common change of the reference. Comparison is possible only through quantities that these redundancies leave unchanged. The orthogonal alignment that makes word embeddings of different decades comparable \citep{Hamilton2016Diachronic} is, in the terms used here, a flat link between periods, and models whose embeddings evolve under a diffusion prior and are inferred by filtering \citep{Bamler2017Dynamic} treat the slow variables as the present construction treats beliefs. We expect the per-token priors and frames, as the carriers of what is specific to a word, to drift before the shared maps do; the expectation is untested.
+
+Populations are the third. A trained language model is a fixed set of slow variables. When many agents built on one such model communicate with one another, the model plays the part of a prior that they share, and what they exchange is narrower than what each holds. Whether the conditions of Section~\ref{sec:shareable} constrain what such a population can come to hold in common, and whether repeated exchange moves the shared prior, are questions for a separate treatment of collectives of agents.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+The standard description of attention places every position in one coordinate system and leaves the roles of its projections to the architecture. It has been shown here that when positions are instead regarded as agents with private frames and partial channels, those roles follow from what a receiver must do in order to use a message at all: comparison in a space that both parties can reach, absorption with a gain set by the uncertainty of the receiver, and translation through a link. The construction thus assigns to the query, key, value and output maps of a head a meaning independent of the network in which they were found, and it identifies what a network of such agents can hold in common with what the holonomy of its links leaves fixed. It does not, however, show that a network built on these principles predicts better than one that is not; the experiments of Section~\ref{sec:experiments} show that, at present, it does not. Whether a receiver with a derived gain can replace one with a learned output map appears to be the question on which the practical value of the construction depends. That question is empirical, and it is open.
+
+\appendix
+
+\section{Bundle details}
+\label{app:bundle}
+
+This appendix records the geometric statement of the construction that Section~\ref{sec:agents} summarizes. Let $\pi:\mathcal P\to\mathcal C$ be a principal bundle with structure group $G=\GL(K,\mathbb R)$ over a base of contexts, let $\mathsf V=\mathbb R^K$ carry the defining representation, and let $E=\mathcal P\times_G\mathsf V$ and $\mathcal G(E)=\mathcal P\times_\rho\mathcal B$ be the associated vector bundle and Gaussian statistical bundle, with $\rho(g)\Gauss(\mu,\Sigma)=\Gauss(g\mu,g\Sigma g^\top)$. The fiber of $E$ at a context is the space of latent values; a belief is a point of the fiber of $\mathcal G(E)$, which in one frame is $\mathbb R^K\times\mathrm{SPD}(K)$ and is not a vector space.
+
+For the agents of this paper the dependence on context is evaluated at one point $c_*$, and $i\in\mathcal I=\{0,\ldots,N-1\}$ labels the agents. Keeping a separately labeled copy of the fiber for each agent is the pullback of $\mathcal P$ and $E$ along the constant map $\iota:\mathcal I\to\mathcal C$, $\iota(i)=c_*$. Since $\iota$ is constant, $\iota^*\mathcal P=\mathcal I\times\mathcal P_{c_*}$ canonically, so that no connection, curvature or topology of $\mathcal P$ is seen. A vertical automorphism of $\iota^*\mathcal P$ is an independent automorphism of each copy of the torsor $\mathcal P_{c_*}$, and once a reference frame is fixed each such automorphism is one element $g_i\in G$. Hence the gauge group of the construction is $G^N$, and the independent changes of frame of Eq.~\eqref{eq:frame_change} are its elements. By contrast, a gauge transformation of the bundle over $\mathcal C$ restricts at $c_*$ to a single automorphism of $\mathcal P_{c_*}$, and hence acts on the agents only through the diagonal of $G^N$.
+
+The frame of an agent is a section $u_i$ at $c_*$. Together with a reference frame $\sigma_0$ it gives the matrix $U_i$ that converts coordinates with respect to $\sigma_0$ into coordinates with respect to $u_i$, and a change of the section by $g_i^{-1}$ gives $U_i\mapsto g_iU_i$. Over a point a reference frame always exists, since $\mathcal P_{c_*}$ is a nonempty torsor, and any two differ by one element $a\in G$. Replacing $\sigma_0$ by $\sigma_0\cdot a$ with the $u_i$ held fixed gives the common reference change $U_i\mapsto U_ia$, under which $\xi_i\mapsto a^{-1}\xi_i$ and $C_i\mapsto a^{-1}C_ia^{-\top}$, while the moments in the coordinates of the agents are unchanged. The shared maps are written in reference coordinates, and so change their representation with the reference: $S_{Q}\mapsto S_{Q}a$, $S_{K}\mapsto S_{K}a$, $T\mapsto Ta$, $O\mapsto a^{-1}O$, and a generator by the adjoint action $L\mapsto a^{-1}La$. If the matrices of the shared maps were instead held fixed while the reference changed, a different rule of communication would be specified.
+
+The graph of agents is additional data. Through the canonical identification of the copies of the fiber over $c_*$, the flat identification $\Omega_{ij}=U_iU_j^{-1}$ is the transition function between the sections $u_j$ and $u_i$, which is why it is pure gauge. A link with a nonzero generator, and every channel map of rank less than $K$, is data on the edges of the graph; it is neither a transition function of $\mathcal P$ nor the parallel transport of a connection on $\mathcal C$. If agents were placed at distinct contexts and links realized by parallel transport along curves in the base, the connection on $\mathcal P$ would enter the layer. That generalization is not developed here.
+
+In the language model the frames are parametrized as $U_i=\exp(\phi_{x_i})\exp(Y_i)$, with generators indexed by the token and by the position, and so have positive determinant, whereas Eq.~\eqref{eq:frame_change} is defined for arbitrary invertible frames. A single real exponential is not a global chart of the identity component of $\GL(K)$: for $K\ge2$ the exponential map of $\mathfrak{gl}(K,\mathbb R)$ is neither injective nor surjective onto it \citep{culver1966existence}. These restrictions determine the frames that the parametrization can reach. They do not alter the endpoint law of the links. Table~\ref{tab:symbols} collects the symbols used in the main text.
+
+\begin{table}[tbp]
+\centering
+\small
+\begin{tabular}{@{}lp{0.74\textwidth}@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$N,K,H$ & Number of agents, dimension of the state, number of channels (heads) \\
+$q_i,p_i$ & Gaussian belief and prior of agent $i$ \\
+$U_i$ & Frame of agent $i$, from reference coordinates to the coordinates of the agent \\
+$\xi_i,C_i$ & Reference moments $U_i^{-1}\mu_i$ and $U_i^{-1}\Sigma_iU_i^{-\top}$ \\
+$\mathcal N_i,\pi_{ij}$ & Candidate senders of receiver $i$ and the prior over them \\
+$S_{Q,h},S_{K,h}$ & Query map of the receiver and key map of the sender, $\mathsf V\to\mathcal Y_h=\mathbb R^{r_h}$ \\
+$T_h,O_h$ & Sending map $\mathsf V\to\mathcal Z_h=\mathbb R^{s_h}$ and stored receiving factor $\mathcal Z_h\to\mathsf V$ \\
+$\widetilde O_h$ & Receiving map applied by head $h$, a block of Eq.~\eqref{eq:charts} \\
+$\beta^{(h)}_{ij},\tau$ & Gibbs weight of head $h$ and its temperature \\
+$w_{ij},G_{ij}$ & Expected-likelihood weight and gain of the exact receiver \\
+$L_{ij},\Theta_{ij},\Omega_{ij}$ & Generator, link, and flat identification \\
+$\Pi_h,\boldsymbol\beta_{ij}$ & Oblique projector of head $h$ and the head-diagonal matrix of weights \\
+$H_\gamma,\mathrm{Hol}_k$ & Holonomy of a loop and the holonomy group at agent $k$ \\
+\bottomrule
+\end{tabular}
+\caption{Symbols for states, frames, maps and links. Comparison and content spaces are distinct even when their dimensions agree, and layer indices are suppressed.}
+\label{tab:symbols}
+\end{table}
+
+\section{Covariance of the layer and the normal form of the evaluated predictor}
+\label{app:normal_form}
+
+Section~\ref{sec:agents} required of every statement that it be invariant or covariant under changes of frame, or that it specify how it fails to be. This appendix states the sense in which the layer of Eq.~\eqref{eq:layer} is covariant, what that covariance does and does not constrain, and where the model evaluated in Section~\ref{sec:experiments} departs from it.
+
+\begin{proposition}[Covariance of the layer]
+\label{prop:covariance}
+Fix the maps $S_{Q,h}$, $S_{K,h}$, $T_h$, $O_h$ of a layer, a chart of Eq.~\eqref{eq:charts}, the priors, and $c_{\mathrm{res}}$.
+\begin{enumerate}
+\item Every cost $D^{(h)}_{ij}$ and weight $\beta^{(h)}_{ij}$ depends on the agents only through their reference moments, and in reference coordinates the update of Eq.~\eqref{eq:layer} is $U_i^{-1}\mu_i^{\mathrm{att}}=c_{\mathrm{res}}\xi_i+\sum_{j,h}\beta^{(h)}_{ij}\widetilde O_hT_h\xi_j$, an expression that contains no frame.
+\item Under the changes of frame of Eq.~\eqref{eq:frame_change} the weights are unchanged, and $m_i\mapsto g_im_i$ and $\mu_i^{\mathrm{att}}\mapsto g_i\mu_i^{\mathrm{att}}$.
+\item The layer is unchanged by the common reference change $(U_i,S_{Q,h},S_{K,h},T_h,O_h)\mapsto(U_ia,S_{Q,h}a,S_{K,h}a,T_ha,a^{-1}O_h)$ with $a\in\GL(K)$, by $(S_{Q,h},S_{K,h})\mapsto(AS_{Q,h},AS_{K,h})$ with $A\in\GL(r_h)$, and by $(T_h,O_h)\mapsto(B_hT_h,O_hB_h^{-1})$ with $B_h\in\GL(s_h)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+The comparison laws of Eq.~\eqref{eq:comparison_laws} are pushforwards of the reference laws, and $m_i=U_i\sum_h\widetilde O_hz_i^{(h)}$ with $z_i^{(h)}$ a function of weights and reference means; this gives item 1. Item 2 follows because Eq.~\eqref{eq:frame_change} leaves the reference moments unchanged and multiplies $U_i$ by $g_i$. For item 3, the common reference change sends $\xi_j$ to $a^{-1}\xi_j$ and $C_j$ to $a^{-1}C_ja^{-\top}$, so that $S_{Q,h}\xi_i$, $S_{K,h}\xi_j$, $T_h\xi_j$ and the projected covariances are unchanged; in each chart $\widetilde O_h\mapsto a^{-1}\widetilde O_h$, since $e^{a^{-1}OTa}(Ta)^{-1}=a^{-1}e^{OT}T^{-1}$, and $(U_ia)(a^{-1}\widetilde O_h)=U_i\widetilde O_h$. The second redundancy leaves every cost unchanged by the invariance of the relative entropy under a common invertible map, and the third leaves each product $\widetilde O_hT_h$ unchanged.
+\end{proof}
+
+For any operator that reads the agents through their reference moments the covariance of item 2 holds, and the choice $g_i=U_i^{-1}$ removes the frames from the layer altogether. In the terminology of \citet{Fournel2014Dressing} the frame is a dressing field, and the covariance is of the kind that \citet{Francois2019Artificial} call artificial: it places no constraint on $S_Q$, $S_K$, $T$, $O$ or a generator. It cannot, therefore, be the source of any advantage in prediction, and the question of what the frames contribute is a question about where, in a complete model, the frames fail to cancel.
+
+\begin{figure}[tbp]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw=black!55, rounded corners=2pt, fill=black!4, text width=5.15cm, align=center, inner sep=3pt, minimum height=7mm},
+  frame/.style={box, draw=orange!70!black, fill=orange!12, thick},
+  tag/.style={font=\scriptsize\bfseries, text=orange!60!black},
+  arr/.style={-{Stealth[length=2mm]}, black!70},
+  node distance=3.2mm]
+% Left panel: local coordinates.
+\node[font=\small\bfseries] (Lt) at (0,0) {Local coordinates};
+\node[box, below=2mm of Lt] (L0) {layer input $(\mu_i^{(\ell)},\Sigma_i^{(\ell)})$; at $\ell=0$, $(\mu_{p,x_i},\Sigma_{p,x_i})$};
+\node[frame, below=of L0] (L1) {reference moments\\ $\xi_i=U_i^{-1}\mu_i,\quad C_i=U_i^{-1}\Sigma_iU_i^{-\top}$};
+\node[box, below=of L1] (L2) {routing $\beta_{ij}^{(h)}$ from $D_{ij}^{(h)}(\xi,C)$;\\ sent blocks $z_i^{(h)}=\sum_j\beta_{ij}^{(h)}T_h\xi_j$};
+\node[frame, below=of L2] (L3) {message $m_i=U_i\sum_h\widetilde O_hz_i^{(h)}$};
+\node[box, below=of L3] (L4) {residual $\mu_i^{\mathrm{att}}=\mu_i+m_i$};
+\node[box, below=of L4] (L5) {$\operatorname{LayerNorm}_{\gamma,b}$, then $\mathrm{id}+\mathrm{MLP}^{(\ell)}$\\ on local coordinates $\to\mu_i^{(\ell+1)}$};
+\node[box, below=of L5] (L6) {decoder $W_{\mathrm{out}}\mu_i^{(N_\ell)}+b$};
+\foreach \a/\b in {L0/L1,L1/L2,L2/L3,L3/L4,L4/L5,L5/L6} \draw[arr] (\a) -- (\b);
+\draw[arr] (L5.west) -- ++(-4mm,0) |- node[pos=0.25, left, font=\scriptsize] {$\ell+1$} (L0.west);
+% Right panel: reference coordinates after g_i = U_i^{-1}.
+\node[font=\small\bfseries] (Rt) at (7.2cm,0) {Reference coordinates, $g_i=U_i^{-1}$};
+\node[frame, below=2mm of Rt] (R0) {input moments $\xi_i^{(0)}=U_i^{-1}\mu_{p,x_i}$};
+\node[frame, below=of R0] (R1) {routing covariance $C_i=U_i^{-1}\Sigma_{p,x_i}U_i^{-\top}$,\\ fixed by token type and position};
+\node[box, below=of R1, minimum height=16mm] (R2) {attention without frames:\\ $\beta_{ij}^{(h)}$ from $D_{ij}^{(h)}(\xi,C)$,\\ $\xi_i^{\mathrm{att}}=\xi_i+\sum_h\widetilde O_hz_i^{(h)}$};
+\node[frame, below=of R2] (R3) {conjugated block $\xi_i^{(\ell+1)}=U_i^{-1}\Phi^{(\ell)}\bigl(U_i\xi_i^{\mathrm{att}}\bigr)$,\\ $\Phi^{(\ell)}=(\mathrm{id}+\mathrm{MLP}^{(\ell)})\circ\operatorname{LayerNorm}$};
+\node[frame, below=of R3] (R4) {decoder $W_{\mathrm{out}}U_i\xi_i^{(N_\ell)}+b$};
+\foreach \a/\b in {R0/R1,R1/R2,R2/R3,R3/R4} \draw[arr] (\a) -- (\b);
+\draw[arr] (R3.east) -- ++(4mm,0) |- node[pos=0.25, right, font=\scriptsize] {$\ell+1$} (R2.east);
+\node[tag, anchor=north east, inner sep=2pt] at (R0.north east) {F1};
+\node[tag, anchor=north east, inner sep=2pt] at (R1.north east) {F2};
+\node[tag, anchor=north east, inner sep=2pt] at (R3.north east) {F3};
+\node[tag, anchor=north east, inner sep=2pt] at (R4.north east) {F4};
+% Site transformation between the panels.
+\draw[arr, thick] ([xshift=1.5mm]L2.east) -- node[above, font=\scriptsize] {$g_i$} ([xshift=-1.5mm]L2.east -| R2.west);
+\end{tikzpicture}%
+}
+\caption{\textbf{The evaluated layer in the coordinates of the agents and in reference coordinates.} Shaded boxes mark where the frames enter. Left: one layer as computed. Right: the same computation after the change of frame $g_i=U_i^{-1}$, in which the attention step contains no frame and the frames remain in the input moments (F1), the covariance used for the weights (F2), the conjugated normalization and multilayer perceptron (F3), and the decoder (F4).}
+\label{fig:normal_form}
+\end{figure}
+
+\begin{theorem}[Normal form of the evaluated predictor]
+\label{thm:normal_form}
+Let the normalization and the multilayer perceptron of layer $\ell$ act in the coordinates of the agents as a map $\Phi^{(\ell)}$, and let the decoder read $W_{\mathrm{out}}\mu_i$. In reference coordinates the predictor is then
+\begin{equation}
+\xi_i^{(0)}=U_i^{-1}\mu_{p,x_i},\qquad
+C_i^{(0)}=U_i^{-1}\Sigma_{p,x_i}U_i^{-\top},\qquad
+\xi_i^{(\ell+1)}=U_i^{-1}\Phi^{(\ell)}\bigl(U_i\xi_i^{\mathrm{att},(\ell)}\bigr),
+\label{eq:normal_form}
+\end{equation}
+with the attention step free of frames given the weights, and with decoder logits $W_{\mathrm{out}}U_i\xi_i$ at the last layer. If covariances are passed through unchanged, $C_i^{(\ell)}=C_i^{(0)}$ at every depth.
+\end{theorem}
+\begin{proof}
+The first two equations are Eq.~\eqref{eq:reference_moments} applied to the prior of the token. By item 1 of Proposition~\ref{prop:covariance}, $\xi_i^{\mathrm{att}}=U_i^{-1}\mu_i^{\mathrm{att}}$ is computed from reference moments without frames. The block then gives $\mu_i^{(\ell+1)}=\Phi^{(\ell)}(\mu_i^{\mathrm{att}})=\Phi^{(\ell)}(U_i\xi_i^{\mathrm{att}})$, and applying $U_i^{-1}$ gives the third equation; the decoder reads $W_{\mathrm{out}}\mu_i=W_{\mathrm{out}}U_i\xi_i$.
+\end{proof}
+
+Hence the frames act through four channels when covariances are passed through (Figure~\ref{fig:normal_form}): a multiplicative embedding of the token and its position; a covariance, fixed by token and position, that enters the weights; a conjugation of the shared normalization and multilayer perceptron that is specific to the token and position; and a decoder $W_{\mathrm{out}}U_i$ that is likewise specific. A fifth channel appears when covariances are updated by moment matching and stored diagonally in the coordinates of the agent, because the projection onto diagonal covariances then depends on the frame. The third and fourth channels are those that the strictly covariant stack of hypothesis H4 removes, by letting the block and the decoder act in reference coordinates. Which of the four carries the gain established under H1 can be tested by replacing the frames by the identity in one channel at a time on a trained model; these interventions are implemented and have not been run.
+
+\section{Relative entropy in dual coordinates}
+\label{app:dual}
+
+Proposition~\ref{prop:dot_product} assumed that the key laws of a head share a covariance. Without that assumption the Gibbs weights remain a dot product, in the dual coordinates of the Gaussian family. Write $a_i=S_Q\xi_i$, $b_j=S_K\xi_j$, $V_{Q,i}=S_QC_iS_Q^\top$, $V_{K,j}=S_KC_jS_K^\top$ and $P_j=V_{K,j}^{-1}$, so that
+\begin{equation}
+D_{ij}=\tfrac12\bigl[\operatorname{Tr}(P_jV_{Q,i})+(a_i-b_j)^\top P_j(a_i-b_j)-r+\log\det V_{K,j}-\log\det V_{Q,i}\bigr].
+\label{eq:gaussian_kl}
+\end{equation}
+
+\begin{proposition}[Dual-coordinate form of the Gibbs weights]
+\label{prop:dual}
+Let $\eta_{Q,i}=(a_i,V_{Q,i}+a_ia_i^\top)$ be the expectation parameters of the query law and $\theta_{K,j}=(P_jb_j,-\tfrac12P_j)$ the natural parameters of the key law, with the pairing $\langle\eta,\theta\rangle=\eta_1^\top\theta_1+\operatorname{Tr}(\eta_2\theta_2)$, and let $A(\theta_{K,j})=\tfrac12b_j^\top P_jb_j+\tfrac12\log\det V_{K,j}+\tfrac r2\log2\pi$ be the log-partition function. Then
+\begin{equation}
+D_{ij}=A(\theta_{K,j})-H(q_{Q,i})-\langle\eta_{Q,i},\theta_{K,j}\rangle,\qquad
+\beta_{ij}=\softmax_j\Bigl(\frac{\langle\eta_{Q,i},\theta_{K,j}\rangle-A(\theta_{K,j})}{\tau}+\log\pi_{ij}\Bigr),
+\label{eq:dual_form}
+\end{equation}
+where $H(q_{Q,i})=\tfrac12\log\det(2\pi eV_{Q,i})$ is the entropy of the query law.
+\end{proposition}
+\begin{proof}
+The pairing is $a_i^\top P_jb_j-\tfrac12\operatorname{Tr}(P_jV_{Q,i})-\tfrac12a_i^\top P_ja_i$. Substituting it and the stated $A$ and $H$ into the right side of the first equation reproduces Eq.~\eqref{eq:gaussian_kl} term by term. The entropy does not depend on $j$ and cancels in the softmax.
+\end{proof}
+
+The first equation is the mixed form of the divergence between two members of an exponential family, i.e., the Bregman divergence of the log-partition function \citep{Banerjee2005Bregman}. The weights are thus a Euclidean dot product, in a space of dimension $r+r(r+1)/2$, between a vector computed by the receiver and a vector emitted by the sender, with a bias that depends on the sender alone. If the keys share a covariance, the second components of the $\theta_{K,j}$ coincide, only the first block of the pairing varies with $j$, and Proposition~\ref{prop:dot_product} is recovered.
+
+\bibliography{../references,agent_message_passing_extra}
+
+\end{document}
