@@ -1,0 +1,57 @@
+--- s = Beta(1,1),  s~ = Beta(2,3),  horizon T = 8, histories = 256
+eps = D(s||s~) = 0.515093350212000    D(s~||s) = 0.234906649788000
+[C1] one-step identity E_P[D_(t+1)|h_t] = D_t - d_(t+1): 255/255 exact  (expected all)
+[N1] same with reversed KL(q||p) (planted error): 229/255 mismatches (expected > 0)
+[N2] same with E_Q instead of E_P (planted error): 229/255 mismatches (expected > 0)
+[C3] sum_t E_P d_t = eps - E_P D_T : True   value 0.177361750988144  (eps - E_P D_T = 0.177361750988144)
+[C3] sum_t E_P d_t = D(P_T||Q_T)   : True   (note Eq. 14/15)
+[N3] with eps replaced by D(s~||s) (planted error): identity holds? False (expected False)
+     E_P d_t for t=1..T : 2.041e-02 2.832e-02 2.757e-02 2.506e-02 2.237e-02 1.992e-02 1.778e-02 1.594e-02
+[C4a] D_t = R_t^(T) + E_P[D_T | h_t] : 511/511 exact (expected all)
+[C4b] E_P R_t^(T) = sum_(u>t) E_P d_u for every t : True
+[C4c] 0 <= R_t^(T) <= D_t violated on 0 histories (expected 0)
+[C2] lam =  1.0001 eps : P(max_t D_t >= lam) = 0.517857 <= eps/lam = 0.999900  ratio 0.5179
+[C2] lam =  1.0500 eps : P(max_t D_t >= lam) = 0.517857 <= eps/lam = 0.952381  ratio 0.5437
+[C2] lam =  1.2000 eps : P(max_t D_t >= lam) = 0.500000 <= eps/lam = 0.833333  ratio 0.6000
+[C2] lam =  1.5000 eps : P(max_t D_t >= lam) = 0.500000 <= eps/lam = 0.666667  ratio 0.7500
+[C2] lam =  2.0000 eps : P(max_t D_t >= lam) = 0.250000 <= eps/lam = 0.500000  ratio 0.5000
+[C2] lam =  3.0000 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.333333  ratio 0.0000
+[C2] lam =  5.0000 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.200000  ratio 0.0000
+[C2] lam = 10.0000 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.100000  ratio 0.0000
+[C2] largest ratio P/(eps/lam) on the grid: 0.7500 (expected <= 1)
+--- s = Beta(3,1),  s~ = Beta(1,4),  horizon T = 7, histories = 128
+eps = D(s||s~) = 4.545651260881552    D(s~||s) = 3.704348739118447
+[C1] one-step identity E_P[D_(t+1)|h_t] = D_t - d_(t+1): 127/127 exact  (expected all)
+[N1] same with reversed KL(q||p) (planted error): 127/127 mismatches (expected > 0)
+[N2] same with E_Q instead of E_P (planted error): 127/127 mismatches (expected > 0)
+[C3] sum_t E_P d_t = eps - E_P D_T : True   value 2.295303668538522  (eps - E_P D_T = 2.295303668538522)
+[C3] sum_t E_P d_t = D(P_T||Q_T)   : True   (note Eq. 14/15)
+[N3] with eps replaced by D(s~||s) (planted error): identity holds? False (expected False)
+     E_P d_t for t=1..T : 7.005e-01 4.634e-01 3.382e-01 2.616e-01 2.104e-01 1.740e-01 1.471e-01
+[C4a] D_t = R_t^(T) + E_P[D_T | h_t] : 255/255 exact (expected all)
+[C4b] E_P R_t^(T) = sum_(u>t) E_P d_u for every t : True
+[C4c] 0 <= R_t^(T) <= D_t violated on 0 histories (expected 0)
+[C2] lam =  1.0001 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.999900  ratio 0.0000
+[C2] lam =  1.0500 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.952381  ratio 0.0000
+[C2] lam =  1.2000 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.833333  ratio 0.0000
+[C2] lam =  1.5000 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.666667  ratio 0.0000
+[C2] lam =  2.0000 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.500000  ratio 0.0000
+[C2] lam =  3.0000 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.333333  ratio 0.0000
+[C2] lam =  5.0000 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.200000  ratio 0.0000
+[C2] lam = 10.0000 eps : P(max_t D_t >= lam) = 0.000000 <= eps/lam = 0.100000  ratio 0.0000
+[C2] largest ratio P/(eps/lam) on the grid: 0.0000 (expected <= 1)
+--- s = Beta(1,1),  s~ = Beta(1,1),  horizon T = 4, histories = 16  [degenerate: s = s~]
+eps = D(s||s~) = 0.000000000000000    D(s~||s) = 0.000000000000000
+[C1] one-step identity E_P[D_(t+1)|h_t] = D_t - d_(t+1): 15/15 exact  (expected all)
+[N1] same with reversed KL(q||p) (planted error): 0/15 mismatches (expected > 0)
+[N2] same with E_Q instead of E_P (planted error): 0/15 mismatches (expected > 0)
+[C3] sum_t E_P d_t = eps - E_P D_T : True   value 0.000000000000000  (eps - E_P D_T = 0.000000000000000)
+[C3] sum_t E_P d_t = D(P_T||Q_T)   : True   (note Eq. 14/15)
+[N3] with eps replaced by D(s~||s) (planted error): identity holds? True (expected False)
+     E_P d_t for t=1..T : 0.000e+00 0.000e+00 0.000e+00 0.000e+00
+[C4a] D_t = R_t^(T) + E_P[D_T | h_t] : 31/31 exact (expected all)
+[C4b] E_P R_t^(T) = sum_(u>t) E_P d_u for every t : True
+[C4c] 0 <= R_t^(T) <= D_t violated on 0 histories (expected 0)
+[C2] largest ratio P/(eps/lam) on the grid: 0.0000 (expected <= 1)
+elapsed 1.01 s
+OVERALL: ALL EXACT CHECKS PASSED, ALL NEGATIVE CONTROLS FAILED AS PLANTED

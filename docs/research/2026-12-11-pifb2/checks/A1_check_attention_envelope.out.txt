@@ -1,0 +1,34 @@
+== [5.5] Eq. beta_optimal: f = -tau log Z + tau KL(beta||beta*)
+   max |lhs-rhs| over 200 draws: 2.6645352591003757e-15
+== [5.7, 6.2] envelope: d(-tau log Z) = sum beta* dE ; prior term -tau sum beta* dlog pi
+   FD vs sum beta* dE: 0.6726355635255921 0.6726355633376204 diff 1.8797163825468033e-10
+   FD vs -tau sum beta* dlogpi: -0.5337412707917544 -0.533741270718471 diff 7.328337936485241e-11
+== [7.6] Hessian of eliminated row = sum beta* Hess E - Cov_beta*(grad E)/tau
+   max |H_fd - H_formula|: 1.354177232570919e-07
+== surrogate (entropy dropped): d/dx sum beta(x) E(x) = sum beta dE - Cov_beta(E, dE)/tau
+   |FD - (envelope form)|: 0.26347713263780137  |FD - (envelope - Cov/tau)|: 1.864721710376216e-10
+== [5.5] constant-row value minus conditional-row value >= 0 (Jensen, concave -logsumexp)
+   min (const - cond) over 200 draws: 0.0007296894136794574
+   equality case (costs differ by a row-constant only): 2.220446049250313e-16
+== [5.4] record density: N(0; A k_i - B k_j, tau Gamma) = c_i exp(-D_ij/tau), c_i=(2 pi tau)^(-d/2)|Gamma|^(-1/2)
+   pdf, c_i exp(-D/tau): 0.005744694974522978 0.005744694974522973 rel diff 8.881784197001252e-16
+   o' = h o: pdf'/pdf = 5.631345174511672  1/|det h| = 5.631345174511614
+== [5.5] row contribution to F_V: KL(beta||pi) - E log l_i = f_i/tau_i - log c_i
+   diff: 8.881784197001252e-16  (uses tau = tau_i; with another tau the identity fails: 1.637265963559916 )
+== [5.4] Eq. correlated_link_cost against the direct second moment
+   diff: 7.105427357601002e-15
+== [5.6] Eq. mixture_free_energy and Eq. observation_typing_ledger on finite tables
+   mixture identity diff: 0.0
+   ledger identity diff: 0.0
+== [6.1, 6.2] adaptive gain, Gamma normalizer, MAP gain (sympy)
+   alpha* - c0/(b0+D): 0
+   E* - (c0 + c0 log((b0+D)/c0)): 0
+   d alpha*/dD + alpha*^2/c0: 0
+   d(alpha* D)/dD - b0 alpha*^2/c0: 0
+   d(E*)/dD - alpha*: 0
+   int of Gamma density (c0=5/2, b0=7/3): 1.00000000000000
+   d/db0: 0  d/dc0: 0
+   MAP gain - (c0+K/2)/(b0+Q/2): 0
+== [6.3] Gaussian-sensor proposition: covariance gradients Lambda_o/2 and (Lambda_o - Sigma^-1)/2
+   mean-gradient difference: 1.7763568394002505e-09
+   directional cov-derivative: nll - tr(Lam V)/2 = -1.2682423999876846e-09  kl - tr((Lam - Sig^-1) V)/2 = 1.473700717014026e-09
