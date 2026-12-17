@@ -111,14 +111,16 @@ The supplement holds the chart conversion between linear and exponential links w
 
 ## Open choices
 
-Five choices are the author's; the outline assumes the first option in each.
+Six choices are the author's; the outline and the draft assume the first option in each.
 
-Complete or narrow channels. Complete non-overlapping sets are assumed because P5 requires them, with the disclosure property stated in Section 3. Narrow sets keep part of every belief private and lose P5.
+Complete or narrow channels (decided December 16, 2026: complete). Complete non-overlapping sets are assumed because P5 requires them, with the disclosure property stated in Section 3. Narrow sets keep private only the part of a belief that neither the content maps nor the key maps read, which is generically nothing once the two widths together reach $K$, and they lose P5.
 
 Which receiver is the model. The exact receiver is derived as theory in Section 4 and the learned-output layer is evaluated as the working model, connected by P3 and tested by H5. If H5 is run and holds, the derived receiver becomes the model.
 
-Terminology. "Channel" is used in Sections 3 to 6 and "head" from Section 7. "Modality" is not used, since no result identifies heads of a text model with sensory modalities.
+Terminology (decided December 16, 2026: as below). "Channel" is used in Sections 3 to 6 and "head" from Section 7. "Modality" is not used, since no result identifies heads of a text model with sensory modalities.
 
-N1 and N2. Both bear on the boundary with belief propagation and with Salahshour (2026), and neither is yet written out or checked. They enter only after that.
+N1 and N2 (deferred by the author on December 16, 2026). Both bear on the boundary with belief propagation and with Salahshour (2026). They are written out in the draft as Proposition 13 (shareable beliefs) and Proposition 16 (sum-product form) and checked numerically in float64, but their proofs have not been checked by anyone other than their author. The draft keeps them; the alternative is to hold them back until such a check.
 
 Experiments before posting. Posting is assumed with H1 to H4 decided and H5 to H8 stated with their experiments. H6 needs only saved checkpoints and could be added first.
+
+Code availability. Decided December 16, 2026: Section 9.1 names the public repository at the author's request.
