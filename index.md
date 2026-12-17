@@ -66,6 +66,7 @@ Catalog of this **LLM-wiki**. See [[CLAUDE|LLM-Wiki Schema]] for conventions (In
 ## 🧩 Themes — cross-paper synthesis
 - [[Epistemic exploration and open-ended visual evolution]] — CPPN-NEAT / Picbreeder, DeLeNoX, Innovation Engines, ASAL, DINOv2/CLIP, BALD, Deep Ensembles, RND, and Expected Free Energy parameter information gain
 - [[Collective agents literature map]] — reading map of the references cited by the collective-agents manuscript, grouped by the question each group answers
+- [[EFE-Picbreeder literature map]] — reading map of the 151 references added from the four EFE-Picbreeder manuscripts' bibliographies, grouped by topic
 - [[Chris Fields and physics as communication]] — communication, reference frames, memory, agent organization, quantum geometry, and their distinct assumptions
 - [[Attention mechanisms — theory and positional structure]]
 - [[Consciousness and the hard problem]]
@@ -175,6 +176,7 @@ The discipline facet (`field/*`), orthogonal to topic and project. Each MOC is a
 - [[Explanatory gap]]
 - [[Global neuronal workspace theory]]
 - [[Informational reconstruction of quantum theory]]
+- [[Lorentzian signature from information]] (where Lorentzian signature, 3+1 and a causal cone can come from in information-theoretic constructions; Fisher positivity, the determinant form, operational frame groups, two-level degeneracies)
 - [[Mathematical consciousness science]]
 - [[Neural markers of conscious state]]
 - [[Observer-dependent facts and Wigner's friend]]
@@ -422,6 +424,36 @@ The discipline facet (`field/*`), orthogonal to topic and project. Each MOC is a
 ### Private representations in collectives, December 15, 2026
 
 - [[salahshour-2026-collective-hold-in-common]] — gauge framework for private representations: shareable content as the joint fixed space of loop holonomies; see [[Public priority record]]
+
+### Lorentzian signature, frame groups and Fisher-spacetime proposals, December 14, 2026
+
+Twenty-five papers located as prior art for the Lorentz construction of the PIFB2 manuscript, each written from the abstract and the sections named in its note; synthesized in [[Lorentzian signature from information]].
+
+- [[alekseevsky-2023-indecomposable-cones]] — Alekseevsky, Cortés and Leistner (2023), Geometry and holonomy of indecomposable cones
+- [[berry-2016-local-kernels]] — Berry and Sauer (2016), Local kernels and the geometric structure of data
+- [[branden-2020-lorentzian-polynomials]] — Brändén and Huh (2020), Lorentzian polynomials
+- [[calmet-2004-statistical-space-time]] — Calmet and Calmet (2004), Metric on a Statistical Space-Time
+- [[caticha-2002-entropic-dynamics]] — Caticha (2002), Entropic Dynamics
+- [[caticha-2005-information-geometry-space-time]] — Caticha (2005), The Information Geometry of Space and Time
+- [[coifman-2006-diffusion-maps]] — Coifman and Lafon (2006), Diffusion maps
+- [[dembo-1991-information-theoretic-inequalities]] — Dembo, Cover and Thomas (1991), Information theoretic inequalities
+- [[fedorova-2014-cone-manifolds]] — Fedorova and Matveev (2014), Degree of mobility for metrics of Lorentzian signature and parallel (0,2)-tensor fields on cone manifolds
+- [[froggatt-2002-lorentz-three-dimensions]] — Froggatt and Nielsen (2002), Derivation of Lorentz invariance and three space dimensions in generic field theory
+- [[gersten-2003-euclidean-special-relativity]] — Gersten (2003), Euclidean Special Relativity
+- [[globke-2021-asymptotic-geodesics-normal-distributions]] — Globke and Quiroga-Barranco (2021), Information geometry and asymptotic geodesics on the space of normal distributions
+- [[goel-2003-experiment-always-better]] — Goel and Ginebra (2003), When is one experiment 'always better than' another?
+- [[hansen-1974-linear-normal-experiments]] — Hansen and Torgersen (1974), Comparison of Linear Normal Experiments
+- [[hohn-2016-lorentz-quantum-communication]] — Höhn and Müller (2016), An operational approach to spacetime symmetries: Lorentz transformations from quantum communication
+- [[ito-2024-geometric-thermodynamics-fokker-planck]] — Ito (2024), Geometric thermodynamics for the Fokker–Planck equation
+- [[lafferty-2005-diffusion-kernels-statistical-manifolds]] — Lafferty and Lebanon (2005), Diffusion Kernels on Statistical Manifolds
+- [[matsueda-2013-emergent-gr-fisher]] — Matsueda (2013), Emergent General Relativity from Fisher Information Metric
+- [[matsueda-2014-emergent-spacetime-entanglement-spectrum]] — Matsueda (2014), Geometry and Dynamics of Emergent Spacetime from Entanglement Spectrum
+- [[muller-2013-three-dimensionality-qubit]] — Müller and Masanes (2013), Three-dimensionality of space and the quantum bit
+- [[serra-2016-hyperbolic-cauchy-minimization]] — Serra and Tilli (2016), A minimization approach to hyperbolic Cauchy problems
+- [[sunder-2010-double-cones-intervals]] — Sunder (2010), Double cones are intervals
+- [[totaro-2004-curvature-hessian-metric]] — Totaro (2004), The curvature of a Hessian metric
+- [[volovik-2013-topology-quantum-vacuum]] — Volovik (2013), The Topology of the Quantum Vacuum
+- [[zuazua-2020-time-asymptotics-heat-dissipative-wave]] — Zuazua (2020), Time Asymptotics for Heat and Dissipative Wave Equations (lecture notes)
 
 ### Language-model agent communication, December 13, 2026
 
@@ -1791,6 +1823,162 @@ The complete reading map is [[Chris Fields and physics as communication]]. The c
 - [[hunt-thomas-2019-pragmatic-programmer|The Pragmatic Programmer (2nd ed.)]]
 - [[knuth-art-of-computer-programming|The Art of Computer Programming]]
 - [[beazley-jones-2013-python-cookbook|Python Cookbook (3rd ed.)]]
+
+### EFE-Picbreeder manuscripts (December 10, 2026)
+
+Grouped in [[EFE-Picbreeder literature map]].
+
+- [[abdullaev-2026-chars-steering]]
+- [[aparin-2026-angle-norm-steering]]
+- [[arad-2025-sae-output-features]]
+- [[ashley-2021-adam-forgetting]]
+- [[athalye-2018-expectation-over-transformation]]
+- [[barinpacela-2026-stop-probing]]
+- [[biderman-2024-lora-forgets-less]]
+- [[bowers-2023-stitch]]
+- [[bradley-2024-qdaif]]
+- [[bricken-2023-monosemanticity]]
+- [[bussmann-2024-batchtopk]]
+- [[bussmann-2025-matryoshka-sae]]
+- [[chalnev-2024-sae-targeted-steering]]
+- [[chanin-2024-feature-absorption]]
+- [[che-2026-bispace]]
+- [[chen-2024-recipe]]
+- [[chen-2026-janus-lora]]
+- [[choudhury-2026-bed-llm]]
+- [[clune-2013-modularity]]
+- [[cohen-2024-rippleedits]]
+- [[cunningham-2024-sae-interpretable-features]]
+- [[dang-2026-selective-steering]]
+- [[deng-2025-unke]]
+- [[dinh-2026-graft-lora-reuse]]
+- [[dohare-2024-loss-of-plasticity]]
+- [[dunefsky-2024-transcoders]]
+- [[earle-2026-vlm-picbreeder]]
+- [[elhage-2022-toy-superposition]]
+- [[ellefsen-2015-modularity-forgetting]]
+- [[ellis-2021-dreamcoder]]
+- [[engels-2024-sae-dark-matter]]
+- [[ethayarajh-2019-anisotropy]]
+- [[faldor-2025-omni-epic]]
+- [[fang-2025-alphaedit]]
+- [[farrell-2024-sae-unlearning]]
+- [[flovik-2025-salve]]
+- [[fort-2023-activation-attack-scaling]]
+- [[friedman-2023-vendi-score]]
+- [[gao-2023-reward-model-overoptimization]]
+- [[gao-2024-scaling-sparse-autoencoders]]
+- [[godey-2024-anisotropy-self-attention]]
+- [[gu-2024-model-editing-harms]]
+- [[gu-2026-ultraedit]]
+- [[gupta-2024-editing-forgetting]]
+- [[gupta-2025-encore]]
+- [[harkness-2026-input-dependent-steering]]
+- [[hartvigsen-2023-grace]]
+- [[heap-2025-random-transformer-autointerp]]
+- [[hinton-2015-knowledge-distillation]]
+- [[houlsby-2019-adapters]]
+- [[hu-2022-lora]]
+- [[huang-2023-transformer-patcher]]
+- [[jiang-2025-anyedit]]
+- [[kantamneni-2025-sae-sparse-probing]]
+- [[karvonen-2025-saebench]]
+- [[kashtan-2005-modularly-varying-goals]]
+- [[kirk-2024-rlhf-generalisation-diversity]]
+- [[kirkpatrick-2017-elastic-weight-consolidation]]
+- [[kirsch-2019-batchbald]]
+- [[kuhn-2023-semantic-entropy]]
+- [[kulesza-2012-determinantal-point-processes]]
+- [[lad-2024-stages-of-inference]]
+- [[leask-2025-sae-not-canonical]]
+- [[lee-2025-conditional-activation-steering]]
+- [[lehman-2011-novelty-search]]
+- [[li-2023-inference-time-intervention]]
+- [[li-2025-fairsteer]]
+- [[li-2025-sae-adversarial-robustness]]
+- [[liang-2024-inflora]]
+- [[lieberum-2024-gemma-scope]]
+- [[lin-2025-sparse-memory-finetuning]]
+- [[liu-2020-sngp]]
+- [[liu-2026-alphaedit-plus]]
+- [[liu-2026-code-lora]]
+- [[liu-2026-sequential-locate-then-edit]]
+- [[luo-2026-core-representation-finetuning-continual]]
+- [[luo-2026-reasoning-circuit-distillation]]
+- [[mayne-2024-sae-steering-vectors]]
+- [[mcdougall-2025-gemma-scope-2]]
+- [[melo-2024-bal-pm]]
+- [[meng-2022-rome]]
+- [[meng-2023-memit]]
+- [[mitchell-2022-mend]]
+- [[mitchell-2022-serac]]
+- [[morise-2026-information-theoretic-sae-steering]]
+- [[mouret-2015-map-elites]]
+- [[mu-2018-all-but-the-top]]
+- [[muhamed-2025-specialized-sae-dark-matter]]
+- [[nanda-2023-grokking-progress-measures]]
+- [[nguyen-2015-fooling-dnns]]
+- [[nikankin-2024-bag-of-heuristics]]
+- [[osband-2018-randomized-prior-functions]]
+- [[panickssery-2024-contrastive-activation-addition]]
+- [[park-2024-linear-representation-hypothesis]]
+- [[peng-2026-sae-discover-unknowns]]
+- [[pfeiffer-2021-adapterfusion]]
+- [[qiao-2026-merge-before-forget]]
+- [[qiu-2026-evolution-strategies-llm-finetuning]]
+- [[rahimi-2007-random-fourier-features]]
+- [[rajamanoharan-2024-jumprelu-sae]]
+- [[robey-2023-smoothllm]]
+- [[romero-2015-fitnets]]
+- [[roy-2007-effective-rank]]
+- [[rudman-2022-isoscore]]
+- [[sablayrolles-2019-koleo-spreading-vectors]]
+- [[sah-2026-cpu-inside-llm]]
+- [[sarkar-2025-eggroll]]
+- [[scalena-2024-dynamic-activation-composition]]
+- [[schwinn-2024-soft-prompt-threats]]
+- [[sclar-2024-prompt-formatting-sensitivity]]
+- [[seitzer-2022-beta-nll]]
+- [[shai-2026-factored-representations]]
+- [[shuttleworth-2024-lora-intruder-dimensions]]
+- [[skalse-2022-reward-hacking]]
+- [[skean-2025-layer-by-layer]]
+- [[stanley-2002-neat]]
+- [[su-2021-whitening-sentence-representations]]
+- [[sun-2024-massive-activations]]
+- [[sun-2025-hypersteer]]
+- [[sun-2025-transformer-squared]]
+- [[sun-2026-steer2edit]]
+- [[suresh-2026-alphaedit-reproducibility]]
+- [[tan-2024-steering-vector-reliability]]
+- [[templeton-2024-scaling-monosemanticity]]
+- [[timkey-2021-rogue-dimensions]]
+- [[turner-2023-activation-addition]]
+- [[vogels-2025-in-distribution-steering]]
+- [[wadhwa-2025-circuit-distillation]]
+- [[wang-2023-o-lora]]
+- [[wang-2024-wise]]
+- [[wang-2025-microedit]]
+- [[wang-2025-sails]]
+- [[wang-2025-sspu]]
+- [[ward-2026-graft-gradient-routing]]
+- [[woolley-2011-deleterious-objectives]]
+- [[wu-2024-reft]]
+- [[wu-2025-axbench]]
+- [[wu-2025-sd-lora]]
+- [[wurgaft-2026-manifold-steering]]
+- [[xie-2025-sae-steering-comparison]]
+- [[yang-2024-butterfly-effect-editing]]
+- [[yang-2025-n-lora]]
+- [[yu-2024-melo]]
+- [[zhang-2020-side-tuning]]
+- [[zhang-2026-sae-fd]]
+- [[zhao-2025-adasteer]]
+- [[zheng-2023-llm-as-a-judge]]
+- [[zhong-2023-clock-pizza]]
+- [[zhong-2023-mquake]]
+- [[zou-2023-gcg]]
+- [[zou-2023-representation-engineering]]
 
 ## 🧪 Sources — experiment runs
 

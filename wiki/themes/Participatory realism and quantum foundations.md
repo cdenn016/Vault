@@ -9,7 +9,7 @@ aliases:
 tags: [cluster/participatory, project/multi-agent]
 status: stable
 created: 2026-06-18
-updated: 2026-11-18
+updated: 2026-12-14
 ---
 
 # Participatory realism and quantum foundations
@@ -141,6 +141,8 @@ strand: in a generally covariant theory there is no preferred external time, and
 of time emerges as the Tomita–Takesaki modular flow of the observer's statistical state.
 Time is therefore state-dependent and observer-relative.
 
+The same reconstruction method has been applied to spacetime symmetries. [[hohn-2016-lorentz-quantum-communication]] asks what group two observers who share no reference frame must negotiate in order to exchange quantum systems by classical request, and finds the orthochronous Lorentz group times a scale once measurement outcomes are physical magnitudes; [[muller-2013-three-dimensionality-qubit]] shows that direction-carrying systems with continuous reversible interaction force three spatial dimensions and the qubit. Spacetime symmetry is then a relation between participants rather than a background, which is the participatory reading of the frame group; [[Lorentzian signature from information]] compares these results with the classical construction of the PIFB2 manuscript.
+
 ## Sources synthesized
 
 - [[fuchs-2017-participatory-realism]] — coins "participatory realism"; the family's name and Wheeler lineage.
@@ -162,6 +164,8 @@ Time is therefore state-dependent and observer-relative.
 - [[nelson-1967-brownian-motion]] — stochastic mechanics deriving the Schrödinger equation from a conservative diffusion; the physics-from-information ancestor of the entropic-dynamics strand.
 - [[bell-2004-speakable-unspeakable]] — Bell's collected foundational papers; the theorem against local observer-independent values that the sharpened Wigner's-friend no-go results extend.
 - [[connes-rovelli-1994-thermal-time]] — thermal time hypothesis; observer-relative emergent time.
+- [[hohn-2016-lorentz-quantum-communication]] — the Lorentz group as the frame group negotiated by communicating observers.
+- [[muller-2013-three-dimensionality-qubit]] — three spatial dimensions and the qubit from an information-theoretic reconstruction.
 
 ## Chris Fields's communication program
 

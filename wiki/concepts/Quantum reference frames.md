@@ -15,7 +15,7 @@ tags:
   - project/multi-agent
 status: draft
 created: 2026-06-19
-updated: 2026-11-18
+updated: 2026-12-14
 ---
 
 # Quantum reference frames
@@ -28,12 +28,17 @@ A *quantum reference frame* (QRF) is a physical reference frame — an orientati
 
 The four sources form a ladder of increasing structure. Rovelli supplies the ontological floor (no absolute states; all quantities relational), Bartlett–Rudolph–Spekkens the operational accounting (frames as physical tokens that degrade with use; the missing-frame symmetry group fixes the invariant/relative split), Giacomini et al. the concrete covariant transformation operator, and Vanrietvelde et al. the explicit identification *frame change = gauge transformation* within constrained-Hamiltonian / principal-bundle formalism. The finding that entanglement and superposition are frame-relative fits the relational reading also shared with [[QBism]], where states are agent-relative probability assignments rather than ontic facts.
 
+### Deriving the frame group instead of assuming it
+
+The QRF literature usually fixes the classical symmetry group first and asks how quantum frames carry it. [[hohn-2016-lorentz-quantum-communication]] reverses the order. Two observers who have never met exchange a classical request and a physical system, and the relation between their frames is defined as the smallest group of translations between physically distinguished encodings. With a qubit whose observables are universally measurable on other systems the group is $\mathrm O(3)$; when outcomes are physical magnitudes, so that measurement devices must preserve the order between observables and the zero observable, it becomes the orthochronous Lorentz group times a global scale. This is the operational counterpart of the frame group posited for the Hermitian two-component sector of the PIFB2 manuscript; see [[Lorentzian signature from information]].
+
 ## Sources
 
 - [[giacomini-2019-qrf-covariance]] — promotes the reference frame to a quantum system; explicit covariant QRF transformation operator; entanglement/superposition shown frame-relative.
 - [[bartlett-2007-reference-frames|bartlett-rudolph-spekkens-2007-reference-frames]] — operational theory of QRFs; speakable vs. unspeakable information; missing frame ⇔ superselection rule; frames as physical, degradable systems.
 - [[vanrietvelde-2020-qrf-perspective-neutral|vanrietvelde-2020-change-of-perspective]] — perspective-neutral (gauge-invariant) description; frame change = gauge-fixing then re-fixing; QRF physics as Dirac quantization of a gauge theory.
 - [[rovelli-1996-relational-qm]] — relational stance: no observer-independent state; quantities defined only relative to a reference system; "no view from nowhere."
+- [[hohn-2016-lorentz-quantum-communication]] — the frame group derived as the minimal translating group between observers communicating with quantum systems: $\mathrm O(3)$ from a qubit root, $\mathbb R^+\times\mathrm O^+(3,1)$ when outcomes are physical magnitudes.
 
 ## See also
 
@@ -42,6 +47,7 @@ The four sources form a ladder of increasing structure. Rovelli supplies the ont
 - [[QBism]]
 - [[Parallel transport]]
 - [[Holonomy]]
+- [[Lorentzian signature from information]]
 
 ## Fields's operational and semantic reference frames
 

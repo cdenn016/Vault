@@ -10,6 +10,10 @@ updated: 2026-11-18
 
 # Mathematics MOC
 
+## Determinant cones, Hessian metrics and cone manifolds, December 14, 2026
+
+[[sunder-2010-double-cones-intervals]] identifies the positive Hermitian $2\times2$ matrices with the future cone and Loewner intervals with double cones. [[totaro-2004-curvature-hessian-metric]] writes Hessian metrics of homogeneous forms as warped products over their level sets, and [[branden-2020-lorentzian-polynomials]] relates the Hessians of $f$ and $\log f$ for Lorentzian polynomials. [[alekseevsky-2023-indecomposable-cones]] and [[fedorova-2014-cone-manifolds]] characterize semi-Riemannian cones by a field with $\nabla\xi=\mathrm{Id}$. [[globke-2021-asymptotic-geodesics-normal-distributions]] gives the dual affine charts of normal laws. [[coifman-2006-diffusion-maps]] and [[berry-2016-local-kernels]] identify kernel generators with Laplace–Beltrami operators, and [[serra-2016-hyperbolic-cauchy-minimization]] and [[zuazua-2020-time-asymptotics-heat-dissipative-wave]] contrast heat and wave flows of one energy. Synthesis: [[Lorentzian signature from information]].
+
 ## Cue/result generative memory, October 28, 2026
 
 [[dennis-2026-cue-result-memory]] (2026-10-28) proves the response identity $D_\xi\bar m_Y=\mathrm{Cov}(Y,X\mid\xi)C^{-1}$ by an exponential-family argument, the monotonicity of same-state retrieval, the rebasing law of the component bank, and that diagonal banks are stabilized exactly by the monomial subgroup.

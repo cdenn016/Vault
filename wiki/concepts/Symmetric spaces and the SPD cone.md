@@ -13,7 +13,7 @@ tags:
   - project/transformer
 status: stable
 created: 2026-06-19
-updated: 2026-11-18
+updated: 2026-12-14
 ---
 
 # Symmetric spaces and the SPD cone
@@ -38,6 +38,8 @@ Three further facts keep this geometry usable in code. **Operationally**, every 
 
 Two boundary observations round out the picture. When a belief covariance is driven toward **low rank**, the full-rank affine-invariant geometry degenerates, and the principled treatment is the fixed-rank PSD quotient geometry of [[bonnabel-2009-spd-fixed-rank|bonnabel-sepulchre-2009-psd-fixed-rank]], which splits a rank-$r$ matrix into a Grassmannian range and an SPD scale. And the choice of metric on the *frame* group $GL^+(K)$ is genuinely a modeling decision: by [[milnor-1976-left-invariant-metrics]] a noncompact non-abelian group admits no bi-invariant metric, so the cone's clean symmetric-space structure on the covariance side has no automatic counterpart on the frame side — a contrast that motivates the `omega_metric` toggle. More broadly, tree-like structure embeds with low distortion only on a negatively curved manifold ([[nickel-2017-poincare-embeddings|nickel-kiela-2017-poincare-embeddings]]).
 
+The Hermitian $2\times2$ case carries a second, indefinite structure. The positive definite Hermitian $2\times2$ matrices are the open future cone of the form $\det X$, of signature $(1,3)$, and the Loewner intervals are its causal double cones ([[sunder-2010-double-cones-intervals]]). The Hessian metric of a homogeneous form of degree $d$ on its positive cone is a warped product over the level set $\{f=1\}$, flat exactly when that level set has curvature $-d^2/4$; for $\det$ the level set is $\mathrm{SL}(n,\mathbb C)/\mathrm{SU}(n)$, hyperbolic three-space when $n=2$ ([[totaro-2004-curvature-hessian-metric]]). The affine-invariant metric is the Riemannian partner of this picture, and the determinant form is the flat Lorentzian one. A semi-Riemannian manifold carrying a timelike field $\xi$ with $\nabla\xi=\mathrm{Id}$ is locally such a cone, $-dr^2+r^2g$ ([[alekseevsky-2023-indecomposable-cones]], [[fedorova-2014-cone-manifolds]]). The use of these facts for the Lorentz construction of the PIFB2 manuscript is on [[Lorentzian signature from information]].
+
 ## Sources
 
 - [[helgason-1978-symmetric-spaces]] — the canonical reference for symmetric spaces $G/K$ and the identification of the SPD cone with the noncompact $GL(K)/O(K)$.
@@ -59,6 +61,10 @@ Two boundary observations round out the picture. When a belief covariance is dri
 - [[docarmo-1992-riemannian-geometry]] — foundational Riemannian-geometry vocabulary and convexity-radius / Jacobi-field results.
 - [[lee-2012-smooth-manifolds]] — smooth-manifold, Lie-group, and fiber-bundle foundations behind the quotient and its exp/log.
 - [[nickel-2017-poincare-embeddings|nickel-kiela-2017-poincare-embeddings]] — hierarchy is most faithfully represented on a curved manifold (resonance with the nonpositively-curved cone).
+- [[sunder-2010-double-cones-intervals]] — positive Hermitian $2\times2$ matrices as the future cone of $\det$; Loewner intervals as double cones.
+- [[totaro-2004-curvature-hessian-metric]] — Hessian metrics of homogeneous forms as warped products; the determinant cone over $\mathrm{SL}(n,\mathbb C)/\mathrm{SU}(n)$.
+- [[alekseevsky-2023-indecomposable-cones]] — a timelike field with $\nabla\xi=\mathrm{Id}$ characterizes semi-Riemannian cones locally.
+- [[fedorova-2014-cone-manifolds]] — the cone characterization in any signature through a potential with $v_{,ij}=g_{ij}$.
 - [[livan-2018-random-matrices]] — random-matrix theory: the Wishart / Marchenko–Pastur ensemble as the null spectrum of a sample covariance, the baseline against which structure in a learned SPD $\Sigma$ is detected.
 
 ## See also

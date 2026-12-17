@@ -10,7 +10,7 @@ tags:
   - project/transformer
 status: draft
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-10
 ---
 
 # Epistemic exploration and open-ended visual evolution
@@ -48,6 +48,7 @@ Open-ended visual evolution does not merely discover diverse outputs; it fundame
 > 4. **Weight-space representational diagnostics:** Evaluating evolved CPPNs against SGD-fitted counterparts on the same target images via single-weight and random-direction weight sweeps, hidden-layer regularity/symmetry inspection, and masked cyclic fine-tuning retention ([[kumar-2025-fer]], [[lehman-2026-ufr-forgetting]], [[Unified Factored Representation (UFR)]]).
 
 ## Core sources
+- The references cited by the four EFE-Picbreeder manuscripts are mapped in [[EFE-Picbreeder literature map]]; the closest automated-Picbreeder prior work among them is [[earle-2026-vlm-picbreeder]], which replaces the human selector with a vision-language model.
 - Evolutionary encodings, open-ended discovery & weight-space UFR: [[stanley-2007-cppn]], [[secretan-2008-picbreeder]], [[liapis-2013-delenox]], [[nguyen-2015-innovation-engines]], [[kumar-2024-asal]], [[kumar-2025-fer]], [[lehman-2026-ufr-forgetting]]
 - Frozen visual foundation models: [[oquab-2023-dinov2]], [[radford-2021-clip]]
 - Epistemic uncertainty & active inference: [[houlsby-2011-bald]], [[lakshminarayanan-2017-deep-ensembles]], [[burda-2018-rnd]], [[schwartenbeck-2019-curiosity-exploration]], [[friston-2015-active-inference-epistemic-value]], [[friston-2016-active-inference-learning]], [[millidge-2021-whence-expected-free-energy]]
