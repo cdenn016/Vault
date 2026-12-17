@@ -1,8 +1,8 @@
 # Open Problem `open:col-extent`: Sharp Constant, Exact Homogeneous Baselines, and Diameter
 
-- Status: active
+- Status: closed
 - Opened: 2026-11-22
-- Updated: 2026-11-22
+- Updated: 2026-11-24
 - Sessions: 1
 
 ## Target
@@ -32,7 +32,8 @@
 
 - Statement: The constant $\pi/\sqrt{12}$ is the supremum of $Q_d(C) = \operatorname{sd}_d(C)(r(C)-1)^{1/2}/\xi_{2,d}$ over all finite regions $C$ ($|C| \ge 2$, $\operatorname{Var}_d(C) > 0$, $r(C) > 1$) and all diffusive media with uniform leak $\varepsilon^\Pi > 0$.
 - Status: refuted
-- Review: self
+- Review: fresh-context
+- Check: @verifier (board #71), 2026-11-24, stepwise reconstruction and independent script (`verify_col_extent.py`), no defect located.
 - Evidence: Counterexamples attaining $Q_d(C) = 1 > \pi/\sqrt{12} \approx 0.906900$ (isolated pair $n=2$ on $\mathbb{Z}$, $n=3$ range-2 on $\{-1,0,1\}$, hypercubes $Q_m$ for all $m \ge 1$ including exact level-0 world-conditional precisions, and a level-0 collective on a $6$-site box) and 2D isotropic uniform nearest-neighbor Gaussian spindles on $\mathbb{Z}^2$ attaining $Q_1 = 0.9463$ ($n=138$), $0.9716$ ($n=1304$) and converging to $1$; verified by two channels and negative control in `open_col_extent-checks/verify_open_col_extent.py` with captured output `open_col_extent-checks/verify_open_col_extent_output.txt`.
 - Depends on: none
 
@@ -40,7 +41,8 @@
 
 - Statement: Over all diffusive media with uniform leak $\varepsilon^\Pi > 0$ and all finite regions $C$ ($|C| \ge 2$, $\operatorname{Var}_d(C) > 0$, $r(C) > 1$), $\sup Q_d(C) = 1$. Equality $Q_d(C) = 1$ holds if and only if (i) $\operatorname{cut}(C) = 0$, (ii) $f_i = x_{i,d} - \bar x_{C,d}$ satisfies $L_C f = \lambda_2(L_C) f$, and (iii) $\sum_{j \in C} a^\Pi_{ij}(x_{i,d}-x_{j,d})^2 = \varsigma_d^2$ for every $i \in C$. Equality $Q_d(C) = 1$ is attained at $n=2$ on $\mathbb{Z}$, at $n=3$ on $\{-1,0,1\}$ with $a_{-1,0}=a_{0,1}=4, a_{-1,1}=1$, for every $n=2^m$ ($m \ge 1$) on the hypercube $Q_m$ (both for the unit nearest-neighbor Laplacian along axes and diagonal, and for the exact level-0 world-conditional precision $\Pi^c = (I-W^2)/q$ with $c \ge a > 0$ along any axis), and by a genuine collective ($r(C) = 100/19 > \bar r_{\mathrm{hom}} = 704/461$) in a reversible level-0 network on a $6$-site box. Even on $\mathbb{Z}^2$ with isotropic uniform nearest-neighbor couplings ($a^\Pi = 1$, $\varsigma_1^2 = 2$), the Gaussian-profile spindle family $C_\sigma$ ($H_0 = \lfloor \sigma^{1/2} \rfloor$, $M = \lfloor \sigma^{1/4} \rfloor$, $H_\sigma(x) = \lfloor (H_0 + \frac{1}{2})e^{-x^2/(2\sigma^2)} \rfloor$) has $|C_\sigma| \to \infty$, $\operatorname{sd}_1(C_\sigma) \sim \sigma \to \infty$, and $\lim_{\sigma \to \infty} Q_1(C_\sigma) = 1$. For heterogeneous leaks, $\sup \operatorname{sd}_d(C)(r(C)\bar\varepsilon_C - \varepsilon^{\max}_C)^{1/2}/(\varsigma_d/\sqrt{2}) = 1$, whereas replacing $\varepsilon^{\max}_C$ by $\bar\varepsilon_C$ yields an unbounded ratio already on $n=5$ vertices.
 - Status: proved
-- Review: self
+- Review: fresh-context
+- Check: @verifier (board #71), 2026-11-24, stepwise reconstruction and independent script (`verify_col_extent.py`), no defect located.
 - Evidence: Complete self-contained proof (Courant–Fischer equality audit, explicit witnesses, Thomson's principle + discrete Barta inequality on $C_\sigma$, and $n=5$ heterogeneous witness) in scratch write-up; symbolic, Lyapunov-solve, sparse 2D eigensolve, and Barta checks in `open_col_extent-checks/verify_open_col_extent.py` and `open_col_extent-checks/verify_open_col_extent_output.txt`.
 - Depends on: none
 
@@ -48,7 +50,8 @@
 
 - Statement: On $V \subseteq \mathbb{Z}$ ($x_i = i$) with arbitrary nonnegative nearest-neighbor couplings ($a^\Pi_{ij} = 0$ for $|i-j| > 1$) and uniform leak $\varepsilon^\Pi > 0$, every finite region $C \subseteq V$ with $n = |C| \ge 3$ and $r(C) > 1$ is a contiguous interval and satisfies $\lambda_2(L_C) \le \varsigma^2(1 - \cos(\pi/n))$ and $Q(C) \le \sqrt{\frac{n^2-1}{6}(1-\cos(\pi/n))} < \pi/\sqrt{12}$, with $\sup_{|C| \ge 3} Q(C) = \pi/\sqrt{12}$ approached by uniform isolated intervals as $n \to \infty$. The same strict bound $Q_d(C) < \pi/\sqrt{12}$ holds for every rectangular box $\prod_{j=1}^D \{1, \dots, \ell_j\} \subset \mathbb{Z}^D$ with $\ell_d \ge 3$ and uniform nearest-neighbor couplings.
 - Status: proved
-- Review: self
+- Review: fresh-context
+- Check: @verifier (board #71), 2026-11-24, stepwise reconstruction and independent script (`verify_col_extent.py`), no defect located.
 - Evidence: Complete 5-line LP-dual proof via $y_i = \sin(\frac{\pi(i-1)}{n})\sin(\frac{\pi i}{n})/(2\cos(\pi/n))$ ($y_1=y_n=0$, $y_k+y_{k+1}=\sin^2(\frac{\pi k}{n})$, $\sum y_i = n/4$) and Courant–Fischer on $u_i = \cos(\frac{\pi(i-1/2)}{n})$; exact symbolic verification of the dual identity ($n=3..6$), 1000 random/extreme 1D weighted path checks ($n \in [3,40]$, max $Q/Q_{\mathrm{bound}}(n) = 0.9893 \le 1$), and negative control breaking $n \ge 3$ at $n=2$ in `open_col_extent-checks/verify_open_col_extent.py` and `open_col_extent-checks/verify_open_col_extent_output.txt`.
 - Depends on: none
 
@@ -56,7 +59,8 @@
 
 - Statement: (1) For any translation-invariant symmetric kernel $a^\Pi \ge 0$ on $\mathbb{Z}^D$ with finite first moment $\sum_x a^\Pi(x)\|x\|_1 < \infty$ and uniform leak $\varepsilon^\Pi > 0$, $\bar r_{\mathrm{hom}} \ge 1$, so $\bar r_{\star,\mathrm{hom}} \le 1$ implies $\bar r_{\mathrm{hom}} = 1$. (2) For nearest-neighbor coupling $a^\Pi(\pm e_d) = a > 0$ on $\mathbb{Z}^D$ with uniform leak $\varepsilon^\Pi > 0$: in $D = 1$, $\bar r_{\star,\mathrm{hom}} = 2$ and $\bar r_{\mathrm{hom}} = (\varepsilon^\Pi + 2a)/(\varepsilon^\Pi + a)$ (attained uniquely up to shift by an adjacent pair); in $D = 2$, $\bar r_{\star,\mathrm{hom}} = 1$ (attained uniquely up to shift by the $2 \times 2$ square) and $\bar r_{\mathrm{hom}} = 1$; in every $D \ge 3$, $r_\star(C) < 1$ for every finite $C \subset \mathbb{Z}^D$ ($|C| \ge 2$), so $\bar r_{\star,\mathrm{hom}} < 1$ and $\bar r_{\mathrm{hom}} = 1$ (unattained by any finite region, approached by $L^D$ boxes as $L \to \infty$).
 - Status: proved
-- Review: self
+- Review: fresh-context
+- Check: @verifier (board #71), 2026-11-24, stepwise reconstruction and independent script (`verify_col_extent.py`), no defect located.
 - Evidence: Complete analytical proof for all $D \ge 1$ via hyperplane-splitting edge-isoperimetric bound $\bar d_C \le \log_2 n$, discrete Loomis–Whitney, $D$-dimensional bathtub inertia bound $\mathsf J_C \ge \frac{D}{D+2}\omega_D^{-2/D} n^{1+2/D} - \frac{D}{12} n$, and Stirling lower bound $A_D > (2\pi e)^{-1}$ ($D \ge 3$); verified across $D=1$ ($n \le 200$, 5 leaks), all 5 free tetrominoes in $D=2$, and $D \in \{3,4,5,6,500\}$ in `open_col_extent-checks/verify_open_col_extent.py` and `open_col_extent-checks/verify_open_col_extent_output.txt`.
 - Depends on: none
 
@@ -64,7 +68,8 @@
 
 - Statement: Over all finite regions $C \subset \mathbb{Z}^D$ ($|C| \ge 2$), the exact global baselines for the five homogeneous media of `tab:col-baselines` are: (1) $\mathbb{Z}$ nn $a^\Pi = 1, \varepsilon^\Pi = 10^{-3}$: $\bar r_{\star,\mathrm{hom}} = 2$, $\bar r_{\mathrm{hom}} = 2001/1001 \approx 1.99900100$ at $\{0,1\}$; (2) $\mathbb{Z}$ passing $(0.3, 0.3), q = 1, \varepsilon^\Pi = 0.19$: $\bar r_{\star,\mathrm{hom}} = 3/2 = 1.5$, $\bar r_{\mathrm{hom}} = 55/43 \approx 1.27906977$ at $\{0,1,2\}$; (3) $\mathbb{Z}$ passing $(0.1, 0.4), q = 1, \varepsilon^\Pi = 0.19$: $\bar r_{\star,\mathrm{hom}} = (9 - \sqrt{13})/4 \approx 1.34861218$, $\bar r_{\mathrm{hom}} = (55 - 4\sqrt{13})/35 \approx 1.15936557$ at $\{0,1,2,3,4\}$; (4) $\mathbb{Z}$ passing $(0, 0.45), q = 1, \varepsilon^\Pi = 0.19$: $\bar r_{\star,\mathrm{hom}} = 2$, $\bar r_{\mathrm{hom}} = 238/157 \approx 1.51592357$ at $\{0,2\}$; (5) $\mathbb{Z}^2$ passing $(0.2, 0.15), q = 0.7, \varepsilon^\Pi = 18/35 \approx 0.51428571$: $r_\star(C) \le 0.8846 < 1$ for every finite $C \subset \mathbb{Z}^2$, hence $\bar r_{\mathrm{hom}} = 1$ (unattained by any finite region; strictly above the $4 \times 4$ search value $0.871$).
 - Status: computed
-- Review: self
+- Review: fresh-context
+- Check: @verifier (board #71), 2026-11-24, independent reproduction of all 5 rows including all 82,246 4-parity compositions (`verify_col_extent.py`), no defect located.
 - Scope: Rows (1) and (4) are purely analytical from C4. Rows (2) and (3) combine proved analytic tail bounds ($n \ge 7$ for $(0.3,0.3)$ giving $r_\star \le 1.3125 < 1.5$ and $r < 1.110 < 55/43$; $n \ge 9$ for $(0.1,0.4)$ giving $r_\star \le 1.215 < 1.3486$ and $r < 1.069 < 1.159$) with two-channel exhaustive enumeration of all 62 range-2 connected sets ($n \le 6$) and 254 range-2 connected sets ($n \le 8$) in float64 (tolerance $10^{-13}$) plus exact SymPy diagonalization of the maximizers. Row (5) combines the proved analytic tail bound ($n \ge 36$, $r_\star \le 0.845939 < 1$) with an exact $4$-parity composition certificate over all 82,246 compositions $(n_{00}, n_{01}, n_{10}, n_{11})$ of $2 \le n \le 35$ (integer edge bounds, float64 ratio max $0.884537 < 1$) plus a negative control on $\mathbb{Z}^2$ nearest-neighbor at $n=4$ (bound $1.0639 > 1$).
 - Evidence: Analytic cutoffs + two-channel finite certificates and negative control in `open_col_extent-checks/verify_open_col_extent.py` and `open_col_extent-checks/verify_open_col_extent_output.txt`.
 - Depends on: C4
@@ -73,7 +78,8 @@
 
 - Statement: Let $\Pi = \operatorname{diag}(\varepsilon^\Pi) + L^\Pi$ be any diffusive medium (arbitrary coupling range), and let $C \subseteq V$ be a finite region with $n = |C| \ge 2$ and $\lambda_2(L_C) > 0$. (1) For every coordinate $d$ and every $u \in (0, 1)$, $\operatorname{diam}_d(C) \le \min\{\sqrt{2n},\, (\ln n + \Phi(u))/u\}\,\varsigma_d/\sqrt{2\lambda_2(L_C)}$ with $\Phi(u) = \sum_{k=0}^\infty 2^k \ln(1/(1 - u^2 4^{-k}))$, and in closed form $\operatorname{diam}_d(C) \le \sqrt{1 + 1/\ln n}\,(\ln n + \ln(1 + \ln n) + 4/3)\,\varsigma_d/\sqrt{2\lambda_2(L_C)}$; with uniform leak $\varepsilon^\Pi > 0$ and $r(C) > 1$, $\varsigma_d/\sqrt{2\lambda_2(L_C)} \le \xi_{2,d}/\sqrt{r(C)-1}$, and with heterogeneous leaks and $r(C) > \varepsilon^{\max}_C/\bar\varepsilon_C$, $\varsigma_d/\sqrt{2\lambda_2(L_C)} \le \varsigma_d/\sqrt{2(r(C)\bar\varepsilon_C - \varepsilon^{\max}_C)}$. The identical inequalities hold for $\operatorname{diam}_{\mathrm{dist}}(C)$ with $\varsigma_{\mathrm{dist}}$ in place of $\varsigma_d$ for any metric $\operatorname{dist}$ on $V$. (2) No $n$-independent bound $\operatorname{diam}_d(C) \le K\,\xi_{2,d}/\sqrt{r(C)-1}$ holds; the leading constant $1$ on $\ln n$ is sharp, approached as $\alpha \downarrow 0$ by the double exponential horn $w_k = \lfloor M e^{\alpha(R-|k|)} \rfloor$ ($M = \lceil \alpha^{-3} \rceil$, $R = \lceil \alpha^{-2} \rceil$, $\varsigma_x^2 = 2$). (3) On $\mathbb{Z}^D$ with uniform leak and $r(C) > 1$, the $D$-dimensional bathtub inertia bound gives $n \le \omega_D \bigl(\frac{D+2}{D}(\sum_{d'} \sigma_{d'}^2 + \frac{D}{12})\bigr)^{D/2}$ ($\sigma_d = \xi_{2,d}/\sqrt{r(C)-1}$), yielding the size-free lattice diameter bound $\operatorname{diam}_d(C) = O((D\ln(1 + \bar\sigma) + D\ln D)\sigma_d)$; in $D = 1$ with nearest-neighbor couplings this tightens to $\operatorname{diam}(C) < \pi \sigma_1$ ($n \ge 3$), whereas even on $\mathbb{Z}^2$ with isotropic uniform nearest-neighbor couplings $a^\Pi = 1$, the 2D exponential horn $H(x) = \lfloor (H_0 + \frac{1}{2}) e^{-\alpha|x|} \rfloor$ ($H_0 = \lfloor (4\alpha)^{-1} \rfloor$) achieves $\operatorname{diam}_1(C_\alpha) = \Theta(\sigma_1 \ln \sigma_1)$.
 - Status: proved
-- Review: self
+- Review: fresh-context
+- Check: @verifier (board #71), 2026-11-24, stepwise reconstruction and independent script (`verify_col_extent.py`), no defect located.
 - Evidence: Complete self-contained proof via $1 - 1/\cosh\Delta \le \Delta^2/2$ and Aida–Stroock MGF iteration (Part 1), Thomson + discrete Barta on the integer double exponential horn (Part 2), and bathtub inertia + 4-line summation-by-parts discrete Hardy inequality on the 2D isotropic horn (Part 3); verified on 500 diverse random/extreme graphs (coordinate, metric, heterogeneous leaks), large double horns (ratio up to $0.8637$ at $\alpha=0.02$), 2D sparse horn eigensolves vs Hardy lower bound, and planted-error negative controls ($0.49\Delta^2$ failure and 1D $\pi\sigma_1$ breakdown on 2D horn: $4.6912 > \pi$) in `open_col_extent-checks/verify_open_col_extent.py` and `open_col_extent-checks/verify_open_col_extent_output.txt`.
 - Depends on: C3, C4
 
@@ -105,7 +111,11 @@
 
 ## Open obligations
 
-- [ ] O1 (sessions: 1): Complete fresh-context proof verification of Claims C1–C6 by `@verifier` using the cleaned write-up, repair any located defects, and update `Review:` / `Check:` fields.
+- [x] O1 (sessions: 1): Complete fresh-context proof verification of Claims C1–C6 by `@verifier` using the cleaned write-up, repair any located defects, and update `Review:` / `Check:` fields. (Closed 2026-11-24 via board #71: `no defect located` on all 6 claims C1–C6.)
+
+## Review Log
+
+- 2026-11-24: Fresh-context reconstruction by `@verifier` (board #71) against `cleaned_writeup.md` and live `.tex` definitions (`04_collectives.tex`, `s04_collectives.tex`, `app04_collectives.tex`) with independent verification script `verify_col_extent.py`. Verdicts: **C1** `no defect located`, **C2** `no defect located`, **C3** `no defect located`, **C4** `no defect located`, **C5** `no defect located`, **C6** `no defect located`. All 6 claims promoted to `Review: fresh-context`.
 
 ## Literature
 
@@ -124,3 +134,4 @@
 ## Log
 
 - 2026-11-22: Opened record for `open:col-extent`. Read `04_collectives.tex`, `s04_collectives.tex`, `app04_collectives.tex`, `chk04_collectives.tex`. Refuted $\pi/\sqrt{12}$ as global supremum (C1); proved exact supremum $1$, equality characterization, level-0/collective realizability, and 2D isotropic uniform nearest-neighbor Gaussian spindle convergence to $1$ (C2); proved exact $\pi/\sqrt{12}$ sharp supremum for 1D nearest-neighbor media on $\mathbb{Z}$ with $n \ge 3$ via LP dual (C3); proved exact nearest-neighbor baselines on $\mathbb{Z}^D$ for all $D \ge 1$ (C4) and certified exact global baselines for all 5 rows of `tab:col-baselines` (C5); proved universal sharp Aida–Stroock coordinate/metric diameter bound with exact constant $1$ on $\ln n$ (matching double exponential horn) and size-free $\mathbb{Z}^D$ lattice diameter bound with matching 2D isotropic horn (C6). Ran two-channel verification suite + planted-error negative controls (`open_col_extent-checks/verify_open_col_extent.py` -> `verify_open_col_extent_output.txt`, all passed). Next action: lint record with `check_record.py` and dispatch cleaned write-up to `@verifier` for fresh-context proof check.
+- 2026-11-24: Received fresh-context verification from `@verifier` (board #71): `no defect located` on all 6 claims C1–C6. Updated all claims to `Review: fresh-context`, closed O1, closed record. Reporting gate answers: (1) Literally asked and intended: resolve all three clauses of `open:col-extent` (decide whether $\pi/\sqrt{12}$ is the supremum of $Q_d(C)$, compute exact homogeneous baselines beyond finite searches, and bound the diameter of contrast-selected regions); all three clauses are answered completely and sharply by C1–C6. (2) Two ways a draft could satisfy the letter while missing the point: (a) refuting $\pi/\sqrt{12}$ only via the degenerate $n=2$ edge case without showing attainment at large $n$ and on isotropic uniform nearest-neighbor $\mathbb{Z}^2$ (avoided by C2(2)–(3) and C3's exact regime characterization); (b) giving only the trivial $\sqrt{2n}$ diameter bound or only a bounded-range spectral diameter bound (avoided by C6(1)'s universal arbitrary-range $\ln n$ bound with sharp constant $1$ and C6(3)'s size-free $\mathbb{Z}^D$ bound + 2D horn). (3) Strongest referee objection: in C5, rows (2), (3), and (5) rely on finite computer checks below proved analytic cutoffs rather than purely pen-and-paper proofs; explicitly disclosed by labeling C5 `computed` with exact `Scope`, while C4 proves all nearest-neighbor $\mathbb{Z}^D$ ($D \ge 1$) analytically. (4) No speculative claims, no external unverified citations, no implied-but-unrun checks; three ways the result could still fail and how each is excluded: (i) an off-by-one floor drop at $x=0$ in C2(3) or C6(3) (excluded by the $+1/2$ shift checked analytically and numerically, plus R2); (ii) a missed non-connected or single-parity shape in C5 (excluded by the separate single-parity analytic bound and two-channel independent enumeration + exact 4-parity composition certificate); (iii) a missing factor of $2$ in the hyperbolic MGF bound C6(1) (excluded by the Taylor-series proof of $1 - 1/\cosh\Delta \le \Delta^2/2$, planted $0.49\Delta^2$ control, and 500-graph + double-horn verification). (5) Open obligation list is empty; work is reported as complete. Next action: re-lint with `check_record.py` and post `@coordinator [done]`.

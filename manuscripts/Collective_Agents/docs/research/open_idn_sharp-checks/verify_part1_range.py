@@ -148,28 +148,19 @@ assert fm_nc > 0.5 * (f1_nc + f2_nc) + 1e-2
 print(f"[PASS] n=3, tbar=2 analytic nonconvexity: f(w1)={f1_nc:.6f}, f(w2)={f2_nc:.6f}, "
       f"avg={0.5*(f1_nc+f2_nc):.6f} < f(wm)={fm_nc:.6f} (gap=+{fm_nc-0.5*(f1_nc+f2_nc):.6f})")
 
-# 1d. Explicit n=3, tbar=4 non-quasiconvexity counterexample
-rng_q = np.random.default_rng(42)
-found_nqc = None
-for _ in range(300):
-    Aq = rng_q.normal(0, 0.35, (3, 3))
-    sr = np.max(np.abs(np.linalg.eigvals(Aq)))
-    if sr >= 0.9:
-        Aq *= 0.85 / sr
-    wa = rng_q.normal(0, 1.5, 3)
-    wb = rng_q.normal(0, 1.5, 3)
-    wm = 0.5 * (wa + wb)
-    fa, fb, fm = [omega_int_direct(Aq, np.exp(w), 4) for w in [wa, wb, wm]]
-    if fm > max(fa, fb) + 1e-4:
-        # Verify with Channel 2
-        fa2, fb2, fm2 = [omega_int_cholesky_sim(Aq, np.exp(w), 4) for w in [wa, wb, wm]]
-        assert max(abs(fa-fa2), abs(fb-fb2), abs(fm-fm2)) < 1e-13
-        found_nqc = (Aq, wa, wb, fa, fb, fm)
-        break
-assert found_nqc is not None
-Aq, wa, wb, fa, fb, fm = found_nqc
-print(f"[PASS] n=3, tbar=4 non-quasiconvexity (two-channel verified): "
-      f"f(wa)={fa:.6f}, f(wb)={fb:.6f}, f(wm)={fm:.6f} > max={max(fa,fb):.6f} (gap=+{fm-max(fa,fb):.6f})")
+# 1d. Explicit rational n=3, tbar=4 non-quasiconvexity counterexample
+Aq = np.array([[0.1, 0.0, -0.1], [0.6, -0.2, 0.7], [-0.1, -0.4, 0.0]])
+sr_q = np.max(np.abs(np.linalg.eigvals(Aq)))
+assert sr_q < 0.6
+wa = np.array([-1.6, -1.1, 0.6])
+wb = np.array([0.8, -0.9, 1.5])
+wm = 0.5 * (wa + wb)
+fa, fb, fm = [omega_int_direct(Aq, np.exp(w), 4) for w in [wa, wb, wm]]
+fa2, fb2, fm2 = [omega_int_cholesky_sim(Aq, np.exp(w), 4) for w in [wa, wb, wm]]
+assert max(abs(fa-fa2), abs(fb-fb2), abs(fm-fm2)) < 1e-13
+assert fm > max(fa, fb) + 1e-2
+print(f"[PASS] n=3, tbar=4 explicit non-quasiconvexity (rho={sr_q:.6f}, two-channel verified): "
+      f"f(wa)={fa:.10f}, f(wb)={fb:.10f}, f(wm)={fm:.10f} > max={max(fa,fb):.10f} (gap=+{fm-max(fa,fb):.10f})")
 
 print("\n=========================================================================")
 print("CHECK 2 (C2): White-driver exact range, Ray-Projection Collapse,")
