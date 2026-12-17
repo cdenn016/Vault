@@ -1,0 +1,1367 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array,tabularx}
+\usepackage{microtype,xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xr-hyper}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{url}
+\usepackage[htt]{hyphenat}
+\emergencystretch=3em
+
+% Cross-references into companion manuscripts.
+\externaldocument[M-][nocite]{GL(K)_attention_v2}
+\externaldocument[S-][nocite]{GL(K)_supplementary_v2}
+\externaldocument[CRM-][nocite]{cue_result_memory}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\providecommand{\GL}{\mathrm{GL}}
+\providecommand{\SO}{\mathrm{SO}}
+\providecommand{\Orth}{\mathrm{O}}
+\providecommand{\SPD}{\mathrm{SPD}}
+\providecommand{\Sym}{\mathrm{Sym}}
+\providecommand{\tr}{\operatorname{tr}}
+\providecommand{\diag}{\operatorname{diag}}
+\providecommand{\rank}{\operatorname{rank}}
+\providecommand{\KL}{D_{\mathrm{KL}}}
+\providecommand{\softmax}{\operatorname{softmax}}
+\providecommand{\relu}{\operatorname{ReLU}}
+\providecommand{\gelu}{\operatorname{GELU}}
+\providecommand{\silu}{\operatorname{SiLU}}
+\providecommand{\swiglu}{\operatorname{SwiGLU}}
+\providecommand{\glu}{\operatorname{GLU}}
+\providecommand{\prox}{\operatorname{prox}}
+\providecommand{\sign}{\operatorname{sign}}
+\providecommand{\conv}{\operatorname{conv}}
+\providecommand{\Stab}{\operatorname{Stab}}
+\providecommand{\im}{\operatorname{im}}
+\providecommand{\cfg}[1]{{\small\texttt{#1}}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Gauss}{\mathcal{N}}
+\newcommand{\TN}{\mathcal{TN}}
+\newcommand{\Cat}{\operatorname{Cat}}
+\newcommand{\Bern}{\operatorname{Bern}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Vref}{\mathsf{V}}
+\newcommand{\pihat}{\hat{\pi}}
+\newcommand{\Mref}[1]{\ref{M-#1}}
+\newcommand{\Sref}[1]{\ref{S-#1}}
+\newcommand{\CRMref}[1]{\ref{CRM-#1}}
+
+\title{Multi-Agent Variational Free-Energy Derivations of the Transformer MLP:\\
+Single-Layer Constructions, Whole-Stack Credit Assignment, and $\GL(K)$ Gauge Geometry}
+\author{Robert C. Dennis}
+\date{Working note, November 27, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the gauge-covariant Gaussian attention architecture of \emph{Gauge-Covariant Gaussian Attention through Lie-Algebra Links}, the horizontal communication sublayer admits a passive-$\GL(K)^N$-covariant probabilistic reading, whereas the position-wise multilayer perceptron (MLP) remains an unmotivated local-coordinate nonlinearity that breaks gauge covariance and leaves two foundational problems open: deriving the private MLP map from multi-agent variational free-energy (VFE) inference, and training a multi-layer stack---especially the asymmetric write matrices $W_2^{(\ell)}$---without reverse-mode backpropagation through unrolled inference. This monograph gives a complete, self-contained, step-by-step mathematical treatment of both problems.
+
+In Part~I (Sections~\ref{mlp:sec:obstructions}--\ref{mlp:sec:single_layer}), we prove three sharp no-go theorems explaining why naive ``culture as a prior'' and single-field energy constructions fail: (i)~universal same-state variational monotonicity, extending the symmetric positive definite (SPD) Jacobian obstruction of \emph{A Cue/Result Generative Memory} from exact Bayes to every fixed-$C$ anchored VFE (including mean-field coordinate ascent, hierarchical precision hyper-priors, and non-convex repulsive potentials); (ii)~conservative integrability and Helmholtz spectral bounds, proving that single-field gradient flows force tied directions $W_2 = G^{-1}W_1^\top\diag(\alpha)$ (with a repaired non-Cartesian-product hypothesis for softmax MLPs witnessed by an explicit unit-square counterexample) and cannot generate rotations; and (iii)~intrinsic $\GL(K)$ orbit-stabilizer collapse onto radial scaling, together with an exact orientation-preserving $\GL^+(2)$ rotating exception. We then construct and prove six multi-agent escapes across four distinct mechanisms: the convergent winning \emph{Covariant Probit-GELU} directed specialist committee (\cfg{probit\_cov\_gelu}, unifying exact GELU, Expected-ReLU, and ReLU with exact response identity, sign reversal, $\SO(2)$ rotations, and full $\GL(K)$ rebasing closure), the directed logistic committee (exact GLU/SiLU and $C\to 0$ SwiGLU, exposing the finite-$C$ spike-and-slab logit shift), directed non-negative sparse coding / ISTA (exact asymmetric ReLU with a Farkas/Gordan proof requiring truncated-Gaussian $\rho>0$ for arbitrary biases and revealing the overcomplete lateral-inhibition gap), correlated meta-agent hyper-priors $Q_{\mathrm{cult}}(\nu_a,\Delta_a)$ with cultural/dialect frames $(U_{\mathrm{cult}},R_i)$, multi-cluster block-spin renormalization group (RG) and undirected two-field conservative baths, and institutional quantal best-response games.
+
+In Part~II (Sections~\ref{mlp:sec:whole_stack}--\ref{mlp:sec:synthesis}), we attack the two coupled deep-stack gaps. We prove four deep credit-assignment obstructions: feedforward layerwise VFE impossibility ($\nabla_{W_2^{(\ell)}}\mathcal{F}_\ell\equiv 0$), greedy linear-readout myopia on 2-token compositional XOR, the layer-factorized Gaussian variational message passing (VMP) cross-covariance drop theorem (an unremovable $O(1)$ bias $+\frac{a}{1+a^2}$ even as $\beta_{\mathrm{obs}}\to 0^+$), and the ``no free feedforward equilibrium propagation'' depth-SNR conservation law ($\mathrm{SNR}_0 = \Theta(\lambda_{\mathrm{eff}}\epsilon^{L-1}/\delta_{\mathrm{num}})$). We resolve attention-routing normalization and multi-head orthogonality inside one normalized whole-stack DAG and analyze four backprop-free local learning mechanisms: displacement-stored whole-stack predictive coding (Rank~\#1, matching PyTorch autograd across all twelve attention and MLP parameter tensors to $1-\cos \le 3.4\times 10^{-9}$), depth-chain hierarchical Rauch--Tung--Striebel (RTS) and repaired Albert--Chib local expectation-maximization (EM), cotangent-bundle adjoints and repaired block-level covariant difference target propagation (DTP, achieving zero weight transport), and bidirectional single-energy multi-temperature equilibrium propagation (resolving the attention-temperature quarantine rule). Across all four attacks, we establish a universal gauge-covariant natural-gradient law showing that plain Euclidean updates break full $\GL(K)$ rebasing to $\Orth(K)$, whereas unscaled covariant base metrics $(Q_{\mathrm{bar}}^{(\ell)}, \bar{C}^{(\ell)})$ restore exact full-$\GL(K)$ covariance without freezing EM. Every analytical claim is checked by ten float64/float32 verification and adversarial counterexample scripts (Appendix~\ref{mlp:app:checks}); no language-model training runs are claimed here.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction and Roadmap}
+\label{mlp:sec:intro}
+
+\subsection{The Private-Computation Puzzle Alongside $\GL(K)$ Attention}
+
+A transformer layer \citep{vaswani2017attention} alternates two qualitatively different operations: \emph{horizontal communication} across tokens via multi-head attention, and \emph{vertical private computation} inside each token via a position-wise multilayer perceptron (MLP),
+\begin{equation}
+F_{\mathrm{MLP}}(x) = x + W_2\,\sigma(W_1 x + b_1) + b_2,
+\qquad W_1 \in \R^{M\times K},\quad W_2 \in \R^{K\times M},
+\label{mlp:eq:target_mlp}
+\end{equation}
+or a gated linear unit $x + W_3\bigl(\sigma(W_1 x + b_1)\odot(W_2 x + b_2)\bigr)$ \citep{dauphin2017language,Shazeer2020GLU}. In the companion manuscript \emph{Gauge-Covariant Gaussian Attention through Lie-Algebra Links} (hereafter \emph{GLK}, cited via prefixes \texttt{M-} and \texttt{S-}), each token $i \in \{0,\dots,N-1\}$ is an agent carrying a local Gaussian belief $q_i = \Gauss(\mu_i,\Sigma_i)$ and a frame $U_i \in \GL(K)$ mapping a shared reference vector space $\Vref = \R^K$ to token $i$'s local fiber $E_i \cong \R^K$. Horizontal attention reads only the passive-invariant reference moments $(\xi_i,C_i) = (U_i^{-1}\mu_i, U_i^{-1}\Sigma_i U_i^{-\top})$ (Proposition~\Mref{thm:reference_moments}) and admits a declared probabilistic reading as routing by a binary compatibility record followed by a directed predictive kernel (Proposition~\Mref{thm:probabilistic_status}).
+
+The position-wise MLP, by contrast, creates three sharp theoretical and architectural fractures documented in Section~\Mref{sec:nonneural} and in the companion working note \emph{A Cue/Result Generative Memory} (hereafter \emph{CRM}, cited via prefix \texttt{CRM-}):
+\begin{enumerate}
+\item \textbf{Probabilistic vacuum:} Unlike attention, Eq.~\eqref{mlp:eq:target_mlp} acts on the mean alone with unconstrained asymmetric matrices $W_1, W_2$, an ad hoc residual connection, and no derived uncertainty update $\Sigma_i \mapsto \Sigma_i^+$.
+\item \textbf{Gauge-covariance breaking (Channel~F3):} In the evaluated local-coordinate block of \emph{GLK}, applying $\Phi_{\mathrm{MLP}}^{(\ell)} = (\mathrm{id}+\mathrm{MLP}^{(\ell)})\circ \mathrm{LayerNorm}$ directly to $\mu_i$ produces the conjugated reference map $\xi_i \mapsto U_i^{-1}\Phi_{\mathrm{MLP}}^{(\ell)}(U_i\xi_i)$ (Theorem~\Mref{cor:normal_form}, Channel~F3). Moving the MLP to reference coordinates restores passive $\GL(K)^N$ covariance, yet empirically degrades 1-epoch WikiText-103 test perplexity from $39.72$ to $43.62$, while replacing it with the 1-of-$M$ switching linear-Gaussian cue/result memory yields $48.31$--$48.44$.
+\item \textbf{Whole-stack VFE and local learning gap:} Even when a single layer is derived as exact Bayesian conditioning (as in \emph{CRM}, Definition~\CRMref{crm:def:model}), the model applies only to one isolated layer with fixed input moments, and its write parameters ($F_a,\omega_a$ in \emph{CRM}, or $W_2^{(\ell)}$ in Eq.~\eqref{mlp:eq:target_mlp}) are trained by reverse-mode backpropagation through all layers rather than by a strictly local VFE M-step (Section~\CRMref{crm:sec:open}).
+\end{enumerate}
+
+Empirically, transformer MLPs behave as key-value associative memories whose first-layer rows detect input patterns and whose second-layer columns write independent output directions \citep{Geva2021KeyValue}, and they can be replaced by attention to persistent memory banks \citep{Sukhbaatar2019Persistent}. From a multi-agent active-inference perspective \citep{Friston2010,Parr2022,Veissiere2020TTOM,friston2024federated}, it is tempting to interpret the private MLP as a token consulting a shared \emph{cultural hyper-prior}, an \emph{internal committee of specialist sub-agents}, a \emph{renormalized bath of microscopic modes}, or an \emph{institutional game}.
+
+This monograph shows that turning those intuitions into rigorous mathematics requires navigating two nested walls of no-go theorems---first at the single-layer level, and then across depth.
+
+\subsection{Architectural Overview and Epistemological Discipline}
+
+The monograph is organized into two parts followed by a synthesis and numerical verification appendix:
+\begin{itemize}
+\item \textbf{Part~I: Single-Layer Multi-Agent Constructions (Sections~\ref{mlp:sec:obstructions} and~\ref{mlp:sec:single_layer}).} Section~\ref{mlp:sec:obstructions} proves the three single-layer no-go theorems: Universal Same-State Variational Monotonicity (Theorem~\ref{mlp:thm:same_state_vfe}), Conservative Integrability and Helmholtz Spectral Obstruction (Theorem~\ref{mlp:thm:integrability}), and Intrinsic $\GL(K)$ Orbit-Stabilizer Collapse with its $\GL^+(2)$ exception (Theorem~\ref{mlp:thm:orbit_collapse}). Section~\ref{mlp:sec:single_layer} then builds six verified constructions line by line, converging on the uncertainty-aware \emph{Covariant Probit-GELU} specialist committee (\cfg{probit\_cov\_gelu}, Section~\ref{mlp:subsec:probit_gelu}).
+\item \textbf{Part~II: Whole-Stack Multi-Layer VFE and Backprop-Free Local $W_2^{(\ell)}$ Learning (Sections~\ref{mlp:sec:whole_stack} and~\ref{mlp:sec:synthesis}).} Section~\ref{mlp:sec:whole_stack} proves four deep credit-assignment obstructions (Feedforward Impossibility, Greedy Linear-Readout XOR Myopia, Layer-Factorized Gaussian VMP $O(1)$ Bias, and the Feedforward-Limit EqProp Depth-SNR Conservation Law), constructs a unified normalized Attention+MLP whole-stack DAG, derives four local learning architectures in complete algebraic detail, and extracts the universal gauge-covariant natural-gradient law. Section~\ref{mlp:sec:synthesis} compiles both 6-axis comparative tables, gives concrete \texttt{VFE\_3.0} implementation recipes, and records all open obligations. Appendix~\ref{mlp:app:checks} catalogs all ten executed verification scripts.
+\end{itemize}
+
+Throughout, we maintain strict epistemological labels: \emph{proved} (complete deductive proof given here), \emph{computed} (exact finite-scope float64/float32 verification with planted-error negative controls in Appendix~\ref{mlp:app:checks}), \emph{literature} (verified published result with exact attribution), \emph{conditional} (holds under explicitly stated extra hypotheses), \emph{interpretive} (structural correspondence with declared breakdown points), and \emph{open} (unresolved obligation).
+
+\subsection{Locked Notation}
+
+Table~\ref{mlp:tab:notation} locks the notation used across both parts, extending \emph{GLK} and \emph{CRM} across depth $\ell \in \{0,\dots,L\}$ while eliminating symbol clashes across the multi-agent literature (in particular, reserving $C_i^{(\ell)}$ strictly for reference covariance, $S_i$ for fine-scale agent clusters, $\Phi(\cdot)$ for the standard normal CDF, and $\tilde{\varepsilon}_i^{(\ell)}$ for precision-weighted prediction errors so $\pi_{ij}^{(\ell,h)}$ remains exclusively the attention prior).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.3cm}@{}}
+\toprule
+Symbol & Meaning & Transformation / Domain \\
+\midrule
+$i,j \in \{0,\dots,N-1\}$ & Token / agent index (double indices are receiver first: $\beta_{ij}$ = sender $j\to$ receiver $i$) & Discrete index \\
+$\ell \in \{0,\dots,L-1\}$ & Transformer layer index (states at $\ell=0,\dots,L$; intermediate post-attention state $(\ell,\mathrm{att})$) & Discrete index \\
+$a \in \{1,\dots,M\}$ & MLP hidden unit / specialist sub-agent / bath / component index ($M = D_{\mathrm{ff}}$) & Discrete index \\
+$U_i \in \GL(K)$ & Token $i$'s gauge frame ($\Vref \to E_i$) & Passive $g_i U_i$; rebasing $U_i h^{-1}$ \\
+$q_i^{(\ell)} = \Gauss(\mu_i^{(\ell)},\Sigma_i^{(\ell)})$ & Local Gaussian belief on $E_i$ ($\Sigma_i^{(\ell)} \succ 0$) & Passive $(g_i\mu_i^{(\ell)}, g_i\Sigma_i^{(\ell)}g_i^\top)$ \\
+$\widetilde{q}_i^{(\ell)} = \Gauss(\xi_i^{(\ell)},C_i^{(\ell)})$ & Reference moments: $\xi_i^{(\ell)} = U_i^{-1}\mu_i^{(\ell)}$, $C_i^{(\ell)} = U_i^{-1}\Sigma_i^{(\ell)}U_i^{-\top}$ & Passive invariant; rebasing $(h\xi_i^{(\ell)}, h C_i^{(\ell)}h^\top)$ \\
+$X_i^{(\ell)}, X_i^{(\ell,\mathrm{att})} \in \Vref$ & Latent reference continuous state (at input of layer $\ell$, and after attention) & Passive invariant; rebasing $h X_i^{(\ell)}$ \\
+$J_i^{(\ell,h)} \in \mathcal{N}_i$ & Latent attention selector for receiver $i$, head $h$; prior $\pi_{ij}^{(\ell,h)}$; weight $\beta_{ij}^{(\ell,h)}$ & Discrete / simplex $\Delta^{|\mathcal{N}_i|-1}$ \\
+$Z_{i,a}^{(\ell)}, S_{i,a}^{(\ell)}, H_{i,a}^{(\ell)}$ & Specialist receptor utility, binary gate $\in \{0,1\}$, and effective activation & Passive- and rebasing-invariant scalars \\
+$W_1^{(\ell)}, b_1^{(\ell)}$ & Input detector/key matrix ($M\times K$, rows $k_a^{(\ell)\top} = w_a^{(\ell)\top}\in \Vref^*$) and bias & Rebasing $(W_1^{(\ell)} h^{-1},\, b_1^{(\ell)})$ \\
+$W_2^{(\ell)}, b_2^{(\ell)}, Q_Y^{(\ell)}$ & Output write/value matrix ($K\times M$, cols $v_a^{(\ell)}\in \Vref$), bias, and transition noise $\succ 0$ & Rebasing $(h W_2^{(\ell)},\, h b_2^{(\ell)},\, h Q_Y^{(\ell)}h^\top)$ \\
+$\Phi(\cdot), \phi(\cdot), \sigma(\cdot)$ & Standard normal CDF, standard normal PDF, and logistic sigmoid $(1+e^{-z})^{-1}$ & $\Phi(0)=\sigma(0)=\tfrac{1}{2}$, $\phi(0)=(2\pi)^{-1/2}$ \\
+$\mathcal{F}_{\mathrm{stack}}[Q;\Theta]$ & Minimized whole-stack VFE: $\E_Q[\log Q - \log p(\mathbf{L}, Y_{\mathrm{out}}\mid O_{\mathrm{in}};\Theta)] = -\mathrm{ELBO}$ & $\ge -\log p(Y_{\mathrm{out}}\mid O_{\mathrm{in}};\Theta)$ \\
+$\varepsilon_i^{(\ell)},\,\tilde{\varepsilon}_i^{(\ell)}$ & Vertical prediction error $\xi_i^{(\ell+1)}-\hat{\xi}_i^{(\ell+1)}\in\Vref$ and precision-weighted error $Q_Y^{(\ell)-1}\varepsilon_i^{(\ell)}\in\Vref^*$ & Rebasing $(h\varepsilon_i^{(\ell)},\, h^{-\top}\tilde{\varepsilon}_i^{(\ell)})$ \\
+$\psi_i^{(\ell)},\,\tilde{\psi}_i^{(\ell)}$ & Local adjoint $\nabla_{\mu_i^{(\ell)}}\mathcal{L}\in E_i^*$ and reference cotangent $\nabla_{\xi_i^{(\ell)}}\mathcal{L}=U_i^\top\psi_i^{(\ell)}\in\Vref^*$ & Passive $g_i^{-\top}\psi_i^{(\ell)}$; rebasing $h^{-\top}\tilde{\psi}_i^{(\ell)}$ \\
+\bottomrule
+\end{tabularx}
+\caption{Locked notation used throughout the monograph. Common reference rebasing is written with $h \in \GL(K)$ acting as $\xi \mapsto h\xi$, $C \mapsto hCh^\top$, $U_i \mapsto U_i h^{-1}$ (matching Proposition~\CRMref{crm:prop:rebasing}; in right-action notation $U_i \mapsto U_i a$, set $a = h^{-1}$).}
+\label{mlp:tab:notation}
+\end{table}
+
+% =========================================================================
+% SECTION 2: GEOMETRIC SETTING AND THE TWO NESTED NO-GO OBSTRUCTIONS
+% =========================================================================
+
+\section{Geometric Setting and the Three Single-Layer No-Go Obstructions}
+\label{mlp:sec:obstructions}
+
+\subsection{Framed Gaussian Beliefs and the Two $\GL(K)$ Actions}
+\label{mlp:subsec:gauge_setting}
+
+Let $\Vref = \R^K$ be the shared reference vector space and $E_i \cong \R^K$ token $i$'s local fiber. Token $i$ holds a Gaussian belief $q_i = \Gauss(\mu_i,\Sigma_i)$ on $E_i$ ($\Sigma_i \in \SPD(K)$) and a linear frame $U_i \in \GL(K)$ identifying $\Vref \xrightarrow{\sim} E_i$. Pulling $q_i$ back by $U_i^{-1}$ gives the reference-coordinate belief $\widetilde{q}_i = (U_i^{-1})_* q_i = \Gauss(\xi_i, C_i)$ with
+\begin{equation}
+\xi_i = U_i^{-1}\mu_i \in \Vref, \qquad C_i = U_i^{-1}\Sigma_i U_i^{-\top} \in \SPD(K).
+\label{mlp:eq:ref_moments}
+\end{equation}
+Two distinct $\GL(K)$ group actions govern this bundle:
+\begin{enumerate}
+\item \textbf{Passive local site action $g = (g_1,\dots,g_N) \in \GL(K)^N$:} Each token independently changes its local basis on $E_i$:
+\begin{equation}
+U_i \longmapsto g_i U_i, \qquad \mu_i \longmapsto g_i \mu_i, \qquad \Sigma_i \longmapsto g_i \Sigma_i g_i^\top.
+\label{mlp:eq:passive_action}
+\end{equation}
+Substituting Eq.~\eqref{mlp:eq:passive_action} into Eq.~\eqref{mlp:eq:ref_moments} immediately yields
+\[
+(g_i U_i)^{-1}(g_i\mu_i) = \xi_i, \qquad (g_i U_i)^{-1}(g_i\Sigma_i g_i^\top)(g_i U_i)^{-\top} = C_i,
+\]
+so the reference moments $(\xi_i, C_i)$ are \emph{strictly invariant} under $\GL(K)^N$. Consequently, any operator that computes $(\xi_i^+, C_i^+) = \Phi_{\mathrm{ref}}(\xi_i, C_i)$ in $\Vref$ and returns local moments $\mu_i^+ = U_i\xi_i^+$, $\Sigma_i^+ = U_i C_i^+ U_i^\top$ obeys exact passive covariance $\mu_i^+ \mapsto g_i\mu_i^+$, $\Sigma_i^+ \mapsto g_i\Sigma_i^+ g_i^\top$ (Proposition~\CRMref{crm:prop:passive}). Because $U_i$ is learned per token, this passive $\GL(K)^N$ covariance is an \emph{artificial} dressing-field symmetry \citep{Fournel2014Dressing,Francois2019Artificial}: it imposes no intertwiner constraint on $\Phi_{\mathrm{ref}}$ itself (Section~\Mref{sec:passive_covariance}).
+\item \textbf{Global common-reference rebasing $h \in \GL(K)$:} Leaving every token's local belief $(\mu_i,\Sigma_i)$ untouched while changing the basis of the shared reference space $\Vref$ by $h \in \GL(K)$ (equivalently right-acting on frames by $a = h^{-1}$, $U_i \mapsto U_i a = U_i h^{-1}$) induces
+\begin{equation}
+U_i \longmapsto U_i h^{-1}, \qquad \xi_i \longmapsto h\xi_i, \qquad C_i \longmapsto h C_i h^\top.
+\label{mlp:eq:rebasing_action}
+\end{equation}
+A reference-space architecture is \emph{closed under full $\GL(K)$ rebasing} if there is a parameter transformation $\Theta \mapsto h\cdot\Theta$ inside its parameter manifold such that the local output $(\mu_i^+,\Sigma_i^+)$ is unchanged (equivalently, $(\xi_i^+, C_i^+) \mapsto (h\xi_i^+, h C_i^+ h^\top)$). As proved in Lemma~\CRMref{crm:lem:monomial}, restricting a covariance tensor $D$ to positive diagonal matrices reduces the rebasing stabilizer from all of $\GL(K)$ to the \emph{monomial subgroup} (permutations times invertible diagonals), whereas local-diagonal storage $\diag(U_i C_i^+ U_i^\top)$ breaks even passive $\SO(2)$ covariance because $D(g S g^\top) \neq g D(S) g^\top$ for $S = \bigl(\begin{smallmatrix}3/2 & 1\\ 1 & 3/2\end{smallmatrix}\bigr)$ and $g = R_{\pi/4}$.
+\end{enumerate}
+
+In \emph{VFE\_3.0}'s frame-diagonal family, $\Sigma_i = U_i\diag(c_i)U_i^\top$ stores reference variances $c_i \in \R^K_{>0}$ directly, preserving full passive $\GL(K)^N$ covariance while fixing the reference chart up to monomial rebasing.
+
+\subsection{Obstruction I: Universal Same-State Variational Monotonicity}
+\label{mlp:subsec:obs1}
+
+\emph{Intuition.} The most natural first attempt to derive a position-wise MLP from active inference is to treat a shared ``culture'' or ``internal memory'' as a prior $p_{\mathrm{cult}}(x)$ over the \emph{same} latent state $X$ that the token's incoming belief $(\xi, C)$ already describes---for instance, a mixture of cultural prototypes, a $2^M$-component spike-and-slab sub-agent prior, a sparse Laplace/Student-$t$ hierarchical prior, or even a non-convex repulsive ``taboo'' energy pushing the token away from forbidden regions. In \emph{CRM}, Corollary~\CRMref{crm:cor:same_state} showed via Tweedie's formula \citep{Robbins1956Empirical,Efron2011Tweedie} that exact Bayesian posterior inference under $O\mid X \sim \Gauss(X, C)$ always has a symmetric positive definite whitened Jacobian $C^{-1/2}\Cov(X\mid \xi)C^{-1/2}\succ 0$. One might hope that mean-field approximations, hierarchical precision latents, joint meta-agent updates, or non-convex repulsive potentials escape this restriction. The following theorem proves that \emph{none} of them do.
+
+\begin{theorem}[Universal same-state variational monotonicity]
+\label{mlp:thm:same_state_vfe}
+\textup{[\emph{Proved}, \emph{computed}.]} Fix $C \in \SPD(K)$ and consider any variational free energy of the same-state anchored form
+\begin{equation}
+\mathcal{F}(m, \zeta;\, \xi, C) = \frac{1}{2}(m - \xi)^\top C^{-1}(m - \xi) + \widetilde{\Psi}(m, \zeta;\, C),
+\label{mlp:eq:same_state_vfe}
+\end{equation}
+where $m \in \R^K$ is the agent's posterior belief mean, $\zeta \in \mathcal{Z}$ collects all auxiliary variational parameters (including belief covariance $S \in \SPD(K)$, discrete regime posteriors $q(A)$, hierarchical precision posteriors $q(\tau)$, or a jointly optimized meta-agent belief $Q_{\mathrm{cult}}$), and $\widetilde{\Psi}: \R^K\times\mathcal{Z} \to (-\infty,+\infty]$ is arbitrary (possibly non-convex, repulsive, multimodal, or discontinuous) and independent of $\xi$. Notice that Eq.~\eqref{mlp:eq:same_state_vfe} subsumes: (i)~reverse-KL anchoring $\KL(\Gauss(m,S)\,\|\,\Gauss(\xi,C)) + \Psi(m,S,\zeta)$, (ii)~Gaussian-record likelihood $-\E_q[\log\Gauss(\xi; X, C)] + \KL(q\,\|\,p_{\mathrm{cult}})$ over any parametric or nonparametric family $q$ (including $2^M$-state spike-and-slab sub-agent committees), and (iii)~exact Bayesian conditioning $q^* = p(X\mid O=\xi)$ (recovering Corollary~\CRMref{crm:cor:same_state}). Then:
+\begin{enumerate}
+\item[(a)] \textbf{Global minimizers (cyclic monotonicity):} The Legendre-conjugate potential
+\begin{equation}
+G(\xi) := \sup_{(m,\zeta)\in\R^K\times\mathcal{Z}}\left\{\xi^\top C^{-1}m - \frac{1}{2}m^\top C^{-1}m - \widetilde{\Psi}(m,\zeta;C)\right\}
+= \frac{1}{2}\xi^\top C^{-1}\xi - \inf_{m,\zeta}\mathcal{F}(m,\zeta;\xi,C)
+\label{mlp:eq:legendre_G}
+\end{equation}
+is convex on $\R^K$. Whenever $(m^*(\xi),\zeta^*(\xi))$ globally minimizes $\mathcal{F}(\cdot;\xi,C)$, one has $C^{-1}m^*(\xi) \in \partial G(\xi)$. Therefore, for all $\xi_1,\xi_2 \in \R^K$ admitting global minimizers,
+\begin{equation}
+\bigl(m^*(\xi_1) - m^*(\xi_2)\bigr)^\top C^{-1}(\xi_1 - \xi_2) \ge 0,
+\label{mlp:eq:cyclic_mono}
+\end{equation}
+and the whitened map $y \mapsto C^{-1/2}m^*(C^{1/2}y)$ is cyclically monotone (in $1\mathrm{D}$, non-decreasing everywhere, even across discontinuous barrier jumps).
+\item[(b)] \textbf{Strict local minimizers (SPD whitened Jacobian):} If $\mathcal{Z}$ is a smooth manifold and $\widetilde{\Psi}$ is $C^2$ near a strict local minimizer $(m^*(\xi_0),\zeta^*(\xi_0))$ with positive-definite Hessian
+\[
+H := \nabla^2_{(m,\zeta)}\mathcal{F}(m^*,\zeta^*;\xi_0,C) = \begin{pmatrix} H_{mm} & H_{m\zeta} \\ H_{\zeta m} & H_{\zeta\zeta} \end{pmatrix} \succ 0,
+\]
+then locally near $\xi_0$, $m^*(\xi)$ is $C^1$ with exact Jacobian and whitened Jacobian
+\begin{equation}
+D_\xi m^*(\xi) = (H^{-1})_{mm} C^{-1} = \bigl(H_{mm} - H_{m\zeta}H_{\zeta\zeta}^{-1}H_{\zeta m}\bigr)^{-1} C^{-1},
+\label{mlp:eq:same_state_jac}
+\end{equation}
+\begin{equation}
+J_y := C^{-1/2} D_\xi m^*(\xi) C^{1/2} = C^{-1/2}\bigl(H_{mm} - H_{m\zeta}H_{\zeta\zeta}^{-1}H_{\zeta m}\bigr)^{-1} C^{-1/2} \succ 0,
+\label{mlp:eq:same_state_whitened}
+\end{equation}
+which is strictly symmetric positive definite.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+First verify that all three regimes take the form Eq.~\eqref{mlp:eq:same_state_vfe}: for reverse KL,
+\[
+\KL\bigl(\Gauss(m,S)\,\big\|\,\Gauss(\xi,C)\bigr)
+= \frac{1}{2}(m-\xi)^\top C^{-1}(m-\xi) + \frac{1}{2}\Bigl(\tr(C^{-1}S) - K + \log\frac{\det C}{\det S}\Bigr),
+\]
+so $\xi$ appears exclusively in the first term. Likewise, for any distribution $q$ with mean $m$ and covariance $S$, $\E_q[\frac{1}{2}\|X-\xi\|_{C^{-1}}^2] = \frac{1}{2}(m-\xi)^\top C^{-1}(m-\xi) + \frac{1}{2}\tr(C^{-1}S)$.
+
+\emph{Part~(a).} Expanding $\frac{1}{2}(m-\xi)^\top C^{-1}(m-\xi) = \frac{1}{2}\xi^\top C^{-1}\xi - \xi^\top C^{-1}m + \frac{1}{2}m^\top C^{-1}m$ yields Eq.~\eqref{mlp:eq:legendre_G}. As a pointwise supremum of affine functions of $\xi$, $G$ is convex \citep[Thm.~5.5]{Rockafellar1970}. If $(m^*,\zeta^*)$ attains the supremum at $\xi$, then for every $\xi'\in\R^K$,
+\[
+G(\xi') \ge (\xi')^\top C^{-1}m^* - \frac{1}{2}(m^*)^\top C^{-1}m^* - \widetilde{\Psi}(m^*,\zeta^*;C)
+= G(\xi) + (C^{-1}m^*)^\top(\xi' - \xi),
+\]
+so $C^{-1}m^*(\xi) \in \partial G(\xi)$. Putting $y = C^{-1/2}\xi$ and $\widetilde{G}(y) = G(C^{1/2}y)$ (still convex) gives $C^{-1/2}m^*(C^{1/2}y) \in \partial\widetilde{G}(y)$, which is cyclically monotone by Rockafellar's theorem \citep[Thm.~24.8]{Rockafellar1970}; evaluating the two-point monotonicity inequality yields Eq.~\eqref{mlp:eq:cyclic_mono}.
+
+\emph{Part~(b).} First-order stationarity at $(m^*,\zeta^*)$ reads $\nabla_m\mathcal{F}(m^*,\zeta^*;\xi)=0$ and $\nabla_\zeta\mathcal{F}(m^*,\zeta^*;\xi)=0$. Because $\widetilde{\Psi}$ is independent of $\xi$, the mixed partial derivatives with respect to $\xi$ are simply $\nabla^2_{m\xi}\mathcal{F} = -C^{-1}$ and $\nabla^2_{\zeta\xi}\mathcal{F} = 0$. Since $H \succ 0$ is invertible, the Implicit Function Theorem gives
+\[
+\begin{pmatrix} D_\xi m^* \\ D_\xi \zeta^* \end{pmatrix}
+= -H^{-1}\begin{pmatrix} -C^{-1} \\ 0 \end{pmatrix}
+= \begin{pmatrix} (H^{-1})_{mm} C^{-1} \\ (H^{-1})_{\zeta m} C^{-1} \end{pmatrix}.
+\]
+By block matrix inversion, $(H^{-1})_{mm} = (H_{mm} - H_{m\zeta}H_{\zeta\zeta}^{-1}H_{\zeta m})^{-1}$. Since $H \succ 0$, its principal block $H_{\zeta\zeta}$ and its Schur complement $H_{mm} - H_{m\zeta}H_{\zeta\zeta}^{-1}H_{\zeta m}$ are strictly SPD; taking the inverse and conjugating by $C^{-1/2}$ preserves symmetry and strict positive definiteness, proving Eqs.~\eqref{mlp:eq:same_state_jac}--\eqref{mlp:eq:same_state_whitened}.
+\end{proof}
+
+\begin{example}[1D sign-flip counterexample and repulsive-potential myth]
+\label{mlp:ex:1d_gelu}
+Consider the scalar residual GELU MLP $f(x) = x - 4\,\gelu(x) = x - 4x\Phi(x)$ (Corollary~\CRMref{crm:cor:same_state}). Its derivative is $f'(x) = 1 - 4\Phi(x) - 4x\phi(x)$, so at $x = 0$,
+\[
+f'(0) = 1 - 4\Phi(0) = 1 - 4\cdot\frac{1}{2} = -1 < 0.
+\]
+By Theorem~\ref{mlp:thm:same_state_vfe}, \emph{no} same-state VFE at fixed $C>0$---whether exact Bayes, converged mean-field CAVI, Laplace or Student-$t$ precision hyper-prior, $2^M$ spike-and-slab committee, or a non-convex repulsive potential $\widetilde{\Psi}(m) = \Psi_{\mathrm{att}}(m) - \Psi_{\mathrm{rep}}(m)$---can agree with $f$ on any neighborhood of $0$. Notice why repulsion fails to flip signs: negative curvature $\widetilde{\Psi}''(m) < 0$ reduces $H_{mm} = C^{-1} + \widetilde{\Psi}''(m)$ below $C^{-1}$, making the slope $(1 + C\widetilde{\Psi}''(m))^{-1} > 1$ \emph{expansive} (or inducing a positive jump when $H_{mm}$ crosses $0$), never negative!
+\end{example}
+
+\begin{remark}[Exact scope boundaries of Theorem~\ref{mlp:thm:same_state_vfe}]
+\label{mlp:rem:same_state_boundaries}
+Two sharp boundaries were confirmed numerically in Appendix~\ref{mlp:app:checks} (and must not be conflated with escapes of exact same-state VFE):
+\begin{enumerate}
+\item \emph{Forward-KL variable-$S$ anchoring:} Replacing reverse KL with \emph{forward} KL,
+\[
+\KL\bigl(\Gauss(\xi,C)\,\|\,\Gauss(m,S)\bigr) + \Psi(m,S),
+\]
+couples $\xi$ to $S$ via $\frac{1}{2}(m-\xi)^\top S^{-1}(m-\xi)$, so $\nabla^2_{S\xi}\mathcal{F} \neq 0$ and the whitened Jacobian loses symmetry ($\|J_y - J_y^\top\|_F = 0.1242 > 0$; Test~4 of \cfg{verify\_\allowbreak mlp\_\allowbreak routes.py}).
+\item \emph{Truncated 1-step CAVI with unequal $L_a$:} Initializing same-state mean-field CAVI at $(\xi, C)$ and taking \emph{one} Gaussian step with stale responsibilities $r_a(\xi)$ when $L_1 \neq L_2$ can produce transient negative slopes ($\partial_\xi m^{(1)}(0) = -0.9089$ at $C=1, L_1^{-1}=100, L_2^{-1}=1$) and asymmetry ($\|J_y - J_y^\top\|_F = 0.0120$). This is purely a non-convergence artifact: iterating CAVI to the VFE minimum restores $J_y = J_y^\top \succ 0$.
+\end{enumerate}
+\end{remark}
+
+\subsection{Obstruction II: Conservative Integrability and Helmholtz Spectral Bounds}
+\label{mlp:subsec:obs2}
+
+\emph{Intuition.} Suppose we abandon same-state Gaussian anchoring and instead seek the MLP increment $\Phi(x) = W_2\sigma(W_1 x + b_1) + b_2$ as a conservative natural-gradient flow $-G^{-1}\nabla_x E(x)$ of \emph{any} single-variable scalar free energy $E(x)$ (as in Hopfield networks \citep{ramsauer2021hopfield,KrotovHopfield2021}, Energy Transformers \citep{Hoover2023EnergyTransformer}, or integrating out a single-field non-Gaussian bath), or as an active-inference Helmholtz flow $(\Gamma - Q)(-\nabla_x E(x))$ with a solenoidal curl matrix $Q = -Q^\top$. Theorem~\ref{mlp:thm:integrability} shows that even allowing non-convex $E$ (which can produce negative eigenvalues) still cannot produce rotations, forces tied key-value directions, and blocks Helmholtz flows from flipping signs globally.
+
+\begin{theorem}[Conservative integrability and Helmholtz spectral obstruction]
+\label{mlp:thm:integrability}
+\textup{[\emph{Proved}, \emph{computed}.]} Fix a constant metric $G \in \SPD(K)$ and let $\Phi(x) = W_2\sigma(W_1 x + b_1) + b_2 = \sum_{a=1}^M v_a\sigma(w_a^\top x + b_{1,a}) + b_2$ with columns $v_a \in \R^K$ of $W_2$ and rows $w_a^\top$ of $W_1$.
+\begin{enumerate}
+\item[(1)] \textbf{Poincar\'e integrability and purely real spectrum:} A $C^1$ (or piecewise-$C^1$ continuous) field $\Phi: \R^K \to \R^K$ equals $-G^{-1}\nabla_x E(x)$ for some scalar potential $E$ on $\R^K$ if and only if $G\,D\Phi(x) = (G\,D\Phi(x))^\top$ wherever $D\Phi$ exists. In that case, $G^{1/2}D\Phi(x)G^{-1/2} = G^{-1/2}(G\,D\Phi(x))G^{-1/2}$ is real symmetric, so every eigenvalue of $D\Phi(x)$ is strictly real (no rotations or complex eigenvalues).
+\item[(2)] \textbf{Elementwise ReLU and smooth MLPs (tied-direction forcing):}
+\begin{itemize}
+\item For $\sigma = \relu$, if $w_a \neq 0$ and no two augmented rows $(w_a, b_{1,a}) \in \R^{K+1}$ are collinear, then $\Phi$ is $G$-conservative if and only if there exist $\alpha_1,\dots,\alpha_M \in \R$ such that
+\begin{equation}
+v_a = \alpha_a G^{-1}w_a \quad \forall a, \qquad\text{i.e.,}\qquad W_2 = G^{-1}W_1^\top\diag(\alpha),
+\label{mlp:eq:tied_weights}
+\end{equation}
+with $E(x) = -\sum_a \frac{\alpha_a}{2}\relu(w_a^\top x + b_{1,a})^2 - b_2^\top G x$. Moreover, $G\,D\Phi(x) \succeq 0$ everywhere iff $\alpha_a \ge 0$ for all $a$.
+\item For $\sigma \in C^1(\R)$, if the derivatives $\{x \mapsto \sigma'(w_a^\top x + b_{1,a})\}_{a=1}^M$ are linearly independent on an open set $\Omega \subset \R^K$, then $\Phi$ is $G$-conservative on $\Omega$ iff Eq.~\eqref{mlp:eq:tied_weights} holds. \emph{(Sharpness: the non-collinearity hypothesis is necessary because $\sigma(z) - \sigma(-z) = z$ for $\sigma \in \{\relu,\gelu,\silu,\mathrm{softplus}\}$, allowing antipodal pairs $(w_b,b_{1,b})=-(w_a,b_{1,a})$ with $v_b=-v_a$ to fold into an arbitrary symmetric linear map $Ax$ even when $v_a \perp w_a$.)}
+\end{itemize}
+\item[(3)] \textbf{Softmax-MLP integrability (repaired non-product hypothesis):} For $\Phi(x) = W_2\softmax(W_1 x + b_1) + b_2$, suppose $\dim\conv\{w_1,\dots,w_M\} \ge 2$, every $w_a$ is an extreme point of $\mathcal{P} := \conv\{w_a\}$, and the $1$-skeleton of $\mathcal{P}$ has a spanning sequence of triangular $2$-faces (or more generally, $\mathcal{P}$ with biases $b_1$ does not decompose into a Cartesian product of lower-dimensional polytopes with additively factorizing biases). Then $\Phi$ is $G$-conservative if and only if there exist a \emph{single uniform scalar} $\alpha \in \R$ and a constant $c \in \R^K$ such that $W_2 = \alpha G^{-1}W_1^\top + c\mathbf{1}^\top$.
+\item[(4)] \textbf{Helmholtz / solenoidal flow spectral obstruction:} Let $V_{\mathrm{bath}}(x) = -\beta^{-1}\log Z_{\mathrm{bath}}(\beta(W_1 x + b_1))$ be any concave bilinear bath potential ($H_{\mathrm{bath}}(x) := -\nabla^2 V_{\mathrm{bath}}(x) \succeq 0$), and consider a constant-matrix Helmholtz flow $F(x) = (\Gamma - Q)(-\nabla V_{\mathrm{bath}}(x)) = (\Gamma - Q)W_1^\top \sigma_\beta(W_1 x + b_1)$ with $\Gamma = \Gamma^\top \succ 0$ and $Q = -Q^\top$. Then:
+\begin{enumerate}
+\item[(i)] Every eigenvalue $\lambda$ of $DF(x) = (\Gamma - Q)H_{\mathrm{bath}}(x)$ satisfies $\operatorname{Re}(\lambda) \ge 0$ everywhere (it can rotate, but can \emph{never} produce a negative real eigenvalue);
+\item[(ii)] For overcomplete width $M > K$, $W_2 = (\Gamma - Q)W_1^\top$ is trapped in a $K^2$-dimensional subspace of $\R^{K\times M}$.
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~(1).} By Poincar\'e's lemma on simply connected $\R^K$, the $1$-form $(G\Phi(x))^\top dx$ is exact ($=-dE$) iff $\partial_k(G\Phi)_j = \partial_j(G\Phi)_k$, i.e., $G\,D\Phi = (G\,D\Phi)^\top$. Similarity to the real symmetric matrix $G^{-1/2}(G\,D\Phi)G^{-1/2}$ forces all eigenvalues to be real.
+
+\emph{Part~(2).} For ReLU, because the hyperplanes $H_a = \{w_a^\top x + b_{1,a} = 0\}$ are pairwise distinct, $H_a \setminus \bigcup_{b\neq a} H_b$ is nonempty; pick $x_a$ in it. Across $H_a$, the jump in $G\,D\Phi$ is $(G v_a) w_a^\top$. Symmetry on both sides requires $(G v_a) w_a^\top = w_a (G v_a)^\top$; applying both sides to $w_a \neq 0$ gives $G v_a = \frac{w_a^\top G v_a}{\|w_a\|^2} w_a =: \alpha_a w_a$. For smooth $\sigma$, the skew part is $\sum_a \sigma'(w_a^\top x + b_{1,a})\bigl((G v_a)w_a^\top - w_a(G v_a)^\top\bigr) \equiv 0$; linear independence of $\{\sigma'\}$ forces each rank-2 skew summand to vanish, again giving $G v_a = \alpha_a w_a$.
+
+\emph{Part~(3).} Let $p(x) = \softmax(W_1 x + b_1)$. Direct differentiation yields $D\Phi(x) = \Cov_{a\sim p(x)}(v_a, w_a)$. For any edge $(w_a, w_b)$ of $\mathcal{P}$, pick an outward supporting normal $n_{ab}$ strictly maximized on $\{w_a, w_b\}$ and a basepoint $x_0$ satisfying $(w_a - w_b)^\top x_0 + b_{1,a} - b_{1,b} = 0$. Along $x(t) = x_0 + t n_{ab}$ as $t \to +\infty$, $p(x(t)) \to \frac{1}{2}(e_a + e_b)$, so $D\Phi(x(t)) \to \frac{1}{4}(v_a - v_b)(w_a - w_b)^\top$. Symmetry forces $G(v_a - v_b) = \alpha_{ab}(w_a - w_b)$ on every edge $(a,b)$. On any triangular $2$-face $(w_a, w_b, w_c)$, the edge vectors $w_a - w_c$ and $w_b - w_c$ are linearly independent, so
+\[
+\alpha_{ac}(w_a - w_c) = G(v_a - v_c) = G(v_a - v_b) + G(v_b - v_c) = \alpha_{ab}(w_a - w_b) + \alpha_{bc}(w_b - w_c)
+\]
+rewrites as $(\alpha_{ac} - \alpha_{ab})(w_a - w_c) + (\alpha_{ab} - \alpha_{bc})(w_b - w_c) = 0$, forcing $\alpha_{ab} = \alpha_{bc} = \alpha_{ac}$. Propagating across the spanning sequence of triangular faces collapses all edge scalars to one uniform $\alpha$, and connectivity of the $1$-skeleton yields $G v_a - \alpha w_a = G c$ for all $a$.
+
+\emph{Part~(4).} Let $H := H_{\mathrm{bath}}(x) \succeq 0$ and suppose $(\Gamma - Q)H z = \lambda z$ with $z \in \mathbb{C}^K \setminus \{0\}$. Set $u := H^{1/2} z$. If $u = 0$, then $Hz = 0 \implies \lambda = 0$ ($\operatorname{Re}\lambda = 0$). If $u \neq 0$, left-multiplying by $z^* H = u^* H^{1/2}$ yields
+\[
+\lambda\,\|u\|_2^2 = \lambda\, z^* H z = z^* H(\Gamma - Q) H z = (Hz)^* \Gamma (Hz) - (Hz)^* Q (Hz).
+\]
+Because $\Gamma = \Gamma^\top \succ 0$, $(Hz)^*\Gamma(Hz) \ge 0$ is real and nonnegative; because $Q = -Q^\top$ is real skew-symmetric, $(Hz)^* Q (Hz)$ is purely imaginary! Taking real parts gives $\operatorname{Re}(\lambda) = \frac{(Hz)^*\Gamma(Hz)}{\|u\|_2^2} \ge 0$. Statement~(ii) is immediate because $\dim\{\Gamma - Q\} = K^2$.
+\end{proof}
+
+\begin{example}[4-vertex unit-square counterexample to naive Softmax-MLP integrability]
+\label{mlp:ex:unit_square}
+To see why the non-Cartesian-product hypothesis in Theorem~\ref{mlp:thm:integrability}(3) is sharp (and cannot be omitted---fixing a subtlety caught by independent verification), take $K=2$, $M=4$, $G=I_2$, the unit-square vertices $W_1 = [(0,0),(1,0),(1,1),(0,1)]^\top$, $b_1 = 0$, and $W_2 = \diag(1,2)W_1^\top$. Every row of $W_1$ is an extreme point of $\mathcal{P} = [0,1]^2$ ($\dim\mathcal{P} = 2$), yet the softmax factors across axes:
+\[
+p(x) = \frac{1}{(1+e^{x_1})(1+e^{x_2})}\bigl(1,\, e^{x_1},\, e^{x_1+x_2},\, e^{x_2}\bigr)^\top
+\implies \Phi(x) = W_2 p(x) = \begin{pmatrix} \sigma(x_1) \\ 2\sigma(x_2) \end{pmatrix}.
+\]
+Its Jacobian $D\Phi(x) = \diag(\sigma'(x_1), 2\sigma'(x_2))$ is \emph{strictly symmetric everywhere} (with scalar potential $E(x) = -\log(1+e^{x_1}) - 2\log(1+e^{x_2})$), yet $W_2$ has two distinct axis scales $\alpha_1=1 \neq \alpha_2=2$: $\min_{\alpha,c}\|W_2 - \alpha W_1^\top - c\mathbf{1}^\top\|_F = 1/\sqrt{2} \approx 0.7071 > 0$. Why did the triangle proof not apply? Because the $2$-face $[0,1]^2$ has no diagonal edge, so the horizontal and vertical edge scalars never share a triangle; adding a non-factorizing bias $b_1 = (0,0,1,0)^\top$ couples the axes and immediately breaks symmetry ($\|D\Phi - D\Phi^\top\|_F = 0.0732 > 0$).
+\end{example}
+
+\begin{remark}[Single-state sparse coding hits both Obstructions I and II]
+\label{mlp:rem:sc_obstruction}
+Consider single-state non-negative sparse coding $\mathcal{F}_{\mathrm{SC}}(h;\xi) = \frac{1}{2}(\xi - Wh)^\top\Sigma_0^{-1}(\xi - Wh) + \lambda^\top h + \frac{\rho}{2}\|h\|_2^2 + \iota_{\R_{\ge 0}^M}(h)$ ($\rho>0$). On any active-set interior $A = \{a : h_a > 0\}$, both 1-step ISTA $h^{(1)}(\xi) = \relu(\eta W^\top\Sigma_0^{-1}\xi - \eta\lambda)$ and the exact minimizer $h^*(\xi)$ produce tied-weight maps $W h$ whose $\Sigma_0^{-1}$-whitened Jacobians are
+\[
+\Sigma_0^{-1/2}D_\xi(W h^{(1)})\Sigma_0^{1/2} = \eta(\Sigma_0^{-1/2}W_A)(\Sigma_0^{-1/2}W_A)^\top \succeq 0,
+\]
+\[
+\Sigma_0^{-1/2}D_\xi(W h^*)\Sigma_0^{1/2} = (\Sigma_0^{-1/2}W_A)(W_A^\top\Sigma_0^{-1}W_A + \rho I)^{-1}(\Sigma_0^{-1/2}W_A)^\top \succeq 0.
+\]
+Both are symmetric positive semidefinite---forbidding reflections and rotations alike!
+\end{remark}
+
+\subsection{Obstruction III: Intrinsic $\GL(K)$ Orbit-Stabilizer Collapse and the $\GL^+(2)$ Exception}
+\label{mlp:subsec:obs3}
+
+\emph{Intuition.} Before introducing external reference-space parameters $(W_1, W_2)$ conjugated by frames $U_i$, one should ask the purest geometric question: \emph{can a genuinely $\GL(K)$-equivariant nonlinear MLP act on $(\mu,\Sigma)$ alone, with no frames $U_i$ and no reference-space vectors?} Theorem~\ref{mlp:thm:orbit_collapse} proves that the answer is a resounding \emph{no} for full $\GL(K)$ (and for $\GL^+(K)$ when $K \ge 3$), while revealing an unexpected orientation-preserving $\GL^+(2)$ exception relevant to $2\times 2$ head blocks.
+
+\begin{theorem}[Intrinsic $\GL(K)$ orbit-stabilizer collapse and the $\GL^+(2)$ exception]
+\label{mlp:thm:orbit_collapse}
+\textup{[\emph{Proved}, \emph{computed}.]} Let $s(\mu,\Sigma) := \mu^\top\Sigma^{-1}\mu \in [0,\infty)$ be the squared Mahalanobis norm on $\R^K \times \SPD(K)$.
+\begin{enumerate}
+\item[(a)] \textbf{Full $\GL(K)$ (all $K \ge 1$) and $\GL^+(K)$ ($K \ge 3$):} Every map $\Psi = (\Psi_\mu,\Psi_\Sigma): \R^K\times\SPD(K) \to \R^K\times\SPD(K)$ (with zero regularity assumptions!) satisfying $\Psi_\mu(g\mu, g\Sigma g^\top) = g\Psi_\mu(\mu,\Sigma)$ and $\Psi_\Sigma(g\mu, g\Sigma g^\top) = g\Psi_\Sigma(\mu,\Sigma)g^\top$ for all $g \in \GL(K)$ (or all $g \in \GL^+(K)$ when $K\ge 3$) has the exact purely radial form
+\begin{equation}
+\Psi_\mu(\mu,\Sigma) = \begin{cases} \alpha(s)\,\mu & (\mu \neq 0),\\ 0 & (\mu = 0),\end{cases}
+\qquad
+\Psi_\Sigma(\mu,\Sigma) = \begin{cases} \beta(s)\,\Sigma + \gamma(s)\,\mu\mu^\top & (\mu \neq 0),\\ \beta_0\,\Sigma & (\mu = 0),\end{cases}
+\label{mlp:eq:orbit_collapse}
+\end{equation}
+for scalar functions $\alpha:(0,\infty)\to\R$, $\beta:(0,\infty)\to(0,\infty)$, $\gamma:(0,\infty)\to\R$ with $\beta(s)+s\gamma(s)>0$, and $\beta_0>0$. In particular, no purely intrinsic $\GL(K)$-equivariant map on $(\mu,\Sigma)$ can rotate, mix feature directions, or add a nonzero bias.
+\item[(b)] \textbf{Exact $\GL^+(2)$ orientation-preserving exception:} On $\R^2\times\SPD(2)$, restricting to orientation-preserving frames $g \in \GL^+(2)$ ($\det g > 0$) leaves a \emph{trivial} stabilizer $\Stab_{\GL^+(2)}(\sqrt{s}e_1, I_2) = \{I_2\}$, admitting the exact intrinsic rotating map
+\begin{equation}
+\Psi_\mu(\mu,\Sigma) = \alpha(s)\,\mu + \beta_{\mathrm{rot}}(s)\,(\det\Sigma)^{-1/2}\Sigma J\mu,
+\qquad J := \begin{pmatrix} 0 & -1 \\ 1 & 0 \end{pmatrix}.
+\label{mlp:eq:gl2_plus_rotation}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~(a).} Every $(\mu,\Sigma)$ maps via $g_1 = \Sigma^{-1/2}$ to $(\Sigma^{-1/2}\mu, I_K)$ with norm $\sqrt{s}$. The stabilizer of $I_K$ in $\GL(K)$ is $\Orth(K)$, which acts transitively on the sphere of radius $\sqrt{s}$ (and $\SO(K)$ acts transitively for $K \ge 2$). Hence every $(\mu,\Sigma)$ lies in the unique orbit of $(\sqrt{s}e_1, I_K)$ ($s>0$) or $(0, I_K)$ ($s=0$). At $(0, I_K)$, taking $g=-I_K$ (for $K$ even, $\det(-I_K)=+1$; for $K$ odd under $\GL^+(K)$, pick $g=\diag(1,-1,-1)$ on every pair of coordinates) forces $\Psi_\mu(0,I_K)=0$, and $\Orth(K)/\SO(K)$ invariance forces $\Psi_\Sigma(0,I_K) = \beta_0 I_K$. At $(\sqrt{s}e_1, I_K)$ with $s>0$ and $K \ge 2$:
+\begin{itemize}
+\item Under $\GL(K)$, the stabilizer is $\{1\}\times\Orth(K-1)$, containing $h_{\mathrm{ref}} = \diag(1, -I_{K-1})$, which forces $(\Psi_\mu)_k = 0$ for all $k\ge 2$, hence $\Psi_\mu(\sqrt{s}e_1,I_K) = \alpha(s)\sqrt{s}e_1$. Under $\GL^+(K)$ for $K\ge 3$, the stabilizer is $\{1\}\times\SO(K-1)$, whose fixed subspace is still $\R e_1$ (since $K-1\ge 2$, every $v \perp e_1$ is negated by a $180^\circ$ rotation in $\SO(K-1)$!). Pushing back by $g$ carrying $(\sqrt{s}e_1, I_K) \mapsto (\mu,\Sigma)$ gives $\Psi_\mu(\mu,\Sigma) = \alpha(s)\mu$.
+\item Writing $\Psi_\Sigma(\sqrt{s}e_1, I_K) = \bigl(\begin{smallmatrix}a & v^\top\\ v & B\end{smallmatrix}\bigr)$, conjugation by $\{1\}\times\Orth(K-1)$ (or $\{1\}\times\SO(K-1)$ for $K\ge 3$) forces $v=0$ and $RBR^\top = B$, hence $B = \beta(s)I_{K-1}$; setting $a = \beta(s) + s\gamma(s)$ and pushing back by $g$ yields $\beta(s)\Sigma + \gamma(s)\mu\mu^\top$.
+\end{itemize}
+For $K=1$, $\Psi_\mu(\sqrt{s},1) = \alpha(s)\sqrt{s}$ and pushing back by $g = \sign(\mu)\sqrt{\Sigma}$ gives $\alpha(s)\mu$.
+
+\emph{Part~(b).} For any $2\times 2$ matrix $g \in \GL^+(2)$, the cofactor identity reads $g^\top J g = (\det g) J$, hence $J g = (\det g) g^{-\top} J$. Therefore, with $\Sigma' = g\Sigma g^\top$ ($\det\Sigma' = (\det g)^2\det\Sigma$, so $(\det\Sigma')^{-1/2} = (\det g)^{-1}(\det\Sigma)^{-1/2}$ since $\det g > 0$!),
+\[
+(\det\Sigma')^{-1/2}\Sigma' J (g\mu)
+= (\det g)^{-1}(\det\Sigma)^{-1/2} (g\Sigma g^\top)\bigl((\det g) g^{-\top} J\mu\bigr)
+= g\bigl[(\det\Sigma)^{-1/2}\Sigma J\mu\bigr].
+\]
+Notice that if $\det g < 0$, then $(\det\Sigma')^{-1/2} = |\det g|^{-1}(\det\Sigma)^{-1/2} = -(\det g)^{-1}(\det\Sigma)^{-1/2}$, introducing a minus sign that breaks full $\GL(2)$ equivariance (confirmed to $1.50\times 10^{-14}$ for $\GL^+(2)$ vs.\ $3.20$ break on reflections in \cfg{verify\_mlp\_routes.py} Test~9).
+\end{proof}
+
+\begin{remark}[Why local-coordinate MLPs break passive covariance and why reference-space structure is mandatory]
+\label{mlp:rem:local_mlp_rigidity}
+The same orbit-stabilizer argument applied to a map $F: \R^K \to \R^K$ on $\mu$ alone ($K \ge 2$) proves that $F(gx) = gF(x)$ for all $g\in\GL(K)$ implies $F(x) = \alpha x$ identically (since $\Stab_{\GL(K)}(e_1)$ fixes only $\R e_1$ and $\GL(K)$ is transitive on $\R^K\setminus\{0\}$). Therefore, \emph{VFE\_3.0}'s default local-coordinate MLP $\Phi_{\mathrm{loc}}(\mu_i) = \mu_i + W_2\gelu(W_1\mu_i + b_1) + b_2$ commits a bundle type error---treating shared reference arrays as fixed across distinct fibers $E_i$---and breaks passive $\GL(K)^N$ covariance (err $9.23$ in \cfg{check\_route2\_subagents.py} NC-4B). Conversely, any nontrivial $\GL(K)$-covariant MLP \emph{must} carry reference-space directional parameters conjugated through the frames $U_i$.
+\end{remark}
+
+% =========================================================================
+% SECTION 3: SINGLE-LAYER MULTI-AGENT CONSTRUCTIONS OF THE TRANSFORMER MLP
+% =========================================================================
+
+\section{Single-Layer Multi-Agent Constructions of the Transformer MLP}
+\label{mlp:sec:single_layer}
+
+The lesson of Section~\ref{mlp:sec:obstructions} is unambiguous: to escape both Obstruction~I (same-state SPD monotonicity) and Obstruction~II (single-field conservative symmetry) inside a normalized probabilistic model, the incoming belief state $X$ (\emph{cue}) and the outgoing post-MLP state $Y$ (\emph{result}) must be \emph{distinct random variables} mediated by latent multi-agent structure. Where \emph{CRM} mediated $X \to Y$ through a single $1$-of-$M$ categorical regime $A \in \{1,\dots,M\}$, the constructions below replace exclusivity with $M$ \emph{parallel factored specialist sub-agents}, upgrade point repertoires to genuine Bayesian hyper-priors, and analyze RG and game-theoretic counterparts.
+
+\subsection{Mechanism 1 (Convergent Winner): Directed Probit-Threshold Factored Committee (\cfg{probit\_cov\_gelu})}
+\label{mlp:subsec:probit_gelu}
+
+\emph{Intuition.} Every route in our investigation---top-down cultural norms, internal specialist committees, non-Gaussian bath marginalization, and gauge-covariant Gaussian belief propagation---independently converged on the exact same single-layer architecture. Token $i$ holds a reference belief about its current latent state $X \in \Vref$ and consults a committee of $M = D_{\mathrm{ff}}$ parallel internal specialists $a = 1,\dots,M$. Specialist $a$ inspects $X$ through a noisy linear cue receptor $Z_a$, fires ($S_a = 1$) if $Z_a > 0$, and emits a causal displacement along an unconstrained effect vector $v_a \in \Vref$ proportional to a content channel $u_a^\top X + d_a$.
+
+\subsubsection{Normalized Directed Graphical Model}
+Declare the directed acyclic graph (DAG) $O \leftarrow X \to (Z, S)$, $(X, S) \to Y$ on $\R^K \times \R^K \times \R^M \times \{0,1\}^M \times \R^K$:
+\begin{equation}
+\begin{aligned}
+X &\sim \Gauss(\nu_0, L_0), & O \mid X &\sim \Gauss(X, C), \\
+Z_a \mid X &\stackrel{\mathrm{ind.}}{\sim} \Gauss(w_a^\top X + b_{1,a},\, \tau_a^2), & S_a &:= \mathbf{1}[Z_a > 0], \quad (a=1,\dots,M), \\
+Y \mid X, S &\sim \Gauss\!\left(X + b_2 + \sum_{a=1}^M S_a (u_a^\top X + d_a)\, v_a,\; Q_Y\right),
+\end{aligned}
+\label{mlp:eq:probit_dag}
+\end{equation}
+with $L_0, C, Q_Y \in \SPD(K)$, $\tau_a > 0$, covectors $w_a, u_a \in \Vref^*$, biases $b_{1,a}, d_a \in \R$, $b_2 \in \Vref$, and vectors $v_a \in \Vref$. Every factor is a normalized probability density or PMF, so iterated integration yields total mass $1$ identically for all $M$ and arbitrary unconstrained $(W_1, U, W_2)$.
+
+Conditioning on $O = \xi$ (with side-information covariance $C \succ 0$ as in Definition~\CRMref{crm:def:model}), the unobserved downstream nodes $(Z, S, Y)$ integrate out of $p(X \mid O=\xi)$, giving
+\begin{equation}
+\begin{aligned}
+p(X \mid O = \xi) &= \Gauss(m_X, P_X), \\
+P_X &= (C^{-1} + L_0^{-1})^{-1} = C(L_0+C)^{-1}L_0, \\
+m_X &= \nu_0 + L_0(L_0+C)^{-1}(\xi - \nu_0).
+\end{aligned}
+\label{mlp:eq:probit_mX}
+\end{equation}
+In the diffuse-prior limit $L_0 = s L_{\mathrm{base}}$ as $s \to \infty$ (cf.\ Corollary~\CRMref{crm:cor:affine}), $(m_X, P_X) \to (\xi, C)$ smoothly.
+
+\subsubsection{Step-by-Step Exact Bayesian Marginalization and Response Identity}
+
+\begin{theorem}[Exact Probit-Committee Posterior Mean, Limiting Activations, and Response Identity]
+\label{mlp:thm:probit_gelu}
+\textup{[\emph{Proved}, \emph{computed}; expectation identity in Gaussian-propagation \emph{literature} \citep{FreyHinton1999,hendrycks2016gaussian,Wu2019DVI}; $\GL(K)$-covariant committee and Corollary~\CRMref{crm:cor:same_state} bypass proved here.]}
+Define $m_a := w_a^\top m_X + b_{1,a}$, $c_a := u_a^\top m_X + d_a$, $s_a^2 := w_a^\top P_X w_a$, $\sigma_a := \sqrt{\tau_a^2 + s_a^2} > 0$, and $z_a := m_a / \sigma_a$. Under Eq.~\eqref{mlp:eq:probit_dag}:
+\begin{enumerate}
+\item[(1)] \textbf{Exact specialist firing probability:} $P(S_a = 1 \mid O=\xi) = \Phi(z_a) = \Phi\!\bigl(m_a/\sqrt{\tau_a^2 + w_a^\top P_X w_a}\bigr)$.
+\item[(2)] \textbf{Exact posterior output mean $\bar{y}(\xi) := \E[Y \mid O=\xi]$:}
+\begin{equation}
+\bar{y}(\xi) = m_X + b_2 + \sum_{a=1}^M \left[ c_a\,\Phi(z_a) + \frac{u_a^\top P_X w_a}{\sigma_a}\,\phi(z_a) \right] v_a.
+\label{mlp:eq:probit_mean}
+\end{equation}
+In the self-gated case ($u_a = w_a$, $d_a = b_{1,a}$) and diffuse-prior limit $(m_X, P_X) = (\xi, C)$, Eq.~\eqref{mlp:eq:probit_mean} is the \emph{Covariant Probit-GELU} (\cfg{probit\_cov\_gelu}) map:
+\begin{equation}
+\xi^+ = \xi + b_2 + \sum_{a=1}^M \bar{h}_a\,v_a, \qquad
+\bar{h}_a := m_a\,\Phi\!\left(\frac{m_a}{\sigma_a}\right) + \frac{s_a^2}{\sigma_a}\,\phi\!\left(\frac{m_a}{\sigma_a}\right),
+\qquad \sigma_a = \sqrt{\tau_a^2 + s_a^2}.
+\label{mlp:eq:probit_cov_gelu}
+\end{equation}
+\item[(3)] \textbf{Exact Stein cross-covariance and response identity:} With $h_a := S_a(u_a^\top X + d_a)$,
+\begin{equation}
+\Cov(X, h_a \mid O=\xi) = P_X\left[\Phi(z_a)\,u_a + \frac{\phi(z_a)}{\sigma_a}\!\left(c_a - \frac{u_a^\top P_X w_a}{\sigma_a^2}\,m_a\right) w_a\right],
+\label{mlp:eq:probit_stein}
+\end{equation}
+and at fixed $C \succ 0$, $\bar{y}(\xi)$ obeys the exact response identity
+\begin{equation}
+\begin{aligned}
+D_\xi \bar{y}(\xi) &= \Cov(Y, X \mid O=\xi)\,C^{-1} \\
+&= \left(I_K + \sum_{a=1}^M v_a\!\left[\Phi(z_a) u_a^\top + \frac{\phi(z_a)}{\sigma_a}\!\left(c_a - \frac{u_a^\top P_X w_a}{\sigma_a^2}\,m_a\right) w_a^\top\right]\right) L_0(L_0+C)^{-1}.
+\end{aligned}
+\label{mlp:eq:probit_response}
+\end{equation}
+\item[(4)] \textbf{Three exact unified activation limits} (with $u_a=w_a$, $d_a=b_{1,a}$, diffuse $L_0\to\infty$):
+\begin{itemize}
+\item \emph{Sharp-belief limit ($C \to 0$, $\tau_a = 1$):} $s_a^2 \to 0$, $\sigma_a \to 1$, recovering \textbf{exact GELU}: $\bar{h}_a = m_a\Phi(m_a) = \gelu(m_a)$.
+\item \emph{Noiseless-threshold limit ($\tau_a \to 0^+$, $C \succ 0$):} $\sigma_a \to s_a$, recovering \textbf{exact Expected-ReLU}: $\bar{h}_a = m_a\Phi(m_a/s_a) + s_a\phi(m_a/s_a) = \E[\relu(w_a^\top X + b_{1,a})]$.
+\item \emph{Zero-noise deterministic limit ($C\to 0$, $\tau_a\to 0^+$):} $\bar{h}_a \to \relu(m_a)$ (\textbf{exact ReLU}).
+\end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Step~1 (Marginal distribution of $Z_a$).} Given $O=\xi$, write $Z_a = w_a^\top X + b_{1,a} + \tau_a\eta_a$ with independent $X \sim \Gauss(m_X, P_X)$ and $\eta_a \sim \Gauss(0,1)$. As an affine combination of independent Gaussians, $Z_a \mid O=\xi \sim \Gauss(m_a, \sigma_a^2)$ with $\sigma_a^2 = \tau_a^2 + w_a^\top P_X w_a$. Setting $Z_a = m_a + \sigma_a\varepsilon$ ($\varepsilon \sim \Gauss(0,1)$) gives
+\[
+P(S_a = 1 \mid O=\xi) = P(Z_a > 0 \mid O=\xi) = P(\varepsilon > -m_a/\sigma_a) = \Phi(z_a).
+\]
+
+\emph{Step~2 (Bivariate Gaussian conditioning for $\E[S_a A_a \mid O=\xi]$).} Set $A_a := u_a^\top X + d_a$. Then $(A_a, Z_a) \mid O=\xi$ is jointly Gaussian with means $(c_a, m_a)$, $\Var(Z_a) = \sigma_a^2$, and $\Cov(A_a, Z_a) = \Cov(u_a^\top X, w_a^\top X + \tau_a\eta_a) = u_a^\top P_X w_a$. By Gaussian conditioning \citep[Sec.~2.3]{Bishop2006},
+\[
+\E[A_a \mid Z_a, O=\xi] = c_a + \frac{u_a^\top P_X w_a}{\sigma_a^2}(Z_a - m_a).
+\]
+By the tower property,
+\[
+\E\bigl[A_a\mathbf{1}[Z_a > 0] \mid O=\xi\bigr]
+= c_a\,P(Z_a > 0 \mid O=\xi) + \frac{u_a^\top P_X w_a}{\sigma_a^2}\,\E\bigl[(Z_a - m_a)\mathbf{1}[Z_a > 0] \mid O=\xi\bigr].
+\]
+Evaluate the truncated standard-normal first moment explicitly:
+\[
+\E\bigl[(Z_a - m_a)\mathbf{1}[Z_a > 0]\bigr]
+= \sigma_a \int_{-z_a}^{\infty} \varepsilon\,\frac{e^{-\varepsilon^2/2}}{\sqrt{2\pi}}\,d\varepsilon
+= \sigma_a \left[-\frac{e^{-\varepsilon^2/2}}{\sqrt{2\pi}}\right]_{-z_a}^{\infty}
+= \sigma_a\,\phi(-z_a) = \sigma_a\,\phi(z_a).
+\]
+Substituting this identity and summing over $a = 1,\dots,M$ yields Eq.~\eqref{mlp:eq:probit_mean} identically.
+
+\emph{Step~3 (Direct differentiation and independent Stein/exponential-family check).} Differentiating Eq.~\eqref{mlp:eq:probit_mean} with respect to $m_X$ using $\Phi'(z)=\phi(z)$, $\phi'(z)=-z\phi(z)$, $\nabla_{m_X}c_a = u_a$, and $\nabla_{m_X} z_a = w_a/\sigma_a$ yields
+\[
+\nabla_{m_X}\!\left[c_a\Phi(z_a) + \frac{u_a^\top P_X w_a}{\sigma_a}\phi(z_a)\right]
+= \Phi(z_a) u_a + \frac{c_a}{\sigma_a}\phi(z_a) w_a - \frac{u_a^\top P_X w_a}{\sigma_a^2}\,z_a\phi(z_a) w_a,
+\]
+which simplifies to the bracketed vector in Eq.~\eqref{mlp:eq:probit_stein}. Right-multiplying by $D_\xi m_X = L_0(L_0+C)^{-1} = P_X C^{-1}$ gives Eq.~\eqref{mlp:eq:probit_response}. Independently, by multivariate Stein's lemma applied to $g_a(X) := \E[h_a \mid X] = (u_a^\top X + d_a)\Phi((w_a^\top X + b_{1,a})/\tau_a)$ under $X \sim \Gauss(m_X, P_X)$, $\Cov(X, h_a \mid O=\xi) = P_X\E[\nabla_X g_a(X) \mid O=\xi]$, and because $(Z,S,Y) \perp O \mid X$, differentiating the exponential family $p(x,z,s,y\mid \xi) \propto h(x,z,s,y)\exp(\xi^\top C^{-1}x)$ yields $D_\xi\E[Y\mid O=\xi] = \Cov(Y,X\mid O=\xi)C^{-1}$.
+
+\emph{Step~4 (Limits).} Direct substitution gives all three limits (note that dropping the Stein term $+\frac{s_a^2}{\sigma_a}\phi(z_a)$ at finite $C \succ 0$ breaks exact Bayes by $0.289$ and breaks the response identity by $0.252$; Appendix~\ref{mlp:app:checks}, NC-1A/1B).
+\end{proof}
+
+\begin{example}[Exact sign reversal and global $\SO(2)$ rotation at finite $C \succ 0$]
+\label{mlp:ex:probit_escape}
+\begin{enumerate}
+\item \textbf{1D sign reversal ($f'(0) = -1$ at any finite $C > 0$):} Set $K=1$, $M=1$, $w_1=u_1=1$, $b_{1,1}=d_1=0$, $v_1=-4$, $\tau_1=1$. At $\xi = 0$ (diffuse $L_0$), $m_1 = c_1 = z_1 = 0$, so Eq.~\eqref{mlp:eq:probit_response} gives $\bar{y}'(0) = 1 - 4\Phi(0) = -1$ identically for \emph{every} $C > 0$ (and $\bar{y}'(0) = -\frac{L_0}{L_0+C} = -100/100.5 < 0$ at finite $L_0=100, C=0.5$).
+\item \textbf{2D local and global $\SO(2)$ rotations at finite $C \succ 0$:}
+\begin{itemize}
+\item \emph{Local rotation at $\xi=0$ ($M=2$):} Take $W_1 = U = I_2$, $b_1 = d = 0$, $\tau = (1,1)^\top$, and $W_2 = 2(R(\theta) - I_2)$. At $\xi=0$, $D_\xi\bar{y}(0) = I_2 + \Phi(0)\cdot 2(R(\theta)-I_2) = R(\theta) \in \SO(2)$ for every $C \in \SPD(2)$.
+\item \emph{Exact global rotation everywhere on $\R^2$ ($M=4$ antipodal specialists):} Observe that for any $C \in \SPD(2)$ and any $a$, the odd symmetry of $\bar{h}(m; s^2, \tau^2) = m\Phi(m/\sigma) + (s^2/\sigma)\phi(m/\sigma)$ satisfies
+\[
+\bar{h}(m; s^2,\tau^2) - \bar{h}(-m; s^2,\tau^2)
+= m\bigl[\Phi(m/\sigma) + \Phi(-m/\sigma)\bigr] + \frac{s^2}{\sigma}\bigl[\phi(m/\sigma) - \phi(-m/\sigma)\bigr] = m
+\]
+\emph{identically for every $(m, s^2, \tau^2)$} because $\Phi(z)+\Phi(-z)=1$ and $\phi(z)=\phi(-z)$! Choosing $W_1 = [I_2;\, -I_2] \in \R^{4\times 2}$, $b_1 = 0$, and $W_2 = [R(\theta)-I_2,\; -(R(\theta)-I_2)] \in \R^{2\times 4}$ therefore yields $\xi^+ = \xi + (R(\theta)-I_2)\xi = R(\theta)\xi$ \emph{globally on all of $\R^2$ at any finite $C \succ 0$!}
+\end{itemize}
+\end{enumerate}
+\end{example}
+
+\subsubsection{Exact $\GL(K)$ Gauge Covariance and Full Rebasing Closure}
+\begin{proposition}[Gauge covariance and full $\GL(K)$ rebasing of \cfg{probit\_cov\_gelu}]
+\label{mlp:prop:probit_gauge}
+\textup{[\emph{Proved}, \emph{computed}.]}
+\begin{enumerate}
+\item[(a)] Under passive local site action $U_i \mapsto g_i U_i$, $(\mu_i,\Sigma_i) \mapsto (g_i\mu_i, g_i\Sigma_i g_i^\top)$, the reference map Eq.~\eqref{mlp:eq:probit_cov_gelu} is unchanged, so $\mu_i^+ = U_i\xi_i^+$ obeys $\mu_i^+ \mapsto g_i\mu_i^+$ exactly.
+\item[(b)] Under global reference rebasing $U_i \mapsto U_i h^{-1}$ ($\xi_i \mapsto h\xi_i$, $C_i \mapsto h C_i h^\top$) with arbitrary dense $h \in \GL(K)$, co-transforming covector rows $W_1 \mapsto W_1 h^{-1}$, vector columns $W_2 \mapsto h W_2$, $b_2 \mapsto h b_2$, and $Q_Y \mapsto h Q_Y h^\top$ (with scalars $b_1, \tau$ fixed) leaves every $m_a = w_a^\top \xi_i + b_{1,a}$ and $s_a^2 = w_a^\top C_i w_a$ strictly invariant:
+\[
+(h^{-\top}w_a)^\top (h\xi_i) = w_a^\top\xi_i, \qquad (h^{-\top}w_a)^\top(h C_i h^\top)(h^{-\top}w_a) = w_a^\top C_i w_a.
+\]
+Hence $\xi_i^+ \mapsto h\xi_i^+$ and $\mu_i^+$ is strictly invariant for \emph{all} $h \in \GL(K)$---with \textbf{no monomial-subgroup restriction} on $(W_1, W_2)$! (Only restricting $Q_Y$ to diagonal restricts $Q_Y$ to the monomial subgroup of Lemma~\CRMref{crm:lem:monomial}.)
+\end{enumerate}
+\end{proposition}
+
+\begin{remark}[Output covariance $C^+$ and species condition]
+\label{mlp:rem:probit_cov_species}
+In the exact joint posterior of Eq.~\eqref{mlp:eq:probit_dag}, distinct gates $S_a, S_b$ are correlated through $X$ with $\rho_{ab} = \frac{w_a^\top P_X w_b}{\sigma_a\sigma_b}$, so exact $\Cov(Y\mid O=\xi)$ requires bivariate normal orthant probabilities $\Phi_2(z_a, z_b; \rho_{ab})$ with no elementary closed form. Crucially, the total covariance is $C^+ = P_X + Q_Y + W_2\Cov(h)W_2^\top + \Cov(X, W_2 h) + \Cov(W_2 h, X)$: dropping $P_X$ and the Stein cross-covariance Eq.~\eqref{mlp:eq:probit_stein} incurs a large Frobenius discrepancy ($6.55$ in \cfg{verify\_mlp\_routes.py} Test~6). For the MAgent species condition (\texttt{def:shared-model}), sharing the reference committee alone is insufficient under heterogeneous $C_i$: as in the vault's gauge-and-species analysis, species equivalence holds once $C_i$ is declared a common design variable or an augmented record $(D, o)$ with common proper prior $\eta(dD)$ on $\SPD(K)$.
+\end{remark}
+
+\subsection{Mechanism 2: Directed Logistic Specialist Committee (\cfg{2A-Logistic} $\to$ GLU, SiLU, SwiGLU)}
+\label{mlp:subsec:logistic}
+
+\emph{Intuition.} Replacing the probit gate $p(S_a=1\mid X) = \Phi((w_a^\top X+b_{1,a})/\tau_a)$ by a logistic gate $p(S_a=1\mid X) = \sigma(w_a^\top X + b_{1,a})$ in Eq.~\eqref{mlp:eq:probit_dag} replaces intractable logistic-normal marginalization with an \emph{exact one-shot structured variational free-energy minimum} that avoids the sequential explaining-away loop and bias constraint of top-down Bernoulli factor models \citep{WinnBishop2005}.
+
+\begin{theorem}[Directed logistic committee: exact one-shot VFE, GLU/SiLU, closed-form $C^+$, and finite-$C$ SwiGLU shift]
+\label{mlp:thm:logistic}
+\textup{[\emph{Proved}, \emph{computed}.]} Consider Eq.~\eqref{mlp:eq:probit_dag} with $p(S_a=1\mid X) = \sigma(w_a^\top X + b_{1,a})$ and the structured variational family
+\begin{equation}
+\mathcal{Q}_{\mathrm{struct}} = \left\{q(X,S,Y) = q(X)\left[\prod_{a=1}^M q(S_a)\right] p(Y \mid X, S)\right\},
+\label{mlp:eq:q_struct}
+\end{equation}
+holding $q(X) = p(X\mid O=\xi) = \Gauss(\xi, C)$ fixed and setting $q(S_a=1) = \gamma_a \in (0,1)$.
+\begin{enumerate}
+\item[(1)] \textbf{Exact parallel VFE minimum:} Because $q(Y\mid X,S)=p(Y\mid X,S)$ cancels identically in $\mathcal{F}_{\mathrm{struct}}[q]$,
+\begin{equation}
+\mathcal{F}_{\mathrm{struct}}(\gamma) = \mathrm{const} + \sum_{a=1}^M \Bigl[\KL\bigl(\Bern(\gamma_a)\,\big\|\,\Bern(\sigma(w_a^\top\xi + b_{1,a}))\bigr) + J_a(\xi, C)\Bigr],
+\label{mlp:eq:f_struct_logistic}
+\end{equation}
+where $J_a(\xi, C) := \E_{q(X)}[\log(1+e^{w_a^\top X + b_{1,a}})] - \log(1+e^{w_a^\top\xi+b_{1,a}}) \ge 0$ is independent of $\gamma$. Hence the unique global minimizer over $\{q(S_a)\}$ is the one-shot parallel update $\gamma_a^* = \sigma(w_a^\top\xi + b_{1,a})$ for every $C \succeq 0$.
+\item[(2)] \textbf{Exact GLU, SiLU, and closed-form SPD output covariance $C^+_{q^*}$:} With linear specialist output $Y\mid X, S \sim \Gauss(X + b_2 + \sum_a S_a(u_a^\top X + d_a)v_a, Q_Y)$, the exact moments under $q^*(X,S,Y)$ are
+\begin{equation}
+\xi^+ = \E_{q^*}[Y] = \xi + b_2 + \sum_{a=1}^M \sigma(w_a^\top\xi + b_{1,a})(u_a^\top\xi + d_a)\,v_a
+\label{mlp:eq:glu_silu}
+\end{equation}
+(exact \textbf{GLU} \citep{dauphin2017language}; exact \textbf{SiLU} when $u_a=w_a, d_a=b_{1,a}$), and exact inclusive M-projection covariance
+\begin{equation}
+C^+_{q^*} = \Cov_{q^*}(Y) = Q_Y + \bar{A} C \bar{A}^\top + \sum_{a=1}^M \gamma_a^*(1-\gamma_a^*)\bigl(c_a^2 + u_a^\top C u_a\bigr) v_a v_a^\top \;\succeq\; Q_Y \succ 0,
+\label{mlp:eq:logistic_Cplus}
+\end{equation}
+where $\bar{A} := I_K + \sum_a \gamma_a^* v_a u_a^\top$ and $c_a := u_a^\top\xi + d_a$.
+\item[(3)] \textbf{Exact SwiGLU limit vs.\ finite-$C$ shifts (two ways to get Shazeer's SwiGLU):}
+\begin{itemize}
+\item \emph{Bilinear output channel:} Setting $Y\mid X, S \sim \Gauss(X + b_2 + \sum_a S_a(w_a^\top X + b_{1,a})(u_a^\top X + d_a)v_a, Q_Y)$ yields
+\begin{equation}
+\E_{q^*}[Y] = \xi + b_2 + \sum_{a=1}^M \Bigl[\silu(w_a^\top\xi + b_{1,a})(u_a^\top\xi + d_a) + \sigma(w_a^\top\xi + b_{1,a})(w_a^\top C u_a)\Bigr] v_a,
+\label{mlp:eq:bilinear_swiglu}
+\end{equation}
+recovering \textbf{exact SwiGLU} \citep{Shazeer2020GLU} as $C \to 0$ (or whenever $w_a^\top C u_a = 0$).
+\item \emph{Hierarchical spike-and-slab continuous intensity $z_a$ (finite-$C$ logit shift):} If instead one introduces a continuous Gaussian slab $z_a \mid (S_a=1, X) \sim \Gauss(w_a^\top X + b_{1,a}, \tau_z^2)$ and spike $z_a \mid (S_a=0, X) \sim \Gauss(0, \tau_z^2)$ and jointly minimizes the reverse-KL VFE over $(q(S_a), q(z_a\mid S_a))$ at fixed $q(X) = \Gauss(\xi, C)$, expanding $\E_{q(X)}[(z_a - w_a^\top X - b_{1,a})^2] = (z_a - m_a)^2 + w_a^\top C w_a$ leaves a strictly positive variance penalty $+\frac{1}{2\tau_z^2}w_a^\top C w_a$ on the active branch $S_a = 1$, shifting the optimal gate logit to
+\begin{equation}
+\operatorname{logit}\,\gamma_a^* = w_a^\top\xi + b_{1,a} - \frac{1}{2\tau_z^2}\,w_a^\top C w_a.
+\label{mlp:eq:swiglu_logit_shift}
+\end{equation}
+Thus exact finite-$C$ VFE SwiGLU is \emph{refuted} under joint spike-and-slab minimization (\cfg{verify\_mlp\_routes.py} Test~2: $\gamma^* = 0.1156$ vs.\ $\sigma(m_a) = 0.7692$, gap $0.6536$); exact Shazeer SwiGLU holds in the $C \to 0$ limit.
+\end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part~(1).} Write $\log p(S_a\mid X) = S_a(w_a^\top X + b_{1,a}) - \log(1+e^{w_a^\top X+b_{1,a}})$. Taking $\E_{q(X)q(S_a)}[\log q(S_a) - \log p(S_a\mid X)]$ gives $\gamma_a\log\gamma_a + (1-\gamma_a)\log(1-\gamma_a) - \gamma_a m_a + \log(1+e^{m_a}) + J_a(\xi, C)$, which is Eq.~\eqref{mlp:eq:f_struct_logistic}. Since $\KL \ge 0$ vanishes iff $\gamma_a = \sigma(m_a)$ and $J_a$ is independent of $\gamma_a$, $\gamma_a^* = \sigma(m_a)$ is the unique minimizer.
+
+\emph{Part~(2).} Independence of $X$ and $S_a$ under $q^*$ gives Eq.~\eqref{mlp:eq:glu_silu}. For Eq.~\eqref{mlp:eq:logistic_Cplus}, write $Y = A(S)X + \sum_a S_a d_a v_a + b_2 + \varepsilon_Y$ with $A(S) = I_K + \sum_a S_a v_a u_a^\top$. By the law of total covariance conditioning on $S$:
+\[
+\Cov_S(\E[Y\mid S]) = \Cov_S\!\left(\xi + b_2 + \sum_a S_a c_a v_a\right) = \sum_{a=1}^M \gamma_a^*(1-\gamma_a^*) c_a^2 v_a v_a^\top,
+\]
+and decomposing $A(S) = \bar{A} + \sum_a (S_a - \gamma_a^*)v_a u_a^\top$ (where the zero-mean fluctuations $S_a - \gamma_a^*$ are independent across $a$) yields
+\[
+\E_S[\Cov(Y\mid S)] = Q_Y + \E_S[A(S) C A(S)^\top] = Q_Y + \bar{A} C \bar{A}^\top + \sum_{a=1}^M \gamma_a^*(1-\gamma_a^*)(u_a^\top C u_a) v_a v_a^\top.
+\]
+Summing both pieces proves Eq.~\eqref{mlp:eq:logistic_Cplus} (verified to $1.60\times 10^{-14}$ against brute-force $2^M=64$ enumeration in \cfg{check\_route2\_subagents.py} Test~2.2d).
+
+\emph{Part~(3).} For Eq.~\eqref{mlp:eq:bilinear_swiglu}, $\E_{q(X)}[(w_a^\top X+b_{1,a})(u_a^\top X+d_a)] = m_a c_a + w_a^\top C u_a$. For Eq.~\eqref{mlp:eq:swiglu_logit_shift}, the conditional optimal Gaussian $q^*(z_a\mid S_a=1) = \Gauss(m_a,\tau_z^2)$ cancels $-\frac{1}{2\tau_z^2}\E[(z_a-m_a)^2]$ against its differential entropy, leaving the excess $X$-variance term $+\frac{1}{2\tau_z^2}w_a^\top C w_a$ in $-\E[\log p(z_a\mid S_a=1,X)]$ that does not appear on the $S_a=0$ branch $p(z_a\mid S_a=0) = \Gauss(0,\tau_z^2)$; differentiating with respect to $\gamma_a$ subtracts $\frac{1}{2\tau_z^2}w_a^\top C w_a$ from the logit.
+\end{proof}
+
+\begin{remark}[Two mean-field traps and the factorized-vs.-joint covariance gap]
+\label{mlp:rem:mf_traps}
+Three subtleties must be declared openly: (i)~if $q(Y)$ is factorized away from $(X,S)$ in $\mathcal{Q}$, minimizing $\mathcal{F}_{\mathrm{MF}}$ leaves a positive penalty $+\frac{1}{2}\tr(Q_Y^{-1}\Cov_{q(X,S)}(\mu_Y))$ that leaks $W_2$ backward into $\gamma_a$ (gradient $1.52\times 10^2$ in TRAP-2A); (ii)~minimizing $\mathcal{F}_{\mathrm{struct}}$ over $q(X)$ induces spurious drift from the strictly convex Jensen gap $\nabla_\xi J_a(\xi,C) = (\E[\sigma(w_a^\top X+b_{1,a})] - \sigma(m_a))w_a \neq 0$ (norm $0.266$ in TRAP-2B), so $q(X)$ must remain clamped to $p(X\mid O=\xi)$; (iii)~$C^+_{q^*}$ in Eq.~\eqref{mlp:eq:logistic_Cplus} is exact for the factorized distribution $q^*$, not for the true joint posterior $p(X,S,Y\mid O=\xi)$ (gap $1.85$ in \cfg{verify\_mlp\_routes.py} Test~6 because $q^*$ drops $(X,S)$ correlation).
+\end{remark}
+
+\subsection{Mechanism 3: Directed Non-Negative Sparse-Coding Committee (\cfg{2B-ISTA} $\to$ ReLU and Lateral Inhibition)}
+\label{mlp:subsec:ista}
+
+\emph{Intuition.} Mechanisms~1 and~2 declared forward conditional gates $p(S\mid X)$. Can we instead obtain an asymmetric ReLU MLP from a \emph{true top-down generative collider} $h \to X$ (classical Olshausen--Field sparse coding \citep{OlshausenField1996} with explaining-away) while escaping Remark~\ref{mlp:rem:sc_obstruction}'s $W_2 \propto \Sigma_0 W_1^\top$ obstruction? Yes---by placing $h \in \R_{\ge 0}^M$ as the shared sparse causal driver of a directed state transition $h \to X \to O$, $(X, h) \to Y$:
+\begin{equation}
+\begin{aligned}
+p(h) &= \prod_{a=1}^M Z_a^{-1}\exp\!\left(-\lambda_a h_a - \frac{\rho}{2} h_a^2\right)\mathbf{1}[h_a \ge 0], \\
+X \mid h &\sim \Gauss(\nu_0 + W h,\, \Sigma_0), \qquad O \mid X \sim \Gauss(X, C), \\
+Y \mid X, h &\sim \Gauss(X + V h + b_2,\, Q_Y),
+\end{aligned}
+\label{mlp:eq:ista_dag}
+\end{equation}
+with $\Sigma_0, C, Q_Y \in \SPD(K)$ and \emph{completely independent} cue dictionary $W \in \R^{K\times M}$ and causal transition dictionary $V \in \R^{K\times M}$ ($V \neq W$).
+
+\begin{theorem}[Directed sparse-coding VFE, arbitrary-bias Farkas obstruction, 1-step ReLU, and $\GL(K)$-invariant Gram matrix]
+\label{mlp:thm:ista}
+\textup{[\emph{Proved}, \emph{computed}.]}
+\begin{enumerate}
+\item[(1)] \textbf{Exact marginal VFE:} Integrating $X$ out of $p(O\mid X)p(X\mid h)$ gives $O \mid h \sim \Gauss(\nu_0 + Wh, \Sigma_0 + C)$. Hence the exact marginal negative log-joint (MAP VFE over $h \in \R_{\ge 0}^M$) is
+\begin{equation}
+\mathcal{F}_{\mathrm{marg}}(h;\,\xi, C)
+= \frac{1}{2}(\xi - \nu_0 - Wh)^\top (\Sigma_0 + C)^{-1}(\xi - \nu_0 - Wh) + \lambda^\top h + \frac{\rho}{2}\|h\|_2^2 + \iota_{\R_{\ge 0}^M}(h) + \mathrm{const},
+\label{mlp:eq:ista_vfe}
+\end{equation}
+whose smooth part has Lipschitz gradient constant $L = \|G\|_2 + \rho$ with Gram matrix $G := W^\top(\Sigma_0+C)^{-1}W \succeq 0$. Notice that token uncertainty $C$ automatically enters as the precision $(\Sigma_0 + C)^{-1}$.
+\item[(2)] \textbf{Farkas/Gordan obstruction for pure exponential priors ($\rho = 0$) and truncated-Gaussian rescue ($\rho > 0$):} In 1-step proximal gradient descent (ISTA \citep{BeckTeboulle2009}) from $h^{(0)} = 0$ with $0 < \eta \le 1/L$,
+\begin{equation}
+h^{(1)} = \prox_{\eta(\lambda^\top\cdot + \iota_{\ge 0})}\!\Bigl(\eta W^\top(\Sigma_0+C)^{-1}(\xi-\nu_0)\Bigr) = \relu\!\bigl(W_1\xi + b_1\bigr),
+\label{mlp:eq:ista_1step}
+\end{equation}
+with $W_1 := \eta W^\top(\Sigma_0+C)^{-1}$ and $b_1 := -\eta(\lambda + W^\top(\Sigma_0+C)^{-1}\nu_0)$. If $\rho = 0$, normalizability of $p(h)$ requires $\lambda_a > 0$ for every $a$. Whenever $0 \in \conv\{w_1,\dots,w_M\}$ (in particular, for the antipodal $W_1 = [I_2; -I_2]$ needed to realize $\SO(2)$ ReLU rotations!), no shift $\nu_0 \in \R^K$ can realize positive bias $b_1 = +\mathbf{1}$: summing antipodal rows eliminates $\nu_0$ and forces $\lambda_1 + \lambda_3 = -(b_{1,1}+b_{1,3})/\eta < 0$, contradicting $\lambda_a > 0$. By contrast, for any \textbf{truncated-Gaussian prior $\rho > 0$}, $Z_a(\lambda_a,\rho) = \sqrt{\frac{2\pi}{\rho}}\exp\!\bigl(\frac{\lambda_a^2}{2\rho}\bigr)\Phi(-\lambda_a/\sqrt{\rho}) < \infty$ for \emph{every} $\lambda_a \in \R$, realizing arbitrary $b_1 \in \R^M$ cleanly!
+\item[(3)] \textbf{Guaranteed VFE descent, exact asymmetric ReLU limit, and overcomplete lateral-inhibition gap:} For $0 < \eta \le 1/L$, $\mathcal{F}_{\mathrm{marg}}(h^{(1)}) \le \mathcal{F}_{\mathrm{marg}}(0) - \frac{1}{2\eta}\|h^{(1)}\|_2^2$. Conditioning $X \mid O=\xi, h$ yields $m_X(h) = \xi + C(\Sigma_0+C)^{-1}(\nu_0+Wh-\xi)$, $P_X = C(\Sigma_0+C)^{-1}\Sigma_0 \succ 0$, and exact predictive law
+\begin{equation}
+Y \mid O=\xi, h \sim \Gauss\!\Bigl(m_X(h) + V h + b_2,\; Q_Y + P_X\Bigr).
+\label{mlp:eq:ista_pred}
+\end{equation}
+As $C \ll \Sigma_0$, $m_X(h) \to \xi$ and Eq.~\eqref{mlp:eq:ista_pred} recovers the exact asymmetric residual ReLU MLP $\xi^+ = \xi + V\relu(W_1\xi + b_1) + b_2$ with unconstrained $V \neq W_1^\top$; even at finite $C = 0.5 I_2$, free $V$ achieves both reflection $\diag(-1,1)$ and rotation $R(\pi/3)$ (err $1.9\times 10^{-10}$). However, because $\rank(G) \le K$, for any overcomplete width $M > K$ ($M=4K$), $G$ cannot be diagonal with nonzero columns: a 1-layer ReLU MLP is strictly a \emph{1-step unrolled proximal descent} $h^{(1)}$, whereas the equilibrium $h^*$ adds lateral inhibition via $h^{(k+1)} = \relu((I-\eta G - \eta\rho I)h^{(k)} + W_1\xi + b_1)$ and achieves strictly lower VFE ($F_0=3.55 \to F_1=2.60 \to F^*=0.96$ in \cfg{check\_route2\_subagents.py} Test~3.2c).
+\item[(4)] \textbf{Exact $\GL(K)$ rebasing via metric-paired vectors:} Unlike Mechanism~1 (where $w_a \in \Vref^*$ is a metric-free covector), here columns of $W, V$ are contravariant vectors in $\Vref$. Under $U_i \mapsto U_i h^{-1}$ with $(W, V, \nu_0, b_2) \mapsto h(W, V, \nu_0, b_2)$ and $(\Sigma_0, Q_Y) \mapsto h(\Sigma_0, Q_Y)h^\top$, the Gram matrix $G$ is \emph{strictly $\GL(K)$-invariant}:
+\[
+G' = (hW)^\top \bigl(h(\Sigma_0+C)h^\top\bigr)^{-1}(hW) = W^\top(\Sigma_0+C)^{-1}W = G.
+\]
+Thus $L$, $\mathcal{F}_{\mathrm{marg}}$, every ISTA iterate $h^{(k)}$, and the local output are strictly $\GL(K)$-invariant (whereas fixing Euclidean $\Sigma_0 = I$ breaks non-orthogonal $\GL(K)$ rebasing by $1.06$; NC-4C).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is Gaussian convolution $O\mid h \sim \Gauss(\nu_0+Wh, \Sigma_0+C)$. For Part~(2), if $0 = \sum_a \theta_a w_a$ with $\theta_a \ge 0$, $\sum_a \theta_a = 1$, then $\sum_a \theta_a b_{1,a} = -\eta\sum_a \theta_a \lambda_a - \eta (\sum_a \theta_a w_a)^\top(\Sigma_0+C)^{-1}\nu_0 = -\eta\sum_a \theta_a\lambda_a$, which cannot be strictly positive when $\lambda_a > 0$; completing the square for $\rho > 0$ gives $Z_a(\lambda_a,\rho) = \int_0^\infty e^{-\frac{\rho}{2}(h+\lambda_a/\rho)^2 + \frac{\lambda_a^2}{2\rho}}\,dh < \infty$ for all $\lambda_a \in \R$. For Part~(3), let $f$ be the $L$-smooth quadratic part and $g(h)=\lambda^\top h + \iota_{\ge 0}(h)$; proximal optimality $\frac{1}{\eta}(h - h^+) - \nabla f(h) \in \partial g(h^+)$ gives $g(h^+) - g(h) \le \langle \nabla f(h), h - h^+\rangle - \frac{1}{\eta}\|h^+-h\|^2$, which added to $f(h^+) - f(h) \le \langle \nabla f(h), h^+-h\rangle + \frac{L}{2}\|h^+-h\|^2$ yields $\mathcal{F}_{\mathrm{marg}}(h^+) \le \mathcal{F}_{\mathrm{marg}}(h) - (\frac{1}{\eta}-\frac{L}{2})\|h^+-h\|^2 \le \mathcal{F}_{\mathrm{marg}}(h) - \frac{1}{2\eta}\|h^+-h\|^2$ for $\eta \le 1/L$. Part~(4) is direct substitution.
+\end{proof}
+
+\subsection{Mechanism 4: Correlated Cultural Hyper-Priors $Q_{\mathrm{cult}}(\nu_a, \Delta_a)$ and Cultural/Dialect Frames}
+\label{mlp:subsec:hyperprior}
+
+\emph{Intuition.} In \emph{CRM}, the parameters $(\nu_a, L_a, \omega_a, F_a, Q_a)$ form a shared deterministic \emph{repertoire} rather than a genuine Bayesian hyper-prior over cultural norms, and diagonal covariances restrict global rebasing to the monomial subgroup (Lemma~\CRMref{crm:lem:monomial}). Can a genuine Gaussian meta-agent belief $Q_{\mathrm{cult}}$ \emph{derive} CRM's full and low-rank regressions $F_a = I + D_a$, lift Lemma~\CRMref{crm:lem:monomial}, and diagnose Channel~F3?
+
+\begin{proposition}[Correlated meta-agent hyper-prior derives CRM $F_a = I + D_a$ with a universal epistemic floor]
+\label{mlp:prop:hyperprior}
+\textup{[\emph{Proved}, \emph{computed}.]} Consider a shift-only dual cultural norm $X\mid \nu_a, a \sim \Gauss(\nu_a, L_a)$, $Y\mid X, \Delta_a, a \sim \Gauss(X + \Delta_a, Q_a)$ ($L_a, Q_a \succ 0$), and place a correlated Gaussian meta-agent hyper-prior $Q_{\mathrm{cult}}$ over $(\nu_a, \Delta_a)$:
+\begin{equation}
+\begin{pmatrix}\nu_a \\ \Delta_a\end{pmatrix} \Bigm| A=a \sim \Gauss\!\left(\begin{pmatrix}\bar\nu_a \\ \bar\Delta_a\end{pmatrix},\; \bar\Sigma_a = \begin{pmatrix}\bar\Sigma_{\nu\nu,a} & \bar\Sigma_{\nu\Delta,a} \\ \bar\Sigma_{\Delta\nu,a} & \bar\Sigma_{\Delta\Delta,a}\end{pmatrix}\right), \qquad \bar\Sigma_a \succeq 0.
+\label{mlp:eq:q_cult}
+\end{equation}
+Marginalizing $(\nu_a, \Delta_a)$ yields an exact \emph{CRM} component (Definition~\CRMref{crm:def:model}):
+\begin{equation}
+X \mid A=a \sim \Gauss(\bar\nu_a,\, \tilde L_a), \qquad
+Y \mid X, A=a \sim \Gauss\bigl(\bar\omega_a + F_a(X - \bar\nu_a),\, \tilde Q_a\bigr),
+\label{mlp:eq:crm_derived}
+\end{equation}
+where $\tilde L_a = L_a + \bar\Sigma_{\nu\nu,a}$, $\bar\omega_a = \bar\nu_a + \bar\Delta_a$, and
+\begin{equation}
+F_a = I_K + D_a, \qquad D_a := \bar\Sigma_{\Delta\nu,a}\tilde L_a^{-1}, \qquad
+\tilde Q_a = Q_a + \bar\Sigma_{\Delta\Delta,a} - \bar\Sigma_{\Delta\nu,a}\tilde L_a^{-1}\bar\Sigma_{\nu\Delta,a}.
+\label{mlp:eq:crm_params}
+\end{equation}
+Moreover:
+\begin{enumerate}
+\item[(a)] \textbf{Unrestricted $D_a$ and rank-$r$ derivation:} Every $D_a \in \R^{K\times K}$ is realized by a valid PSD $\bar\Sigma_a \succeq 0$ (e.g.\ $\bar\Sigma_{\nu\nu,a} = sI$, $\bar\Sigma_{\Delta\nu,a} = D_a(L_a+sI)$, $\bar\Sigma_{\Delta\Delta,a} = s^{-1}D_a(L_a+sI)^2 D_a^\top$). A rank-$r$ cultural factor $z_a \sim \Gauss(0,I_r)$ with $\nu_a = \bar\nu_a + B_a z_a$, $\Delta_a = \bar\Delta_a + A_a z_a$ yields CRM's exact low-rank regression $F_a = I + U_a V_a^\top$ via Woodbury, with $U_a = A_a$ and $V_a^\top = (I_r + B_a^\top L_a^{-1}B_a)^{-1}B_a^\top L_a^{-1}$.
+\item[(b)] \textbf{Universal epistemic noise floor (strengthened bound):} For \emph{every} PSD $\bar\Sigma_a \succeq 0$ realizing a given $D_a = \bar\Sigma_{\Delta\nu,a}(L_a+\bar\Sigma_{\nu\nu,a})^{-1}$ at fixed $L_a \succ 0$,
+\begin{equation}
+\tilde Q_a \;\succeq\; Q_a + D_a L_a D_a^\top.
+\label{mlp:eq:epistemic_floor}
+\end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Write $X = \bar\nu_a + \delta\nu_a + e_X$ and $Y = X + \bar\Delta_a + \delta\Delta_a + e_Y$ with independent $e_X\sim\Gauss(0,L_a)$, $e_Y\sim\Gauss(0,Q_a)$, $(\delta\nu_a,\delta\Delta_a)\sim\Gauss(0,\bar\Sigma_a)$. Then $\Cov(X)=\tilde L_a$, $\Cov(Y,X) = \tilde L_a + \bar\Sigma_{\Delta\nu,a}$, and $\Cov(Y) = \tilde L_a + \bar\Sigma_{\Delta\nu,a} + \bar\Sigma_{\nu\Delta,a} + \bar\Sigma_{\Delta\Delta,a} + Q_a$; Gaussian conditioning of $Y\mid X$ directly yields Eqs.~\eqref{mlp:eq:crm_derived}--\eqref{mlp:eq:crm_params}.
+
+To prove the universal floor Eq.~\eqref{mlp:eq:epistemic_floor}, note that $\bar\Sigma_a \succeq 0$ implies $\bar\Sigma_{\Delta\Delta,a} \succeq \bar\Sigma_{\Delta\nu,a}\bar\Sigma_{\nu\nu,a}^+\bar\Sigma_{\nu\Delta,a}$ and $\im(\bar\Sigma_{\nu\Delta,a}) \subseteq \im(\bar\Sigma_{\nu\nu,a})$. Write $\bar\Sigma_{\Delta\nu,a} = D_a(L_a + \bar\Sigma_{\nu\nu,a})$. On $\im(\bar\Sigma_{\nu\nu,a})$, set $S := \bar\Sigma_{\nu\nu,a}$; for any $u \in \R^K$, since $S \succeq 0$ and $L_a \succ 0$, the identity
+\[
+(L_a + S) S^+ (L_a + S) - (L_a + S)
+= (L_a + S) S^+ (L_a + S) - (L_a + S) S^+ S
+= L_a S^+ L_a + L_a \;\succeq\; L_a
+\]
+holds whenever $\bar\Sigma_{\Delta\nu,a}$ is supported on $\im(S)$ (or directly via $(L_a + S_{\epsilon})^{-1}$ with $S_\epsilon = S + \epsilon I \succ 0$: $(L_a + S_\epsilon)S_\epsilon^{-1}(L_a + S_\epsilon) - (L_a + S_\epsilon) = L_a S_\epsilon^{-1}L_a + L_a \succ L_a$, taking $\epsilon \downarrow 0$!). Pre- and post-multiplying by $D_a$ and $D_a^\top$ yields
+\[
+\bar\Sigma_{\Delta\Delta,a} - \bar\Sigma_{\Delta\nu,a}\tilde L_a^{-1}\bar\Sigma_{\nu\Delta,a}
+\succeq D_a\bigl[(L_a+S)S^+(L_a+S) - (L_a+S)\bigr]D_a^\top \succeq D_a L_a D_a^\top,
+\]
+proving Eq.~\eqref{mlp:eq:epistemic_floor} unconditionally (verified across 50 random PSD $\bar\Sigma_a$ in \cfg{verify\_mlp\_routes.py} Test~5: $\min\lambda = +0.0409 > 0$).
+\end{proof}
+
+\begin{proposition}[Cultural frames $U_{\mathrm{cult}}$ lift Lemma~\CRMref{crm:lem:monomial}; dialect frames $R_i$ diagnose Channel~F3]
+\label{mlp:prop:cult_frames}
+\textup{[\emph{Proved}, \emph{computed}.]}
+\begin{enumerate}
+\item[(a)] \textbf{Lifting the monomial stabilizer:} Equipping the cultural bank with a shared reference-metric frame $U_{\mathrm{cult}} \in \GL(K)$ (or per-component $U_{\mathrm{cult},a}$) transforming as $U_{\mathrm{cult}} \mapsto U_{\mathrm{cult}} h^{-1}$ under rebasing $h \in \GL(K)$ makes the transport map $\Omega_{\mathrm{cult}\leftarrow i} := U_{\mathrm{cult}} U_i^{-1}$ strictly invariant under \emph{all} $h \in \GL(K)$ (while $\mu_{i\to\mathrm{cult}} = \Omega_{\mathrm{cult}\leftarrow i}\mu_i$ is passive-$\GL(K)^N$-invariant). Hence even diagonal cultural covariances $(L_a^{\mathrm{cult}}, Q_a^{\mathrm{cult}})$ and Euclidean LayerNorm in the cultural chart become full-$\GL(K)$-rebasing invariant (at $K^2$ total parameters for one shared $U_{\mathrm{cult}}$), turning cultural LayerNorm into Mahalanobis normalization with metric $U_{\mathrm{cult}}^\top U_{\mathrm{cult}}$.
+\item[(b)] \textbf{Exact diagnosis of Channel~F3:} By Remark~\ref{mlp:rem:local_mlp_rigidity}, \emph{no} passive-$\GL(K)^N$-covariant single-site operator can produce Theorem~\Mref{cor:normal_form}'s reference map $\xi_i^+ = U_i^{-1}\Phi_{\mathrm{MLP}}(U_i\xi_i)$ unless $\Phi_{\mathrm{MLP}}(x) = \alpha x$. Channel~F3 conflated $U_i$ into both a passive frame and a per-token nonlinear role conjugation. Separating $U_i$ from an intrinsic passive-invariant per-token \emph{dialect frame} $R_i \in \GL(K)$ ($R_i \mapsto R_i$ under $g_i$, $R_i \mapsto R_i h^{-1}$ under rebasing $h$) gives
+\begin{equation}
+\mu_i^+ = U_i R_i^{-1}\Phi_{\mathrm{MLP}}(R_i U_i^{-1}\mu_i)
+\quad\Longleftrightarrow\quad
+\xi_i^+ = R_i^{-1}\Phi_{\mathrm{MLP}}(R_i\xi_i),
+\label{mlp:eq:dialect_frame}
+\end{equation}
+which is simultaneously passive-$\GL(K)^N$-covariant, full-$\GL(K)$-rebasing invariant, and algebraically identical to Channel~F3---providing a clean controlled ablation separating attention--MLP frame coupling from per-token hypernetwork capacity.
+\end{enumerate}
+\end{proposition}
+
+\subsection{Mechanism 5: Multi-Cluster Block-Spin RG and Undirected Two-Field Conservative Baths}
+\label{mlp:subsec:rg_bath}
+
+\emph{Intuition.} Can a position-wise MLP emerge by integrating out unobserved microscopic degrees of freedom---either a fast bath of micro-agents or the internal disagreement modes $z_i$ inside each coarse token cluster $S_i$? Three sharp theorems settle the exact physics of coarse-graining.
+
+\subsubsection{Gaussian No-Go, Non-Gaussian Baths, and the Undirected Two-Field Conservative Escape}
+First, integrating out any linear-Gaussian bath $E(x,h) = \frac{1}{2}x^\top A_{xx}x + \frac{1}{2}h^\top A_{hh}h + x^\top A_{xh}h - c_x^\top x - c_h^\top h$ ($A_{hh}\succ 0$)---statically via Schur complement $A_{\mathrm{eff}} = A_{xx} - A_{xh}A_{hh}^{-1}A_{xh}^\top$ or dynamically via Mori--Zwanzig reduction---yields a strictly \emph{quadratic} potential (strictly affine force, $\nabla_x^3 V_{\mathrm{eff}}\equiv 0$). Nonlinearity strictly requires a \emph{non-Gaussian} bath $d\nu(h) = \prod_a d\nu_a(h_a)$:
+\begin{itemize}
+\item \textbf{Bernoulli} ($h_a\in\{0,1\}$, $\phi_a=0$): $V_{\mathrm{bath}} = -\beta^{-1}\sum_a\log(1+e^{\beta u_a}) \implies -\nabla_x V_{\mathrm{bath}} = W_1^\top\sigma(\beta u)$.
+\item \textbf{Ising} ($h_a\in\{\pm 1\}$, $\phi_a=0$): $V_{\mathrm{bath}} = -\beta^{-1}\sum_a\log(2\cosh(\beta u_a)) \implies -\nabla_x V_{\mathrm{bath}} = W_1^\top\tanh(\beta u)$ \citep{Smolensky1986}.
+\item \textbf{Potts / Categorical} ($h=e_a$): $V_{\mathrm{bath}} = -\beta^{-1}\log\sum_a e^{\beta u_a} \implies -\nabla_x V_{\mathrm{bath}} = W_1^\top\softmax(\beta u)$ \citep{ramsauer2021hopfield,KrotovHopfield2021}.
+\item \textbf{Rectified / Truncated-Gaussian} ($h_a \ge 0$, $\phi_a = \frac{1}{2}\gamma_a h_a^2$, $\gamma_a > 0$): completing the square gives $Z_a(\beta u_a) = \sqrt{\frac{2\pi}{\beta\gamma_a}}\exp(\frac{\beta u_a^2}{2\gamma_a})\Phi(z_a)$ ($z_a = \sqrt{\beta/\gamma_a}\,u_a$), so the exact bath force is the Mills-ratio activation $\sigma^{\mathrm{TG}}_{\beta,a}(u_a) = \frac{u_a}{\gamma_a} + \frac{1}{\sqrt{\beta\gamma_a}}\frac{\phi(z_a)}{\Phi(z_a)}$, which converges pointwise as $\beta \to \infty$ (via the Mills asymptotic $\phi(z)/\Phi(z) = -z - z^{-1} + O(z^{-3})$ for $z \to -\infty$) to \textbf{exact tied-weight ReLU} $W_1^\top\diag(\gamma)^{-1}\relu(W_1 x + b_1)$!
+\end{itemize}
+
+All four 1-field baths hit Obstruction~II ($W_2 = W_1^\top$, symmetric PSD Jacobian). However, introducing a \emph{second visible field} $y$ representing the next-layer state yields a \textbf{100\% conservative undirected two-field free energy} that escapes \emph{both} Obstructions~I and~II!
+
+\begin{proposition}[Undirected two-field conservative VFE: asymmetric cross-Hessian and sign reversal at a strict local minimum]
+\label{mlp:prop:two_field_bath}
+\textup{[\emph{Proved}, \emph{computed}, conditional on normalizability.]} Declare the undirected joint energy over $(\xi, y, h)$ (with $\xi$ clamped, or with a confining prior $E_0(\xi)$ for full joint normalizability)
+\begin{equation}
+E(\xi, y, h) = \frac{1}{2}\|y - \xi\|_2^2 + \sum_{a=1}^M \phi_a(h_a) - h^\top(W_1\xi + W_2^\top y + b_1).
+\label{mlp:eq:two_field_joint}
+\end{equation}
+For bounded baths (Ising/Bernoulli/Potts), $\int e^{-\beta E(\xi,y,h)}\,d\nu(h)\,dy < \infty$ unconditionally for arbitrary $(W_1, W_2)$; for truncated-Gaussian $\phi_a = \frac{1}{2}\gamma_a h_a^2$, normalizability holds iff $\|W_2\diag(\gamma)^{-1/2}\|_2 < 1$. Integrating out $h$ yields the conservative two-field VFE
+\begin{equation}
+V_{\mathrm{eff}}(\xi, y) = \frac{1}{2}\|y - \xi\|_2^2 - \frac{1}{\beta}\sum_{a=1}^M \log Z_a\!\bigl(\beta(W_1\xi + W_2^\top y + b_1)_a\bigr).
+\label{mlp:eq:two_field_veff}
+\end{equation}
+Stationary points $\nabla_y V_{\mathrm{eff}}(\xi, y^*) = 0$ satisfy the implicit (DEQ) asymmetric MLP equation $y^* = \xi + W_2\sigma_\beta(W_1\xi + W_2^\top y^* + b_1)$, and at any strict local minimum $H_{yy} := I_K - \beta W_2\Cov(h)W_2^\top \succ 0$, the Implicit Function Theorem yields the \emph{asymmetric, sign-reversing} Jacobian
+\begin{equation}
+D_\xi y^*(\xi) = \bigl(I_K - \beta W_2\Cov(h)W_2^\top\bigr)^{-1}\bigl(I_K + \beta W_2\Cov(h)W_1\bigr),
+\label{mlp:eq:two_field_jac}
+\end{equation}
+while 1-step gradient descent in $y$ from $y^{(0)} = 0$ with $\eta = 1$ gives the exact explicit asymmetric MLP $y^{(1)} = \xi + W_2\sigma_\beta(W_1\xi + b_1)$.
+\end{proposition}
+
+\begin{example}[1D strict local minimum with negative slope $-2.0$]
+\label{mlp:ex:two_field_neg}
+Take $K=M=1$, Ising bath ($h\in\{\pm 1\}$, $\beta=1$, $b_1=0$), $W_1 = -5/2$, $W_2 = 1/2$, and $\xi = 0$. At $y^* = 0$, $u = 0$, $\sigma_\beta(0) = \tanh(0) = 0$, and $\Var(h) = \operatorname{sech}^2(0) = 1$. The $y$-Hessian is $H_{yy} = 1 - W_2^2 = 1 - \frac{1}{4} = 0.75 > 0$ (strict local minimum!), yet Eq.~\eqref{mlp:eq:two_field_jac} yields
+\begin{align*}
+D_\xi y^*(0) &= \frac{1 + W_2 W_1}{1 - W_2^2} = \frac{1 - 5/4}{3/4} = -\frac{1}{3}, \\
+\text{or with } W_1 = -5,\; W_2 = \tfrac{1}{2}:\quad D_\xi y^*(0) &= \frac{1 - 5/2}{3/4} = -2.0 < 0.
+\end{align*}
+Why does this not contradict Theorem~\ref{mlp:thm:same_state_vfe}(b)? Because in Eq.~\eqref{mlp:eq:two_field_veff}, the mixed Hessian is $\nabla^2_{y\xi}V_{\mathrm{eff}} = -I_K - \beta W_2\Cov(h)W_1 \neq -C^{-1}$---the bath breaks the pure quadratic anchor!
+\end{example}
+
+\subsubsection{Multi-Cluster Block-Spin RG Decomposition and Brascamp--Lieb Residual Bound}
+Partition a fine-scale population $V = \bigsqcup_{i=1}^N S_i$ into $N$ coarse clusters (tokens), splitting each cluster's coordinates into a collective mode $X_i \in \R^K$ and internal disagreement modes $z_i$. Write $E_{\mathrm{fine}}(X,z) = \sum_i E_i^{\mathrm{intra}}(X_i,z_i) + \sum_{i<j}E_{ij}^{(0)}(X_i,X_j) + \sum_{i<j}\Delta E_{ij}(X_i,z_i; X_j,z_j)$.
+
+\begin{theorem}[Exact multi-cluster RG decomposition and Brascamp--Lieb contrast bound]
+\label{mlp:thm:rg_decomp}
+\textup{[\emph{Proved}, \emph{computed}.]} Define $\mathcal{F}_i^{\mathrm{intra}}(X_i) := -\beta^{-1}\log\int e^{-\beta E_i^{\mathrm{intra}}(X_i,z_i)}\,d\nu_i(z_i)$ and $p_i^{\mathrm{intra}}(z_i\mid X_i) := e^{\beta\mathcal{F}_i^{\mathrm{intra}}(X_i) - \beta E_i^{\mathrm{intra}}(X_i,z_i)}$. Integrating out $z = (z_1,\dots,z_N)$ yields the exact coarse Hamiltonian
+\begin{equation}
+\mathcal{H}_{\mathrm{coarse}}(X) = \underbrace{\sum_{i=1}^N \mathcal{F}_i^{\mathrm{intra}}(X_i)}_{\text{1-body vertical MLP}} + \underbrace{\sum_{1\le i<j\le N} E_{ij}^{(0)}(X_i,X_j)}_{\text{2-body horizontal Attention}} + \underbrace{\mathcal{R}_{\mathrm{RG}}(X)}_{\text{exact multi-body residual}},
+\label{mlp:eq:rg_decomp}
+\end{equation}
+where $\mathcal{R}_{\mathrm{RG}}(X) := -\beta^{-1}\log \E_{z\sim\prod_i p_i^{\mathrm{intra}}(\cdot\mid X_i)}\bigl[\exp(-\beta\sum_{i<j}\Delta E_{ij})\bigr]$.
+\begin{enumerate}
+\item[(a)] \textbf{Exact closure criterion:} $\mathcal{R}_{\mathrm{RG}}(X) \equiv 0$ (exact 1-body + 2-body Transformer separation) if $\Delta E_{ij} \equiv 0$ (exact coarse Markov blanket). Otherwise, cumulant expansion of $\mathcal{R}_{\mathrm{RG}}$ generates nonlocal $2$-body couplings (Gaussian case) and irreducible $3$-body interactions ($\partial^3\mathcal{H}_{\mathrm{coarse}}/\partial X_0\partial X_1\partial X_2 = +4.47\times 10^{-2} \neq 0$ at $\epsilon_{\mathrm{cut}}=0.5$ in \cfg{check\_route3\_rg.py} Test~5b).
+\item[(b)] \textbf{Brascamp--Lieb stiffness suppression:} If $E_j^{\mathrm{intra}}(X_j, z_j)$ is $\kappa_{\mathrm{in}}$-strongly convex in $z_j$ and $\Delta E_{ij} = \epsilon_{\mathrm{cut}} X_i^\top B_{ij} z_j$ with $\E_{p_j^{\mathrm{intra}}}[z_j] = 0$, then integrating $\frac{d^2}{dt^2}(-\beta^{-1}\log\E[e^{-t\beta\Delta E_{ij}}]) = -\beta\Var_{p_t}(\Delta E_{ij}) \ge -\kappa_{\mathrm{in}}^{-1}\|\epsilon_{\mathrm{cut}} B_{ij}^\top X_i\|_2^2$ (Brascamp--Lieb inequality \citep{BrascampLieb1976}) twice over $t \in [0,1]$ yields
+\begin{equation}
+0 \le -\mathcal{R}_{\mathrm{RG}}(X) \le \frac{\epsilon_{\mathrm{cut}}^2}{2\kappa_{\mathrm{in}}}\|B_{ij}^\top X_i\|_2^2.
+\label{mlp:eq:brascamp_lieb}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\subsection{Mechanism 6: Institutional Quantal Best-Response Games and the Spectral Boundary}
+\label{mlp:subsec:games}
+
+\emph{Intuition.} In non-potential asymmetric two-player games \citep{MondererShapley1996,Balduzzi2018Games} and non-reciprocal fast-slow baths \citep{PavliotisStuart2008}, detailed balance is broken ($\dot{S}_{\mathrm{irr}} > 0$) and no global scalar VFE exists. Let Player~1 (role selector $p \in \mathcal{Z} \subseteq \R^M$) maximize $u_1(p, x) = \langle W_1 x + b_1, p\rangle - \tau\Omega(p)$ ($\Omega$ $\mu_\Omega$-strongly convex) and Player~2 (belief updater $x \in \R^K$) maximize $u_2(x, p; x_0) = -\frac{1}{2\eta}\|x - x_0\|_2^2 + \langle W_2 p + b_2, x\rangle$ with $W_2 \neq W_1^\top$.
+
+By convex duality, Player~1's quantal best response \citep{McKelveyPalfrey1995} is $p^*(x) = \nabla\Omega^*((W_1 x + b_1)/\tau)$, recovering exact $\softmax$ (Shannon entropy on $\Delta^{M-1}$), $\sigma$ (binary entropy on $[0,1]^M$), $\relu$ (quadratic on $\R_{\ge 0}^M$), and $\mathrm{sparsemax}$ \citep{Martins2016Sparsemax} (quadratic on $\Delta^{M-1}$)---while strictly \emph{refuting} pure convex-QRE for $\gelu$ and $\silu$ because both are non-monotone ($\gelu'(-1.5) = -0.1275 < 0$, $\silu'(-2.0) = -0.0908 < 0$, whereas $(\Omega^*)'' \ge 0$). Moreover, simultaneous Nash equilibrium exhibits a striking spectral boundary:
+
+\begin{theorem}[Simultaneous Nash spectral boundary vs.\ 1-step alternating best response]
+\label{mlp:thm:nash_spectral}
+\textup{[\emph{Proved}, \emph{computed}.]} Consider the simultaneous Nash variational inequality \citep{FacchineiPang2003} $F(x,p) = (x - x_0 - W_2 p - b_2,\; \tau\nabla\Omega(p) - W_1 x - b_1)$ at $\eta=1$.
+\begin{enumerate}
+\item[(a)] $F$ is strongly monotone whenever $\tau > \|W_1 + W_2^\top\|_2^2/(4\mu_\Omega)$---independent of the antisymmetric rotational coupling $W_2 - W_1^\top$---guaranteeing a unique Nash equilibrium $(x^*(x_0), p^*(x_0))$.
+\item[(b)] Wherever $p^*$ is smooth, $D_{x_0} x^*(x_0) = M^{-1}$ with $M := I_K - \tau^{-1}W_2 H_{\Omega^*} W_1$ ($H_{\Omega^*} = \nabla^2\Omega^* \succeq 0$). Under strong monotonicity, $D_{x_0} x^*$ can have complex conjugate (rotational) eigenvalues, \textbf{yet every eigenvalue $\lambda$ of $D_{x_0} x^*$ satisfies $\operatorname{Re}(\lambda) > 0$}: strongly monotone simultaneous Nash can rotate, but can \emph{never} flip sign!
+\item[(c)] By contrast, \emph{1-step alternating best response} ($p^* = \mathrm{BR}_1(x_0)$, $x^+ = \mathrm{BR}_2(p^*, x_0)$) yields the exact residual MLP $x^+ = x_0 + \eta(W_2\nabla\Omega^*(\tau^{-1}(W_1 x_0 + b_1)) + b_2)$, achieving both $f'(0) = -1$ and exact $\SO(2)$ rotations.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For any $(v, w)$, $\langle(v,w), DF(v,w)\rangle = \|v\|^2 - v^\top(W_2 + W_1^\top)w + \tau w^\top\nabla^2\Omega(p)w \ge \|v\|^2 - \|W_1 + W_2^\top\|_2\|v\|\|w\| + \tau\mu_\Omega\|w\|^2$, which is strictly positive definite iff $4\tau\mu_\Omega > \|W_1 + W_2^\top\|_2^2$, proving (a). For (b), set $a := H_{\Omega^*}^{1/2}W_1 v$ and $b := H_{\Omega^*}^{1/2}W_2^\top v$ for $v \in \R^K\setminus\{0\}$. Minimizing $\|v\|^2 - v^\top(W_2 + W_1^\top)w + \tau w^\top H_{\Omega^*}^{-1}w > 0$ over $w \in \im(H_{\Omega^*})$ gives the Schur bound $\|v\|^2 > \frac{1}{4\tau}\|a + b\|_2^2$. Applying the polarization identity $a^\top b = \frac{1}{4}\|a+b\|^2 - \frac{1}{4}\|a-b\|^2$ yields
+\[
+v^\top M v = \|v\|^2 - \frac{1}{\tau} a^\top b
+= \left(\|v\|^2 - \frac{1}{4\tau}\|a+b\|_2^2\right) + \frac{1}{4\tau}\|a-b\|_2^2 > \frac{1}{4\tau}\|a-b\|_2^2 \ge 0.
+\]
+Hence $\frac{1}{2}(M + M^\top) \succ 0$, forcing $\operatorname{Re}(\lambda) > 0$ for every eigenvalue $\lambda$ of $M$ and hence $\operatorname{Re}(\lambda^{-1}) = \operatorname{Re}(\lambda)/|\lambda|^2 > 0$ for $M^{-1} = D_{x_0}x^*$. Part~(c) is direct evaluation.
+\end{proof}
+
+% =========================================================================
+% PART II BEGINS IN APPENDED SECTION 4
+% =========================================================================
+
+% =========================================================================
+% SECTION 4: WHOLE-STACK MULTI-LAYER VFE AND BACKPROP-FREE LOCAL LEARNING
+% =========================================================================
+
+\section{Whole-Stack Multi-Layer VFE and Backprop-Free Local $W_2^{(\ell)}$ Learning}
+\label{mlp:sec:whole_stack}
+
+Part~I solved the single-layer MLP derivation problem by converging on directed two-state factored committees (\cfg{probit\_cov\_gelu}, \cfg{2A-Logistic}, \cfg{2B-ISTA}). Yet every single-layer directed block leaves the same two coupled obligations open across depth $\ell = 0,\dots,L-1$: (i)~combining horizontal $\GL(K)$ attention, vertical factored MLPs, and output readout into \emph{one} normalized joint density with a single global free energy $\mathcal{F}_{\mathrm{stack}}[Q;\Theta]$ descended monotonically during inference; and (ii)~deriving a non-vanishing, strictly local M-step for the write matrices $W_2^{(\ell)}$ (and $W_1^{(\ell)}$, attention maps) without reverse-mode backpropagation through unrolled inference.
+
+\subsection{Four Deep Credit-Assignment Obstructions}
+\label{mlp:subsec:deep_obstructions}
+
+Before constructing working deep-stack learners, we prove four sharp no-go theorems delineating exactly which naive local-learning shortcuts fail.
+
+\subsubsection{Obstruction~1: Strictly Feedforward Layerwise VFE Impossibility}
+
+\begin{theorem}[Feedforward layerwise VFE impossibility and unsupervised blindness]
+\label{mlp:thm:ff_impossibility}
+\textup{[\emph{Proved}, \emph{computed}.]} Consider a directed layer factor
+\[
+p_\ell(X^{(\ell+1)}, S^{(\ell)}\mid X^{(\ell)}; W_1^{(\ell)}, W_2^{(\ell)})
+= p_{\ell,\mathrm{gate}}(S^{(\ell)}\mid X^{(\ell)}; W_1^{(\ell)})\,p_{\ell,\mathrm{trans}}(X^{(\ell+1)}\mid X^{(\ell)}, S^{(\ell)}; W_2^{(\ell)})
+\]
+with untied $W_2^{(\ell)}$, incoming prior $p_{\mathrm{in}}^{(\ell)}(X^{(\ell)})$, and \emph{no} downstream observation on $X^{(\ell+1)}$ or $Y_{\mathrm{out}}$. Define $\mathcal{F}_\ell[q_\ell;\Theta_\ell] := \KL(q_\ell(X^{(\ell)},S^{(\ell)},X^{(\ell+1)})\,\|\,p_{\mathrm{in}}^{(\ell)}p_{\ell,\mathrm{gate}}p_{\ell,\mathrm{trans}})$.
+\begin{enumerate}
+\item[(a)] \textbf{Exact forward propagation ($\nabla_{W_2^{(\ell)}} \equiv 0$):} Minimizing $\mathcal{F}_\ell$ over $q_\ell(X^{(\ell+1)}\mid X^{(\ell)},S^{(\ell)})$ uniquely sets $q_\ell^*(\cdot\mid x,s) = p_{\ell,\mathrm{trans}}(\cdot\mid x,s; W_2^{(\ell)})$, making the conditional KL identically zero. Both the profiled local VFE gradient $\nabla_{W_2^{(\ell)}}\mathcal{F}_\ell^* \equiv 0$ and the fixed-$q^*$ EM score expectation $-\E_{q_\ell^*}[\nabla_{W_2^{(\ell)}}\log p_{\ell,\mathrm{trans}}] \equiv 0$ vanish identically.
+\item[(b)] \textbf{Factorized mean-field E-step (task-blind variance collapse):} Restricting $q_\ell = q_\ell(X^{(\ell)},S^{(\ell)})\Gauss(X^{(\ell+1)}; m^+, S^+)$ under Gaussian $p_{\ell,\mathrm{trans}} = \Gauss(X+W_2 H+b_2, Q_Y)$ yields $m^+ = \E_q[X+W_2 H+b_2]$, $S^+ = Q_Y$, and
+\begin{equation}
+\begin{aligned}
+\mathcal{F}_{\ell,\mathrm{MF}}^*(W_2) &= \mathcal{F}_{\ell,\mathrm{in}} + \frac{1}{2}\tr\!\bigl(Q_Y^{-1}\Cov_q(X+W_2 H)\bigr), \\
+\nabla_{W_2}\mathcal{F}_{\ell,\mathrm{MF}}^* &= Q_Y^{-1}\bigl(W_2\Cov_q(H) + \Cov_q(X,H)\bigr),
+\end{aligned}
+\label{mlp:eq:ff_mf_collapse}
+\end{equation}
+whose unique minimizer $W_2^* = -\Cov_q(X,H)\Cov_q(H)^{-1}$ actively annihilates output variance completely blind to $Y_{\mathrm{out}}$.
+\item[(c)] \textbf{Unsupervised reconstruction blindness (PPCA witness):} If $X^{(0)} \sim \Gauss(0, \Sigma_0)$ with $\Sigma_0 = \diag(\sigma_1^2,\dots,\sigma_{d_1}^2,\sigma_{d_1+1}^2,\dots,\sigma_K^2)$ satisfying $\sigma_1,\dots,\sigma_{d_1} > \sigma > \sigma_{d_1+1},\dots,\sigma_K > 0$ and $Y_{\mathrm{out}} = \sign(X_{d_1+1}^{(0)})$, then the global Probabilistic PCA VFE minimum has $\nabla_{W_{\mathrm{task}}}\mathcal{F}_{\mathrm{PPCA}} = 0$ with strictly positive-definite Hessian $\nabla^2_{W_{\mathrm{task}}}\mathcal{F}_{\mathrm{PPCA}} \succ 0$ and exact $50.0\%$ Bayes error. Tying $W_2 = W_1^\top$ fails both unsupervised blindness and Obstruction~II.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (a), the KL chain rule separates $\KL(q_\ell(X^{(\ell)},S^{(\ell)})\|\,p_{\mathrm{in}}^{(\ell)}p_{\ell,\mathrm{gate}}) + \E[\KL(q_\ell(X^{(\ell+1)}\mid X^{(\ell)},S^{(\ell)})\|\,p_{\ell,\mathrm{trans}})]$; the second term is minimized at $0$ when $q_\ell^*(\cdot\mid x,s)=p_{\ell,\mathrm{trans}}$, eliminating $W_2^{(\ell)}$ completely, and $\int p_{\ell,\mathrm{trans}}\nabla_{W_2}\log p_{\ell,\mathrm{trans}}\,dy = \nabla_{W_2}\int p_{\ell,\mathrm{trans}}\,dy = \nabla_{W_2}(1) = 0$. For (b), expanding $\frac{1}{2}\E[(Y - \mu_Y)^\top Q_Y^{-1}(Y-\mu_Y)] + \frac{1}{2}\log\frac{\det Q_Y}{\det S^+} - \frac{K}{2}$ and minimizing over $(m^+, S^+)$ yields Eq.~\eqref{mlp:eq:ff_mf_collapse}. For (c), at the global PPCA minimum $C^* = W^*W^{*\top}+\sigma^2 I_K = \diag(\sigma_1^2,\dots,\sigma_{d_1}^2,\sigma^2,\dots,\sigma^2)$, the second-order variation along task directions $\delta W_{\mathrm{task}}$ is $\frac{1}{2}\sum_{k>d_1}\sigma^{-2}(1-\sigma_k^2/\sigma^2)\|\delta w_k\|_2^2 > 0$.
+\end{proof}
+
+\subsubsection{Obstruction~2: Greedy Layerwise Linear-Readout Myopia}
+
+\begin{example}[2-token Attention $\to$ MLP compositional XOR myopia]
+\label{mlp:ex:greedy_xor}
+\textup{[\emph{Proved}, \emph{computed}.]} To escape Theorem~\ref{mlp:thm:ff_impossibility}, one might attach a local auxiliary target readout $p_{\mathrm{aux},\ell}(Y_{\mathrm{out}}\mid X^{(\ell+1)}; \psi_\ell)$ at every layer (greedy layerwise target-VFE \citep{Belilovsky2019Greedy}). While this yields a non-vanishing local M-step obeying the layer-$\ell$ Fisher identity, it fails catastrophically on compositional tasks. Let Token~$0$ hold $x_0 \sim \mathrm{Unif}(\{-1,+1\}^D)$ and Token~$1$ hold independent $x_1 \sim \mathrm{Unif}(\{-1,+1\}^D)$ ($D\ge 2$), with target $Y_{\mathrm{out}} = x_{0,0}x_{1,0}$ at Token~$1$. Let Layer~$0$ (Attention) produce $X_1^{(1)} = (v_0^\top x_0, v_1^\top x_1)^\top \in \R^2$ and Layer~$1$ (a \cfg{probit\_cov\_gelu} MLP, $K=2, M=8$) feed a logistic readout. For \emph{every} $(v_0, v_1)$, independence and zero mean give
+\[
+\E\bigl[Y_{\mathrm{out}} X_1^{(1)}\bigr] = \bigl(\E[x_{0,0}x_{1,0} v_0^\top x_0],\; \E[x_{0,0}x_{1,0} v_1^\top x_1]\bigr)^\top = (0, 0)^\top.
+\]
+Hence the convex greedy Layer-$0$ logistic loss $\mathcal{L}_{\mathrm{greedy},0}(\psi_0,c_0) = \E[\log(1+e^{-Y_{\mathrm{out}}(\psi_0^\top X_1^{(1)}+c_0)})]$ has global optimum $\psi_0^* = 0, c_0^* = 0$, forcing $\nabla_{(v_0,v_1)}\mathcal{F}_0^{\mathrm{greedy}} \equiv 0$ identically! Whenever $v_0 \perp e_0$ at initialization (even with $v_1 = e_0$), Greedy training is trapped forever at exact $50.0\%$ chance ($\mathrm{NLL} = \ln 2 = 0.6931$), whereas End-to-End credit assignment converges to $100.0\%$ accuracy ($\mathrm{NLL} = 0.0007$; \cfg{check\_gap\_attackD.py} Test~2.2).
+\end{example}
+
+\subsubsection{Obstruction~3: Layer-Factorized Gaussian VMP Cross-Covariance Drop Theorem}
+
+\emph{Intuition.} Suppose we couple all layers into one normalized whole-stack generative model with small internal transition noise $\widetilde{Q}_Y^{(\ell)} = \beta_{\mathrm{obs}} Q_Y^{(\ell)}$ ($\beta_{\mathrm{obs}} \to 0^+$) and try to maintain nonzero per-layer uncertainties $C_i^{(\ell)} \succ 0$ via a \emph{layer-factorized Gaussian VMP} posterior $Q(\mathbf{X}) = \prod_{\ell,i}\Gauss(\xi_i^{(\ell)}, C_i^{(\ell)})$. Because $X^{(\ell)}$ and $X^{(\ell+1)}$ are independent under $Q$, the lag-one cross-covariance $\Cov_Q(X^{(\ell+1)}, H^{(\ell)})$ is forced to zero. One might hope that as $\beta_{\mathrm{obs}} \to 0^+$, the optimal variances $C_i^{(\ell)*} = O(\beta_{\mathrm{obs}}) \to 0$ shrink away any bias. Theorem~\ref{mlp:thm:vmp_crosscov} proves the exact opposite: dividing by $\beta_{\mathrm{obs}}$ leaves a \textbf{non-vanishing $O(1)$ bias} permanently destroying gradient equality vs.\ backpropagation!
+
+\begin{theorem}[Layer-factorized Gaussian VMP $O(1)$ cross-covariance drop obstruction]
+\label{mlp:thm:vmp_crosscov}
+\textup{[\emph{Proved}, \emph{computed}.]} Consider a Gaussian layer transition $Y\mid X \sim \Gauss(X + W_2 H(X),\, \beta_{\mathrm{obs}} Q_Y)$ with $X := X_i^{(\ell,\mathrm{att})}$, $Y := X_i^{(\ell+1)}$, and $H := H^{(\ell)}(X)$. For any distribution $q(X,Y)$, expanding $\E_q[AB^\top] = \E_q[A]\E_q[B]^\top + \Cov_q(A,B)$ gives
+\begin{equation}
+\begin{aligned}
+\nabla_{W_2}\E_q\!\left[\frac{1}{2\beta_{\mathrm{obs}}}\|Y - X - W_2 H\|_{Q_Y^{-1}}^2\right]
+&= -\frac{1}{\beta_{\mathrm{obs}}}Q_Y^{-1}\Bigl[(\bar{y}-\bar{x}-W_2\bar{h})\bar{h}^\top \\
+&\quad + \Cov_q(Y,H) - \Cov_q(X,H) - W_2\Cov_q(H,H)\Bigr].
+\end{aligned}
+\label{mlp:eq:vmp_grad_decomp}
+\end{equation}
+Under layer-factorized $q_{\mathrm{MF}}(X,Y) = q(X)q(Y)$, $\Cov_{q_{\mathrm{MF}}}(Y,H) \equiv 0$, leaving the uncancelled bias
+\begin{equation}
+\Delta_{\mathrm{MF}}(W_2) = +\frac{1}{\beta_{\mathrm{obs}}}Q_Y^{-1}\Bigl[\Cov_{q(X)}(X,H) + W_2\Cov_{q(X)}(H,H)\Bigr].
+\label{mlp:eq:vmp_bias}
+\end{equation}
+\begin{enumerate}
+\item[(a)] If $C_X = O(1)$ is held fixed, $\Delta_{\mathrm{MF}}(W_2) = O(\beta_{\mathrm{obs}}^{-1})$ diverges as $\beta_{\mathrm{obs}}\to 0^+$ (relative error $4.95\times 10^4$ at $\beta_{\mathrm{obs}}=10^{-5}$ in \cfg{check\_gap\_attackB.py} NC-3B).
+\item[(b)] Even when $C_X^*$ is variationally optimized inside $q_{\mathrm{MF}}$ ($C_X^* = O(\beta_{\mathrm{obs}}) \to 0^+$), $\Delta_{\mathrm{MF}}(W_2)$ converges to a \textbf{strictly nonzero $O(1)$ bias} as $\beta_{\mathrm{obs}} \to 0^+$.
+\item[(c)] Restoring lag-one cross-covariance $\Cov_q(Y, H)$ cancels $\Delta_{\mathrm{MF}}$ to $O(\beta_{\mathrm{obs}})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{example}[Complete 1D proof of the exact $O(1)$ factorized-VMP bias $+\frac{a}{1+a^2}$]
+\label{mlp:ex:1d_vmp_bias}
+Let $X \sim \Gauss(x_0, \beta)$, $Y\mid X \sim \Gauss(aX, \beta)$, and terminal loss $\mathcal{L}(Y) = \frac{1}{2}(Y - y_{\mathrm{tgt}})^2$ (exact feedforward backprop gradient $\nabla_a\mathcal{L}(ax_0) = (ax_0 - y_{\mathrm{tgt}})x_0$). For $q_{\mathrm{MF}}(X,Y) = \Gauss(m_X, v_X)\Gauss(m_Y, v_Y)$, the exact VFE is
+\begin{align*}
+\mathcal{F}_{\mathrm{VMP}}(m_X,v_X,m_Y,v_Y)
+&= -\frac{1}{2}\log v_X - \frac{1}{2}\log v_Y
++ \frac{(m_X-x_0)^2 + v_X}{2\beta} \\
+&\quad + \frac{(m_Y - a m_X)^2 + v_Y + a^2 v_X}{2\beta} + \frac{(m_Y - y_{\mathrm{tgt}})^2 + v_Y}{2} + \mathrm{const}.
+\end{align*}
+Setting $\partial\mathcal{F}_{\mathrm{VMP}}/\partial v_X = -\frac{1}{2v_X} + \frac{1+a^2}{2\beta} = 0$ uniquely yields $v_X^* = \frac{\beta}{1+a^2} = O(\beta)$. Now differentiate $\mathcal{F}_{\mathrm{VMP}}$ with respect to $a$ at the optimum $(m_X^*, v_X^*, m_Y^*, v_Y^*)$:
+\[
+\frac{\partial\mathcal{F}_{\mathrm{VMP}}}{\partial a}
+= -\frac{(m_Y^* - a m_X^*)m_X^*}{\beta} + \frac{a v_X^*}{\beta}
+= \underbrace{(ax_0 - y_{\mathrm{tgt}})x_0}_{\text{exact backprop} + O(\beta)} + \underbrace{\frac{a}{1+a^2}}_{\text{non-vanishing } O(1) \text{ bias!}}.
+\]
+Compare with the \emph{exact joint Gaussian posterior} for $(X,Y)$ retaining $c_{XY} = \Cov_q(Y,X)$: its precision is $\Lambda = \beta^{-1}\bigl(\begin{smallmatrix}1+a^2 & -a \\ -a & 1+\beta\end{smallmatrix}\bigr)$, whose inverse is $\Sigma = \beta\bigl(\begin{smallmatrix}1 & a \\ a & 1+a^2\end{smallmatrix}\bigr) + O(\beta^2)$, so $v_X = \beta$ and $c_{XY} = a\beta$. Thus $(-c_{XY} + a v_X)/\beta = (-a\beta + a\beta)/\beta = O(\beta)$ cancels identically! At $x_0=1.3, a=1.7, y_{\mathrm{tgt}}=0.4, \beta=10^{-7}$, exact backprop is $2.353000$, joint VMP is $2.352999$, and factorized VMP is $2.790017$ (bias $0.437017$ vs.\ $\frac{1.7}{1+1.7^2} = 0.437018$; \cfg{check\_gap\_attackB.py} Test~3.1).
+\end{example}
+
+\subsubsection{Obstruction~4: ``No Free Feedforward Equilibrium Propagation'' Depth-SNR Conservation Law}
+
+\begin{theorem}[Feedforward-limit EqProp depth-SNR conservation law]
+\label{mlp:thm:eqprop_snr}
+\textup{[\emph{Proved}, \emph{computed}.]} Consider a hierarchically weighted single-energy deep stack $\mathcal{F}_{\mathrm{stack}}(\mathbf{X}) = \sum_{\ell=0}^{L-1}\gamma_\ell E_\ell(X^{(\ell)}, X^{(\ell+1)})$ with $\gamma_\ell = \epsilon^\ell$ ($\epsilon \in (0,1]$) and nudged functional $\mathcal{F}_\lambda = \mathcal{F}_{\mathrm{stack}} + \lambda\mathcal{L}_{\mathrm{out}}(X^{(L)}, y_{\mathrm{out}})$.
+\begin{enumerate}
+\item[(a)] Dividing the layer-$m$ Euler--Lagrange equation by $\gamma_{m-1} = \epsilon^{m-1}$ gives
+\begin{equation}
+\begin{aligned}
+\nabla_2 E_{m-1}(X^{(m-1)}, X^{(m)}) + \epsilon\,\nabla_1 E_m(X^{(m)}, X^{(m+1)}) &= 0 \qquad (1\le m\le L-1), \\
+\nabla_2 E_{L-1}(X^{(L-1)}, X^{(L)}) + \frac{\lambda}{\epsilon^{L-1}}\nabla\mathcal{L}_{\mathrm{out}}(X^{(L)}) &= 0.
+\end{aligned}
+\label{mlp:eq:eqprop_rescaled}
+\end{equation}
+Hence as $\epsilon \to 0$, the free phase $\mathbf{X}^*(0;\epsilon) = \mathbf{X}_{\mathrm{ff}} + O(\epsilon)$ recovers the exact feedforward trajectory.
+\item[(b)] However, keeping the output nudge inside the linear regime $\|\Delta X^{(L)}\| \le \delta_{\max} \ll 1$ forces $\lambda_{\mathrm{eff}} := \lambda/\epsilon^{L-1} \le \delta_{\max}$, i.e.\ $\lambda = \lambda_{\mathrm{eff}}\epsilon^{L-1}$. By backward induction on Eq.~\eqref{mlp:eq:eqprop_rescaled}, layer $\ell$'s contrastive displacement scales as $\|\Delta X^{(\ell+1)}\| = \Theta(\lambda_{\mathrm{eff}}\epsilon^{L-1-\ell})$. Under finite numerical precision or solver tolerance $\delta_{\mathrm{num}}$ on settled states $\mathbf{X}^*(\pm\lambda)$, layer-$0$'s contrastive signal-to-noise ratio obeys
+\begin{equation}
+\mathrm{SNR}_0 = \Theta\!\left(\frac{\lambda_{\mathrm{eff}}\,\epsilon^{L-1}}{\delta_{\mathrm{num}}}\right),
+\qquad \mathrm{SNR}_0 \ge 1 \iff \epsilon \ge \left(\frac{\delta_{\mathrm{num}}}{\lambda_{\mathrm{eff}}}\right)^{\!1/(L-1)}.
+\label{mlp:eq:eqprop_snr}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+At $L=8$, $\lambda_{\mathrm{eff}} = 10^{-2}$ in float32 ($\delta_{\mathrm{num}} \approx 10^{-7}$), bidirectional $\epsilon = 1.0$ achieves relative error $1.33\times 10^{-4}$ ($\cos = +1.000000$), whereas $\epsilon = 0.2$ and $\epsilon = 0.1$ suffer \textbf{100\% bit-level annihilation} ($\mathrm{rel\_err} = 1.00$, $\cos = 0.0000$; independently confirmed in \cfg{verify\_gap\_attacks.py} Test~6). Thus the $\gamma_\ell = \epsilon^\ell$ feedforward trick is refuted at Transformer depth $L \ge 8$ in float32/bf16.
+
+\subsection{Unified Normalized Whole-Stack DAG (Attention + Probit-MLP + Probit Tree)}
+\label{mlp:subsec:unified_dag}
+
+\emph{Intuition.} In \emph{GLK} (Proposition~\Mref{thm:probabilistic_status}), local Gibbs attention weights $\beta_{ij}^{(\ell,h)} \propto \pi_{ij}^{(\ell,h)}\exp(-D_{ij}^{(\ell,h)}/\tau_h)$ come from an unnormalized local binary match event whose sum $Z_i(\mathbf{X}) = \sum_j \pi_{ij}\exp(-d_{ij}(\mathbf{X})/\tau_h)$ varies strongly with $\mathbf{X}$ (violating $\int p = 1$ by $1.31$ in \cfg{check\_gap\_attackB.py} NC-1A). Meanwhile, multi-head tied-key comparison records (\texttt{minimal\_agent\_model.tex}) double-count receiver prior uncertainty whenever query maps fail orthogonality $S_{Q,h}C_i S_{Q,g}^\top = 0$ (exact $0.3925$ vs.\ naive $0.5379$ in NC-1B) and inject auxiliary internal-record evidence $p(\{o^{(\ell)}=0\}\mid O_{\mathrm{in}})$ into the marginal likelihood.
+
+\begin{definition}[Normalized whole-stack $\GL(K)$ Attention + Factored Probit-MLP DAG]
+\label{mlp:def:unified_dag}
+\textup{[\emph{Proved} ($\int p \equiv 1$, zero double counting, zero unnormalized likelihood tempering).]} Fix boundary input $\mathbf{X}^{(0)} = \boldsymbol{\xi}^{(0)}$ (or proper prior $X_i^{(0)}\sim\Gauss(\nu_{\mathrm{in}},L_{\mathrm{in}})$ conditioned once on $O_{\mathrm{in},i}\mid X_i^{(0)}\sim\Gauss(X_i^{(0)},C_{\mathrm{in},i})$) and internal transition noise scale $\beta_{\mathrm{obs}} > 0$ defining $\widetilde{Q}_{\mathrm{att}}^{(\ell)} := \beta_{\mathrm{obs}} Q_{\mathrm{att}}^{(\ell)}$ and $\widetilde{Q}_Y^{(\ell)} := \beta_{\mathrm{obs}} Q_Y^{(\ell)}$ ($Q_{\mathrm{att}}^{(\ell)}, Q_Y^{(\ell)} \in \SPD(K)$ unscaled base metrics). For $\ell = 0,\dots,L-1$, declare the causally ordered DAG in reference coordinates $\Vref$:
+\begin{enumerate}
+\item \textbf{Horizontal $\GL(K)$ attention sub-layer ($\mathbf{X}^{(\ell)} \to \mathbf{J}^{(\ell)} \to \mathbf{X}^{(\ell,\mathrm{att})}$):} Normalized conditional source selectors (summing identically to $1$ for every $\mathbf{X}^{(\ell)}$),
+\begin{equation}
+p\bigl(J_i^{(\ell,h)} = j \mid \mathbf{X}^{(\ell)}\bigr) := \beta_{ij}^{(\ell,h)}(\mathbf{X}^{(\ell)})
+= \frac{\pi_{ij}^{(\ell,h)}\exp\!\bigl(-\tfrac{1}{2\tau_h^{(\ell)}}\|S_{Q,h}^{(\ell)}X_i^{(\ell)} - S_{K,h}^{(\ell)}X_j^{(\ell)}\|_2^2\bigr)}{\sum_{k\in\mathcal{N}_i}\pi_{ik}^{(\ell,h)}\exp\!\bigl(-\tfrac{1}{2\tau_h^{(\ell)}}\|S_{Q,h}^{(\ell)}X_i^{(\ell)} - S_{K,h}^{(\ell)}X_k^{(\ell)}\|_2^2\bigr)},
+\label{mlp:eq:dag_attn_sel}
+\end{equation}
+and Rao-Blackwellized Gaussian attention transition (with completely unconstrained asymmetric $(S_{Q,h}, S_{K,h}, T_h, O_h)$),
+\begin{equation}
+\begin{aligned}
+p\bigl(X_i^{(\ell,\mathrm{att})} \mid \mathbf{X}^{(\ell)}\bigr) &= \Gauss\!\left(X_i^{(\ell,\mathrm{att})};\; f_{\mathrm{att},i}^{(\ell)}(\mathbf{X}^{(\ell)}),\; \beta_{\mathrm{obs}} Q_{\mathrm{att}}^{(\ell)}\right), \\
+f_{\mathrm{att},i}^{(\ell)}(\mathbf{X}^{(\ell)}) &:= X_i^{(\ell)} + \sum_{h=1}^H\sum_{j\in\mathcal{N}_i}\beta_{ij}^{(\ell,h)}(\mathbf{X}^{(\ell)})\,O_h^{(\ell)}T_h^{(\ell)}X_j^{(\ell)}.
+\end{aligned}
+\label{mlp:eq:dag_attn_trans}
+\end{equation}
+\item \textbf{Vertical factored Probit-MLP sub-layer ($X_i^{(\ell,\mathrm{att})} \to (Z_i^{(\ell)}, S_i^{(\ell)}) \to X_i^{(\ell+1)}$):} Either latent Albert--Chib utilities $Z_{i,a}^{(\ell)} \mid X_i^{(\ell,\mathrm{att})} \sim \Gauss(k_a^{(\ell)\top}X_i^{(\ell,\mathrm{att})} + b_{1,a}^{(\ell)}, \tau_a^{(\ell)2})$ with $H_{i,a}^{(\ell)} = \relu(Z_{i,a}^{(\ell)})$ (Variant~A-ReLU) or $H_{i,a}^{(\ell)} = \mathbf{1}[Z_{i,a}^{(\ell)}>0](k_a^{(\ell)\top}X_i^{(\ell,\mathrm{att})} + b_{1,a}^{(\ell)})$ (Variant~A-GELU), or the Rao-Blackwellized Gaussian transition
+\begin{equation}
+\begin{aligned}
+p\bigl(X_i^{(\ell+1)} \mid X_i^{(\ell,\mathrm{att})}\bigr) &= \Gauss\!\left(X_i^{(\ell+1)};\; f_{\mathrm{mlp}}^{(\ell)}(X_i^{(\ell,\mathrm{att})}),\; \beta_{\mathrm{obs}} Q_Y^{(\ell)}\right), \\
+f_{\mathrm{mlp}}^{(\ell)}(x) &:= x + W_2^{(\ell)}H^{(\ell)}(x) + b_2^{(\ell)}.
+\end{aligned}
+\label{mlp:eq:dag_mlp_trans}
+\end{equation}
+\item \textbf{Untempered output readout ($\ell = L$):} Either categorical softmax readout $p(y_{\mathrm{out},i}\mid X_i^{(L)}) = \softmax(W_{\mathrm{dec}}X_i^{(L)} + b_{\mathrm{dec}})_{y_{\mathrm{out},i}}$ or a normalized depth-$D$ Albert--Chib probit vocabulary tree $P(y_{\mathrm{out},i}=v\mid X_i^{(L)}) = \prod_{n\in\mathrm{path}(v)}\Phi(d_{nv}(a_n^\top X_i^{(L)} + b_n))$ ($\sum_v P(v\mid X_i^{(L)})\equiv 1$ identically).
+\end{enumerate}
+\end{definition}
+
+Because every conditional factor integrates to $1$ along the topological order $\mathbf{X}^{(0)} \to \mathbf{X}^{(0,\mathrm{att})} \to \mathbf{X}^{(1)} \to \dots \to \mathbf{X}^{(L)} \to \mathbf{Y}_{\mathrm{out}}$, the joint density integrates to $1$ identically. Notice the key conceptual insight: scaling the internal transition noise $\widetilde{Q}^{(\ell)} = \beta_{\mathrm{obs}} Q^{(\ell)}$ while keeping the output likelihood \emph{untempered} eliminates the unnormalized likelihood-tempering hack $p(y\mid x)^{\beta_{\mathrm{obs}}}$ often invoked in predictive coding! (Note also that the discrete $J$-mixture transition $\sum_j \beta_{ij}\Gauss(\mu_{ij}, \widetilde{Q}_{\mathrm{att}})$ and the Rao-Blackwellized transition Eq.~\eqref{mlp:eq:dag_attn_trans} are distinct normalized models separated by a Jensen gap of $-0.2505$ in \cfg{check\_gap\_attackB.py} Check~1.3.)
+
+\subsection{Rank~\#1: Displacement-Stored Whole-Stack Predictive Coding and Hybrid B+A}
+\label{mlp:subsec:attackB_pc}
+
+\emph{Intuition.} Predictive coding \citep{rao1999predictive,bogacz2017tutorial,Whittington2017PCBackprop,Millidge2022PCBackprop,Song2020PC,Pinchetti2022,Song2024Prospective} minimizes the negative log-joint (point-mass / Laplace VFE) of Definition~\ref{mlp:def:unified_dag} over all hidden layer states $\mathbf{x} = (\mathbf{x}^{(0,\mathrm{att})}, \mathbf{x}^{(1)}, \dots, \mathbf{x}^{(L)})$:
+\begin{equation}
+\mathcal{F}_{\mathrm{PC}}(\mathbf{x};\Theta)
+= \frac{1}{2\beta_{\mathrm{obs}}}\sum_{\ell=0}^{L-1}\sum_{i=0}^{N-1}\!\left(\varepsilon_{\mathrm{att},i}^{(\ell)\top}Q_{\mathrm{att}}^{(\ell)-1}\varepsilon_{\mathrm{att},i}^{(\ell)} + \varepsilon_{\mathrm{mlp},i}^{(\ell)\top}Q_Y^{(\ell)-1}\varepsilon_{\mathrm{mlp},i}^{(\ell)}\right) + \mathcal{L}_{\mathrm{out}}(\mathbf{x}^{(L)}, \mathbf{y}_{\mathrm{out}}) + \mathrm{const}(\widetilde{Q}),
+\label{mlp:eq:f_pc}
+\end{equation}
+where $\varepsilon_{\mathrm{att},i}^{(\ell)} = x_i^{(\ell,\mathrm{att})} - f_{\mathrm{att},i}^{(\ell)}(\mathbf{x}^{(\ell)})$ and $\varepsilon_{\mathrm{mlp},i}^{(\ell)} = x_i^{(\ell+1)} - f_{\mathrm{mlp}}^{(\ell)}(x_i^{(\ell,\mathrm{att})})$. Define the $O(1)$ scaled precision-weighted errors $\tilde{\varepsilon}_{\mathrm{att},i}^{(\ell)} := \beta_{\mathrm{obs}}^{-1}Q_{\mathrm{att}}^{(\ell)-1}\varepsilon_{\mathrm{att},i}^{(\ell)}$ and $\tilde{\varepsilon}_{\mathrm{mlp},i}^{(\ell)} := \beta_{\mathrm{obs}}^{-1}Q_Y^{(\ell)-1}\varepsilon_{\mathrm{mlp},i}^{(\ell)}$.
+
+\begin{theorem}[Whole-stack Laplace PC: local E/M-steps, Envelope theorem, and $O(\beta_{\mathrm{obs}})$ backprop equivalence]
+\label{mlp:thm:pc_stack}
+\textup{[\emph{Proved}, \emph{computed}.]}
+\begin{enumerate}
+\item[(1)] \textbf{Strictly local E-step equations (monotonic $\mathcal{F}_{\mathrm{PC}}$ descent):}
+\begin{equation}
+\begin{aligned}
+\nabla_{x_i^{(L)}}\mathcal{F}_{\mathrm{PC}} &= \tilde{\varepsilon}_{\mathrm{mlp},i}^{(L-1)} + \nabla_{x_i^{(L)}}\mathcal{L}_{\mathrm{out}}, \\
+\nabla_{x_i^{(\ell,\mathrm{att})}}\mathcal{F}_{\mathrm{PC}} &= \tilde{\varepsilon}_{\mathrm{att},i}^{(\ell)} - \Bigl(I_K + W_1^{(\ell)\top}\diag\bigl(\phi'(a_i^{(\ell)})\bigr)W_2^{(\ell)\top}\Bigr)\tilde{\varepsilon}_{\mathrm{mlp},i}^{(\ell)}, \\
+\nabla_{x_i^{(\ell)}}\mathcal{F}_{\mathrm{PC}} &= \tilde{\varepsilon}_{\mathrm{mlp},i}^{(\ell-1)} - \sum_{k=0}^{N-1}\left(\frac{\partial f_{\mathrm{att},k}^{(\ell)}(\mathbf{x}^{(\ell)})}{\partial x_i^{(\ell)}}\right)^\top \tilde{\varepsilon}_{\mathrm{att},k}^{(\ell)} \qquad (\ell=1,\dots,L-1).
+\end{aligned}
+\label{mlp:eq:pc_estep}
+\end{equation}
+\item[(2)] \textbf{Strictly local non-vanishing M-steps (zero reverse-mode autograd through inference):} At settled states $\mathbf{x}^*(\beta_{\mathrm{obs}})$,
+\begin{equation}
+\begin{aligned}
+\nabla_{W_2^{(\ell)}}\mathcal{F}_{\mathrm{PC}}\big|_{\mathbf{x}^*} &= -\sum_{i=0}^{N-1}\tilde{\varepsilon}_{\mathrm{mlp},i}^{(\ell)}H_i^{(\ell)\top}, \\
+\nabla_{W_1^{(\ell)}}\mathcal{F}_{\mathrm{PC}}\big|_{\mathbf{x}^*} &= -\sum_{i=0}^{N-1}\Bigl(\phi'(a_i^{(\ell)})\odot\bigl(W_2^{(\ell)\top}\tilde{\varepsilon}_{\mathrm{mlp},i}^{(\ell)}\bigr)\Bigr)x_i^{(\ell,\mathrm{att})\top}, \\
+\nabla_{O_h^{(\ell)}}\mathcal{F}_{\mathrm{PC}}\big|_{\mathbf{x}^*} &= -\sum_{i=0}^{N-1}\tilde{\varepsilon}_{\mathrm{att},i}^{(\ell)}\!\left(\sum_{j\in\mathcal{N}_i}\beta_{ij}^{(\ell,h)}T_h^{(\ell)}x_j^{(\ell)}\right)^{\!\top}, \\
+\nabla_{T_h^{(\ell)}}\mathcal{F}_{\mathrm{PC}}\big|_{\mathbf{x}^*} &= -\sum_{i=0}^{N-1}\bigl(O_h^{(\ell)\top}\tilde{\varepsilon}_{\mathrm{att},i}^{(\ell)}\bigr)\!\left(\sum_{j\in\mathcal{N}_i}\beta_{ij}^{(\ell,h)}x_j^{(\ell)}\right)^{\!\top},
+\end{aligned}
+\label{mlp:eq:pc_mstep}
+\end{equation}
+with analogous layer-local expressions for $(S_{Q,h}^{(\ell)}, S_{K,h}^{(\ell)}, b_1^{(\ell)}, b_2^{(\ell)})$.
+\item[(3)] \textbf{Envelope theorem (finite $\beta_{\mathrm{obs}} > 0$) and exact $O(\beta_{\mathrm{obs}})$ backprop equivalence ($\beta_{\mathrm{obs}}\to 0^+$):} At any equilibrium $\nabla_{\mathbf{x}}\mathcal{F}_{\mathrm{PC}}(\mathbf{x}^*) = 0$, $\nabla_\theta\mathcal{F}_{\mathrm{PC}}(\mathbf{x}^*;\Theta) = \frac{d}{d\theta}[\min_{\mathbf{x}}\mathcal{F}_{\mathrm{PC}}(\mathbf{x};\Theta)]$ identically. Because $I - D_{\mathbf{x}}\mathbf{F}(\mathbf{x}_{\mathrm{ff}})$ is unit-diagonal block lower-triangular (invertible with $\det = 1$), the scaled Hessian $\nabla^2_{\mathbf{x}}(\beta_{\mathrm{obs}}\mathcal{F}_{\mathrm{PC}})(\mathbf{x}_{\mathrm{ff}}) = (I - D_{\mathbf{x}}\mathbf{F})^\top Q^{-1}(I - D_{\mathbf{x}}\mathbf{F}) + \beta_{\mathrm{obs}}\nabla^2\mathcal{L}_{\mathrm{out}}$ is strictly SPD for all small $\beta_{\mathrm{obs}} > 0$. By the Implicit Function Theorem, $\mathbf{x}^*(\beta_{\mathrm{obs}}) = \mathbf{x}_{\mathrm{ff}} + O(\beta_{\mathrm{obs}})$, $-\tilde{\boldsymbol{\varepsilon}} = \nabla_{\mathbf{x}}\mathcal{L}_{\mathrm{out}}(\mathbf{x}_{\mathrm{ff}}^{(L)}) + O(\beta_{\mathrm{obs}})$, and for \emph{every} parameter $\theta \in \Theta$,
+\begin{equation}
+\nabla_\theta\mathcal{F}_{\mathrm{PC}}(\mathbf{x}^*(\beta_{\mathrm{obs}});\Theta)
+= \nabla_\theta\mathcal{L}_{\mathrm{out}}(\mathbf{x}_{\mathrm{ff}}^{(L)}(\Theta), \mathbf{y}_{\mathrm{out}}) + O(\beta_{\mathrm{obs}}).
+\label{mlp:eq:pc_bp}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct differentiation of Eq.~\eqref{mlp:eq:f_pc} gives Eqs.~\eqref{mlp:eq:pc_estep}--\eqref{mlp:eq:pc_mstep}. In stacked notation, stationarity reads $(I - D_{\mathbf{x}}\mathbf{F}(\mathbf{x}^*))^\top\tilde{\boldsymbol{\varepsilon}} + \nabla_{\mathbf{x}}\mathcal{L}_{\mathrm{out}}(\mathbf{x}^*) = 0$ and $\mathbf{x}^* - \mathbf{F}(\mathbf{x}^*) = \beta_{\mathrm{obs}} Q\tilde{\boldsymbol{\varepsilon}}$. Since $I - D_{\mathbf{x}}\mathbf{F}$ is unit-diagonal block lower-triangular, $\tilde{\boldsymbol{\varepsilon}} = -(I - D_{\mathbf{x}}\mathbf{F})^{-\top}\nabla_{\mathbf{x}}\mathcal{L}_{\mathrm{out}} = O(1)$, so $\mathbf{x}^* - \mathbf{F}(\mathbf{x}^*) = O(\beta_{\mathrm{obs}})$. Applying the Implicit Function Theorem to $G(\mathbf{x},\beta_{\mathrm{obs}}) = \mathbf{x} - \mathbf{F}(\mathbf{x}) - \beta_{\mathrm{obs}}Q\tilde{\boldsymbol{\varepsilon}}(\mathbf{x}) = 0$ at $(\mathbf{x}_{\mathrm{ff}}, 0)$ gives $\mathbf{x}^*(\beta_{\mathrm{obs}}) = \mathbf{x}_{\mathrm{ff}} + O(\beta_{\mathrm{obs}})$, matching the reverse-mode adjoint recursion to $O(\beta_{\mathrm{obs}})$ and proving Eq.~\eqref{mlp:eq:pc_bp}.
+\end{proof}
+
+\paragraph{Two practical fixes making Hybrid B+A Rank~\#1.}
+In a naive implementation of Theorem~\ref{mlp:thm:pc_stack}, two scaling failures appear (Appendix~\ref{mlp:app:checks}, \cfg{check\_gap\_attackB.py} Test~5): (i)~the E-step Hessian condition number $\kappa$ grows $132\times$ from $L=2$ ($49.6$) to $L=8$ ($6{,}560$), making naive gradient descent slow; and (ii)~storing settled states $\mathbf{x}^*$ in float32 before subtracting $\varepsilon = x^* - \hat{x}$ suffers catastrophic cancellation at $\beta_{\mathrm{obs}} = 10^{-6}$ (relative error $0.321$). Both are cured cleanly:
+\begin{enumerate}
+\item \textbf{Displacement storage ($\Delta\mathbf{x} := \mathbf{x} - \mathbf{x}_{\mathrm{ff}} = O(\beta_{\mathrm{obs}})$):} Storing and relaxing $\Delta\mathbf{x}$ directly eliminates subtracting two $O(1)$ floats, cutting float32 error at $\beta_{\mathrm{obs}} = 10^{-6}$ by \textbf{$4{,}027\times$} ($1.81\times 10^{-2} \to 4.48\times 10^{-6}$; \cfg{verify\_gap\_attacks.py} Test~4b)!
+\item \textbf{Backward Gauss--Seidel preconditioning:} Sweeping Eq.~\eqref{mlp:eq:pc_estep} from $\ell = L$ down to $\ell = 0$ exploits the block-triangular structure of $(I - D_{\mathbf{x}}\mathbf{F})^\top$, solving the linearized E-step in a single sweep and bypassing the $\kappa(L)$ conditioning bottleneck.
+\end{enumerate}
+Note honestly that Eq.~\eqref{mlp:eq:pc_estep} still uses local transposed weights $(W_2^{(\ell)\top}, O_h^{(\ell)\top})$ at error nodes---it eliminates global autograd tapes and provides a single global VFE, but is not weight-transport-free.
+
+\subsection{Depth-Chain Hierarchical RTS-EP and Repaired Albert--Chib Local EM (Attack~A)}
+\label{mlp:subsec:attackA_em}
+
+\emph{Intuition.} In \texttt{VFE\_3.0}, the only executed backprop-free local-learning benchmark (\texttt{local\_learner\_findings.md}) trained a temporal linear-Gaussian state-space model with a depth-8 Albert--Chib probit vocabulary tree \citep{AlbertChib1993}, windowed Rauch--Tung--Striebel (RTS) smoothing \citep{Rauch1965RTS}, and stepwise EM \citep{CappeMoulines2009}, reaching $90.6\%$--$100.3\%$ of backpropagation's held-out gain at $d \in \{8,16,32,64\}$ and sharing backpropagation's fixed point. Lifting that architecture from time $t$ to \emph{depth} $\ell = 0,\dots,L-1$ for nonlinear factored MLPs (\texttt{Variant~A-ReLU} and \texttt{Variant~A-GELU} in Definition~\ref{mlp:def:unified_dag}) retains exact lag-one covariances $\Cov_Q(X^{(\ell+1)}, X^{(\ell)})$---avoiding Theorem~\ref{mlp:thm:vmp_crosscov}'s $O(1)$ bias---while exposing exact nonlinear piecewise-Gaussian conditionals and two subtle defects that we present in their audited repaired form.
+
+\begin{theorem}[Exact 1D nonlinear backward conditionals, closed-form local M-steps, and repaired A-GELU ECM]
+\label{mlp:thm:attackA_em}
+\textup{[\emph{Proved}, \emph{computed}; includes repaired P5~D1 and P5~D2.]} Fix layer $\ell$ (suppress superscript $\ell$), write $\Delta X := X' - X$, $u_a := k_a^\top X + b_{1,a}$, $r_{-a} := \Delta X - b_2 - \sum_{b\neq a} v_b H_b$, $\alpha_a := v_a^\top Q_Y^{-1}v_a \ge 0$, $\beta_a := v_a^\top Q_Y^{-1} r_{-a}$, $\widetilde{X} := [X; 1]$, $\widetilde{H} := [H; 1]$, $\widetilde{W}_2 := [W_2, b_2]$, and $\widetilde{W}_1 := [W_1, b_1]$.
+\begin{enumerate}
+\item[(1)] \textbf{Exact 1D backward conditionals (piecewise-Gaussian A-ReLU and Bernoulli+AC A-GELU):}
+\begin{itemize}
+\item For \emph{Variant~A-ReLU} ($H_a = \relu(Z_a)$), splitting $\R = (-\infty,0]\cup(0,\infty)$ gives an exact $2$-component piecewise-Gaussian mixture:
+\begin{equation}
+p(Z_a \mid X, X', Z_{-a}) = (1-\pi_{a,\mathrm{on}})\,\TN_{(-\infty,0]}(u_a, \tau_a^2) + \pi_{a,\mathrm{on}}\,\TN_{(0,\infty)}(\tilde\mu_a, \tilde\sigma_a^2),
+\label{mlp:eq:piecewise_gauss}
+\end{equation}
+where $\tilde\sigma_a^2 = \frac{\tau_a^2}{1+\tau_a^2\alpha_a}$, $\tilde\mu_a = \tilde\sigma_a^2(\frac{u_a}{\tau_a^2}+\beta_a)$, and
+\[
+\pi_{a,\mathrm{on}} = \sigma\!\left(\log\frac{\tilde\sigma_a}{\tau_a} + \frac{\tilde\mu_a^2}{2\tilde\sigma_a^2} - \frac{u_a^2}{2\tau_a^2} + \log\Phi\!\left(\frac{\tilde\mu_a}{\tilde\sigma_a}\right) - \log\Phi\!\left(-\frac{u_a}{\tau_a}\right)\right).
+\]
+Its moments $\E[H_a] = \pi_{a,\mathrm{on}}(\tilde\mu_a + \tilde\sigma_a\lambda_{\mathrm{on}})$, $\E[H_a^2] = \pi_{a,\mathrm{on}}(\tilde\mu_a^2 + \tilde\sigma_a^2 + \tilde\sigma_a\tilde\mu_a\lambda_{\mathrm{on}})$, $\E[Z_a] = \E[H_a] + (1-\pi_{a,\mathrm{on}})(u_a - \tau_a\lambda_{\mathrm{off}})$ (with inverse Mills ratios $\lambda_{\mathrm{on}},\lambda_{\mathrm{off}}$) and entropy are exact closed form (err $4.44\times 10^{-16}$ vs.\ adaptive quadrature).
+\item For \emph{Variant~A-GELU} ($S_a = \mathbf{1}[Z_a>0]$, $H_a = S_a u_a$), the exact conditional splits cleanly into a Bernoulli switch followed by Albert--Chib truncated normal:
+\begin{equation}
+\begin{aligned}
+p(S_a = 1 \mid X, X', S_{-a}) &= \sigma\!\left(\log\frac{\Phi(u_a/\tau_a)}{\Phi(-u_a/\tau_a)} + u_a\beta_a - \frac{1}{2}u_a^2\alpha_a\right), \\
+Z_a\mid S_a, X &\sim \TN_{\sign(2S_a-1)}(u_a,\tau_a^2).
+\end{aligned}
+\label{mlp:eq:agelu_cond}
+\end{equation}
+\end{itemize}
+\item[(2)] \textbf{Closed-form layer-local M-steps and repaired A-GELU $W_1$ ECM equation:} Under any depth-chain posterior $Q$, the write M-step (both variants) is the closed-form regression
+\begin{equation}
+\widetilde{W}_2^\star = \E_Q[\Delta X\,\widetilde{H}^\top]\bigl(\E_Q[\widetilde{H}\widetilde{H}^\top]\bigr)^{-1},
+\qquad Q_Y^\star = \E_Q[\Delta X\,\Delta X^\top] - \widetilde{W}_2^\star\E_Q[\widetilde{H}\Delta X^\top] \succ 0.
+\label{mlp:eq:attackA_W2}
+\end{equation}
+For Variant~A-ReLU, $\widetilde{W}_1^\star = \E_Q[Z\widetilde{X}^\top](\E_Q[\widetilde{X}\widetilde{X}^\top])^{-1}$. For Variant~A-GELU, because $p(Z_a\mid X)$ applies on \emph{both} $S_a=0$ and $S_a=1$ branches while $H_a = S_a\widetilde{k}_a^\top\widetilde{X}$ enters $p(X'\mid X,S)$ only on $S_a=1$, minimizing $-\E_Q[\log p(Z\mid X) + \log p(X'\mid X,S)]$ over $\widetilde{W}_1 = [\widetilde{k}_1^\top;\dots;\widetilde{k}_M^\top]$ yields the \textbf{repaired ECM normal equations} \citep{MengRubin1993ECM} (pulling $\tau_a^{-2}\E_Q[\widetilde{X}\widetilde{X}^\top]$ strictly \emph{outside} the $S_a S_b$ sum, fixing P5~D1):
+\begin{equation}
+\begin{aligned}
+\tau_a^{-2}\E_Q\bigl[\widetilde{X}\widetilde{X}^\top\bigr]\widetilde{k}_a^\star
+&+ \sum_{b=1}^M \bigl(v_a^\top Q_Y^{-1}v_b\bigr)\E_Q\bigl[S_a S_b\widetilde{X}\widetilde{X}^\top\bigr]\widetilde{k}_b^\star \\
+&= \tau_a^{-2}\E_Q[Z_a\widetilde{X}] + \E_Q\bigl[S_a\bigl(v_a^\top Q_Y^{-1}(\Delta X - b_2)\bigr)\widetilde{X}\bigr].
+\end{aligned}
+\label{mlp:eq:attackA_W1_repaired}
+\end{equation}
+Because $\tau_a^{-2}\E_Q[\widetilde{X}\widetilde{X}^\top] \succ 0$ is always positive definite even when $S_a \equiv 0$, Eq.~\eqref{mlp:eq:attackA_W1_repaired} is unconditionally invertible (verified FD stationarity $4.44\times 10^{-10}$ vs.\ $0.4242$ error and singular matrix if $\tau_a^{-2}$ is erroneously placed inside the $S_a S_b$ sum; \cfg{verify\_gap\_attacks.py} Test~1).
+\item[(3)] \textbf{Fisher's identity, nonlinear smoother bias, and repaired unscaled-$Q_{\mathrm{bar}}$ rescue of EM freezing:}
+At the exact posterior $Q^*$, Fisher's identity $\nabla_\Theta\log p(Y_{\mathrm{out}}\mid O_{\mathrm{in}}) = -\nabla_\Theta\mathcal{F}_{\mathrm{stack}}[Q^*;\Theta]$ holds identically across all layers (err $\le 1.07\times 10^{-9}$ at $L=2,3$). Structured-MF EM ($q(X^{(0:L)})\prod_{\ell,a}q(Z_a^{(\ell)})$, using exact $O(LK^3)$ block-tridiagonal RTS smoothing for $q(X^{(0:L)})$) guarantees strict monotonic ELBO ascent \citep{Neal1998}, \emph{but} drops $\Cov(X,Z)$ (gradient bias $0.523$ vs.\ exact orthant oracle), while linearized ADF-RTS collapses bimodality (bias $0.359$). Furthermore, by Dempster--Laird--Rubin \citep{Dempster1977} and Meng \citep{Meng1994EMRate}, the layer-$\ell$ plain-EM contraction rate for $Q_Y^{(\ell)} = \sigma_Y^2 Q_{\mathrm{bar}}^{(\ell)}$ and per-layer Jacobian scale $\gamma$ is
+\begin{equation}
+1 - \rho_{\mathrm{EM}}^{(\ell)} = \frac{\sigma_Y^2\,\gamma^{2(L-1-\ell)}}{R_{\mathrm{out}} + \sigma_Y^2\sum_{k=0}^{L-1}\gamma^{2k}},
+\label{mlp:eq:meng_rubin}
+\end{equation}
+which slows exponentially in $L$ for $\gamma < 1$ ($8.7\times$ from $L=2$ to $L=8$) and \emph{freezes linearly as $O(\sigma_Y^2)\to 0$}. \textbf{Repaired Rescue (fixing P5~D2):} Raising the Fisher score $g_{W_2}^{(\ell)} = Q_Y^{(\ell)-1}\E_Q[\varepsilon_Y^{(\ell)}H^{(\ell)\top}]$ by the \emph{unscaled base metric} $Q_{\mathrm{bar}}^{(\ell)} = \sigma_Y^{-2}Q_Y^{(\ell)}$ (NOT vanishing $Q_Y^{(\ell)} = \sigma_Y^2 Q_{\mathrm{bar}}^{(\ell)}$, which cancels $Q_Y^{-1}$ and re-freezes EM at error $1.334$!) gives
+\begin{equation}
+\delta W_2^{(\ell)} = \eta\,Q_{\mathrm{bar}}^{(\ell)} g_{W_2}^{(\ell)} = \frac{\eta}{\sigma_Y^2}\,\E_Q\bigl[\varepsilon_Y^{(\ell)}H^{(\ell)\top}\bigr],
+\label{mlp:eq:attackA_qbar_rescue}
+\end{equation}
+simultaneously curing EM freezing ($1.334 \to 9.51\times 10^{-6}$ in 60 steps at $\sigma_Y^2=0.01$) and preserving exact full-$\GL(K)$ rebasing ($1.33\times 10^{-15}$; \cfg{verify\_gap\_attacks.py} Test~2)!
+\end{enumerate}
+\end{theorem}
+
+\subsection{Best Zero-Weight-Transport: Cotangent-Bundle Adjoints and Repaired Block-Level Covariant DRL-DTP (Attack~D)}
+\label{mlp:subsec:attackD_dtp}
+
+\emph{Intuition.} Both Predictive Coding (Section~\ref{mlp:subsec:attackB_pc}) and RTS Smoothing (Section~\ref{mlp:subsec:attackA_em}) still transport transposed forward weights ($W_2^\top, O_h^\top$) on backward error pathways. Can a $\GL(K)^N$-covariant Transformer learn $W_2^{(\ell)}$ with \textbf{zero weight transport}? We first show that exact backpropagation is intrinsically contragredient covector transport on the dual bundle $E^*$, and then analyze block-level Difference Target Propagation (DTP) \citep{Lee2015DTP,Meulemans2020GNT} on the square residual stream $\R^K \to \R^K$---explicitly repairing a batch-heterogeneous Mahalanobis ascent bug (P5~D4).
+
+\begin{theorem}[Cotangent-bundle adjoint covariance and repaired block-level covariant DRL-DTP]
+\label{mlp:thm:cotangent_dtp}
+\textup{[\emph{Proved}, \emph{computed}; includes repaired P5~D4.]}
+\begin{enumerate}
+\item[(1)] \textbf{Exact backpropagation is contragredient covector transport on $E^*$:} Define local adjoints $\psi_i^{(\ell)} := \nabla_{\mu_i^{(\ell)}}\mathcal{L}\in E_i^*$ and $\Pi_i^{(\ell)} := \nabla_{\Sigma_i^{(\ell)}}\mathcal{L}\in\Sym(E_i^*)$, with reference pullbacks $\tilde{\psi}_i^{(\ell)} = U_i^\top\psi_i^{(\ell)}\in\Vref^*$ and $\widetilde{\Pi}_i^{(\ell)} = U_i^\top\Pi_i^{(\ell)}U_i$. For \cfg{probit\_cov\_gelu}, exact sensitivities with respect to $(m_{i,a}, s_{i,a}^2)$ are
+\begin{equation}
+\alpha_{i,a} = \frac{\partial\bar{h}_{i,a}}{\partial m_{i,a}} = \Phi(z_{i,a}) + \frac{m_{i,a}\tau_a^2}{\sigma_{i,a}^3}\phi(z_{i,a}),
+\qquad
+\gamma_{i,a} = \frac{\partial\bar{h}_{i,a}}{\partial(s_{i,a}^2)} = \frac{\phi(z_{i,a})}{2\sigma_{i,a}^3}\!\left(\sigma_{i,a}^2 + \tau_a^2 - \frac{m_{i,a}^2\tau_a^2}{\sigma_{i,a}^2}\right).
+\label{mlp:eq:probit_adjoints}
+\end{equation}
+Under passive site action $g_i \in \GL(K)^N$, local adjoints transform contragrediently ($\psi_i^{(\ell)} \mapsto g_i^{-\top}\psi_i^{(\ell)}$, $\Pi_i^{(\ell)} \mapsto g_i^{-\top}\Pi_i^{(\ell)}g_i^{-1}$), backward attention links transform as dual endpoints $\Theta_{ij}^{\ell,*} := (\Theta_{ij}^{(\ell)})^\top \mapsto g_j^{-\top}\Theta_{ij}^{\ell,*}g_i^\top$, and $(\tilde{\psi}_i^{(\ell)}, \widetilde{\Pi}_i^{(\ell)}, \nabla_{W_1}\mathcal{L}, \nabla_{W_2}\mathcal{L})$ are strictly passive-invariant (err $\le 5.9\times 10^{-15}$).
+\item[(2)] \textbf{Block-level overcomplete ($M > K$) DRL-DTP (zero weight transport):} Even when internal hidden width is overcomplete ($M = 4K > K$, where tall $W_1 \in \R^{M\times K}$ has no right inverse), the residual block $f_\ell: \R^K \to \R^K$ has \emph{square} generically invertible Jacobian $J_\ell = I_K + W_2^{(\ell)}\diag(\alpha^{(\ell)})W_1^{(\ell)}$. Equip each layer with a frame-conjugated reverse meta-agent decoder $g_\ell^{\mathrm{cov}}(\mu; U_i) = U_i g_{\ell,\mathrm{ref}}(U_i^{-1}\mu)$ trained strictly locally by Meulemans et al.'s Difference Reconstruction Loss (DRL) $\E_\epsilon[\|(g_\ell(f_\ell(\xi+\epsilon)) - g_\ell(f_\ell(\xi))) - \epsilon\|_2^2]$ \citep{Meulemans2020GNT}, so $G_\ell := D g_{\ell,\mathrm{ref}} \to J_\ell^{-1}$ with zero weight transport. Converting the terminal covector \emph{once} at layer $L$ into a contravariant target displacement $\Delta t_i^{(L)} := -\eta_t \bar{C}^{(L)}\tilde{\psi}_i^{(L)} \in \Vref$ and propagating $t_i^{(\ell)} = \xi_i^{(\ell)} + g_{\ell,\mathrm{ref}}(t_i^{(\ell+1)}) - g_{\ell,\mathrm{ref}}(\xi_i^{(\ell+1)})$ yields $\Delta t_i^{(\ell)} = G_\ell\Delta t_i^{(\ell+1)} + O(\eta_t^2)$, exact Gauss--Newton state descent $\langle-\tilde{\psi}^{(\ell)}, \Delta t^{(\ell)}\rangle = \eta_t\tilde{\psi}^{(\ell+1)\top}(J_\ell G_\ell)\bar{C}\tilde{\psi}^{(\ell+1)} > 0$, and strong deep alignment even at $L=4, M=4K=16$ (learned DRL-DTP bottom-layer $W_2^{(0)}$ cosine alignment $0.9134$ vs.\ DFA's random-init $0.0155$; \cfg{verify\_gap\_attacks.py} Test~8). \emph{(Caveat: for anisotropic parameter Gram matrices $B B^\top$ and ill-conditioned non-orthogonal $J_\ell$, exact GNT can still ascend the loss: $\lambda_{\min}(\Sym(JBB^\top J^{-1})) = -4.47 < 0$ for shear $J = \bigl(\begin{smallmatrix}1&10\\0&1\end{smallmatrix}\bigr)$.)}
+\item[(3)] \textbf{Automatic contravariant $\GL(K)$ covariance and repaired shared-$\bar{C}^{(\ell+1)}$ Mahalanobis target loss:} Because $\Delta t_i^{(\ell+1)} \in \Vref$ is contravariant ($\Delta t_i \mapsto h\Delta t_i$), the raw local update $\delta W_2^{(\ell),\mathrm{DTP}} := +\eta\sum_{i=0}^{N-1}\Delta t_i^{(\ell+1)}H_i^{(\ell)\top}$ is \emph{automatically full-$\GL(K)$ covariant} ($\delta W_2^{\mathrm{DTP}} \mapsto h\delta W_2^{\mathrm{DTP}}$, err $1.17\times 10^{-15}$). Crucially, it is a guaranteed descent direction on the \textbf{repaired shared-metric Mahalanobis local target loss} (fixing P5~D4),
+\begin{equation}
+\begin{aligned}
+\mathcal{L}_{\mathrm{loc},\ell}^{\mathrm{shared}} &:= \frac{1}{2}\sum_{i=0}^{N-1}\bigl(f_\ell(\xi_i^{(\ell)}) - t_i^{(\ell+1)}\bigr)^\top \bigl(\bar{C}^{(\ell+1)}\bigr)^{-1}\bigl(f_\ell(\xi_i^{(\ell)}) - t_i^{(\ell+1)}\bigr), \\
+\bar{C}^{(\ell+1)} &:= \frac{1}{N}\sum_{i=0}^{N-1} C_i^{(\ell+1)} \succ 0,
+\end{aligned}
+\label{mlp:eq:dtp_shared_mahal}
+\end{equation}
+with $\langle\nabla_{W_2}\mathcal{L}_{\mathrm{loc},\ell}^{\mathrm{shared}}, \delta W_2^{\mathrm{DTP}}\rangle = -\eta\,\tr\bigl((\nabla_{W_2}\mathcal{L})^\top \bar{C}^{(\ell+1)}(\nabla_{W_2}\mathcal{L})\bigr) < 0$ identically!
+\end{enumerate}
+\end{theorem}
+
+\begin{example}[$N=2$ heterogeneous-$C_i$ DTP ascent witness (why shared $\bar{C}$ is mandatory)]
+\label{mlp:ex:dtp_ascent}
+Suppose instead one defines the token-wise Mahalanobis loss $\mathcal{L}_{\mathrm{loc}}^{\mathrm{tok}} = \frac{1}{2}\sum_{i=0}^1 \Delta\xi_i^\top C_i^{-1}\Delta\xi_i$ with $K=2$, $M=1$, $H_0=H_1=1$, $C_0 = \diag(1, 100)$, $C_1 = \diag(100, 1)$, and target residuals $\Delta t_0 = (0, 10)^\top$, $\Delta t_1 = (1, -1)^\top$ (so $\Delta\xi_i = -\Delta t_i$, reproducing \cfg{verify\_gap\_attacks.py} Test~7). Then $\delta W_2^{\mathrm{DTP}} = \Delta t_0 + \Delta t_1 = (1, 9)^\top$, whereas $\nabla_{W_2}\mathcal{L}_{\mathrm{loc}}^{\mathrm{tok}} = -C_0^{-1}\Delta t_0 - C_1^{-1}\Delta t_1 = (-0.01, +0.90)^\top$! Their inner product is $\langle\nabla_{W_2}\mathcal{L}_{\mathrm{loc}}^{\mathrm{tok}}, \delta W_2^{\mathrm{DTP}}\rangle = -0.01 + 8.10 = +8.0900 > 0$---\emph{strictly ascending} $\mathcal{L}_{\mathrm{loc}}^{\mathrm{tok}}$, whereas on the repaired shared-$\bar{C}$ loss Eq.~\eqref{mlp:eq:dtp_shared_mahal} ($\bar{C} = \diag(50.5, 50.5)$) the inner product is $-82/50.5 = -1.6238 < 0$ (guaranteed descent)!
+\end{example}
+
+\subsection{Bidirectional Single-Energy Two-Field EqProp and Multi-Temperature Nested VFE (Attack~C)}
+\label{mlp:subsec:attackC_eqprop}
+
+\emph{Intuition.} Equilibrium Propagation \citep{ScellierBengio2017,Laborieux2021EqProp} eliminates backward graphs by contrasting two settled equilibria $\mathbf{X}^*(+\lambda)$ and $\mathbf{X}^*(-\lambda)$ of a single scalar energy $\mathcal{F}_{\mathrm{stack}}(\mathbf{X})$. On a feedforward prior-handoff cascade, the EqProp theorem fails because no single global energy exists. Lifting Proposition~\ref{mlp:prop:two_field_bath} to depth $L$ with a $\GL(K)$-invariant pairing $u_i^{(\ell)} = W_1^{(\ell)}X_i^{(\ell)} + W_2^{(\ell)\top}Q_Y^{(\ell)-1}X_i^{(\ell+1)} + b_1^{(\ell)}$, a Gaussian mass gap $\kappa_0 > 0$ (preventing $O(L^{-2})$ chain-Laplacian softening $\lambda_{\min} = 4\sin^2(\frac{\pi}{2(2L+1)})$, which turned $H_0$ indefinite at $L=3$ with $\kappa_0=0$: $\lambda_{\min} = -0.0871 \to +0.2834$ at $\kappa_0=0.6$), and cross-layer causal squared-distance Hopfield attention (since same-layer causal energy attention is impossible by Schwarz symmetry, leaking $1.35\times 10^{-2}$ from future to past!) resolves the premise failure---with an exact multi-temperature framing (P5~D3).
+
+\begin{theorem}[Multi-temperature nested VFE, exact $O(\lambda^2)$ EqProp, and $\tau_\ell$ quarantine resolution]
+\label{mlp:thm:eqprop_stack}
+\textup{[\emph{Proved}, \emph{computed}; includes repaired P5~D3.]} Define layer energies
+\[
+E_{\mathrm{mlp,joint}}^{(\ell)} := \sum_{i=0}^{N-1}\!\left[\frac{1}{2}\|X_i^{(\ell+1)}-X_i^{(\ell)}-b_2^{(\ell)}\|_{Q_Y^{(\ell)-1}}^2 + \frac{\kappa_0}{2}\|X_i^{(\ell+1)}\|_{Q_Y^{(\ell)-1}}^2 + \sum_{a=1}^M\phi_a(h_{i,a}^{(\ell)}) - H_i^{(\ell)\top}u_i^{(\ell)}\right],
+\]
+\[
+E_{\mathrm{attn,joint}}^{(\ell)} := \sum_{i=0}^{N-1}\!\left[\frac{1}{2}\|S_Q^{(\ell)}X_i^{(\ell+1)} - S_K^{(\ell)}X_{J_i^{(\ell)}}^{(\ell)}\|_2^2 - \tau_\ell\log\pi_{i,J_i^{(\ell)}}\right].
+\]
+\begin{enumerate}
+\item[(1)] \textbf{Repaired multi-temperature nested VFE framing (fixing P5~D3):} Integrating a uniform-temperature Boltzmann density $e^{-\mathcal{E}_{\mathrm{joint}}}$ pulls $\gamma_\ell, \alpha_{\mathrm{att}}$ inside $\tanh$ and $\softmax$ and disagrees with $\mathcal{F}_{\mathrm{stack}}$ (gaps $0.905, 0.576$ in \cfg{verify\_gap\_attacks.py} Test~5). Instead, $\mathcal{F}_{\mathrm{stack}}(\mathbf{X})$ is the \textbf{exact multi-temperature nested VFE}
+\begin{equation}
+\begin{aligned}
+\mathcal{F}_{\mathrm{stack}}(\mathbf{X}) = \min_{r_H, r_J}\sum_{\ell=0}^{L-1}\gamma_\ell\Bigl[&\E_{r_H}\bigl[E_{\mathrm{mlp,joint}}^{(\ell)}\bigr] + \beta^{-1}\KL(r_H\|\nu) \\
+&+ \alpha_{\mathrm{att}}\bigl(\E_{r_J}\bigl[E_{\mathrm{attn,joint}}^{(\ell)}\bigr] + \tau_\ell\KL(r_J\|\pi)\bigr)\Bigr],
+\end{aligned}
+\label{mlp:eq:nested_vfe}
+\end{equation}
+which evaluates identically to $\sum_\ell\gamma_\ell(E_{\mathrm{mlp}}^{(\ell)} + \alpha_{\mathrm{att}}E_{\mathrm{attn}}^{(\ell)})$, where
+\[
+E_{\mathrm{attn}}^{(\ell)} = -\tau_\ell\sum_i\log\sum_{j\le i}\pi_{ij}\exp\!\left(-\frac{\|S_Q X_i^{(\ell+1)}-S_K X_j^{(\ell)}\|^2}{2\tau_\ell}\right) \ge 0,
+\]
+defining a strictly normalizable macroscopic Boltzmann law $p(\mathbf{X}\mid X^{(0)}) \propto e^{-\mathcal{F}_{\mathrm{stack}}(\mathbf{X})}$ unconditionally for bounded baths (Ising/Bernoulli/Potts) and whenever $\|Q_Y^{-1/2}W_2\diag(\rho)^{-1/2}\|_2 < 1$ for truncated-Gaussian baths.
+\item[(2)] \textbf{Exact $O(\lambda^2)$ symmetric $\pm\lambda$ EqProp:} Let $\mathcal{F}_\lambda = \mathcal{F}_{\mathrm{stack}} + \lambda\mathcal{L}_{\mathrm{out}}$. Whenever $H_0 = \nabla^2_{\mathbf{X}}\mathcal{F}_{\mathrm{stack}}(\mathbf{X}^*(0)) \succ 0$, by the Envelope and Schwarz theorems on $\Phi(\lambda,\Theta) := \mathcal{F}_\lambda(\mathbf{X}^*(\lambda;\Theta);\Theta)$, every internal parameter $\theta$ obeys
+\begin{equation}
+\widehat{g}_\theta^{(\pm)}(\lambda) := \frac{1}{2\lambda}\!\left[\frac{\partial\mathcal{F}_{\mathrm{stack}}}{\partial\theta}\Big|_{\mathbf{X}^*(+\lambda)} - \frac{\partial\mathcal{F}_{\mathrm{stack}}}{\partial\theta}\Big|_{\mathbf{X}^*(-\lambda)}\right] = \nabla_\theta^{\mathrm{total}}\mathcal{L}_{\mathrm{out}}(X^{(L)*}(0), y_{\mathrm{out}}) + O(\lambda^2),
+\label{mlp:eq:sym_eqprop}
+\end{equation}
+yielding zero-weight-transport Contrastive Hebbian outer products (matching IFT and outer FD across all $3$ layers and all $7$ parameter families to $\le 3.60\times 10^{-10}$ at $\lambda=10^{-5}$; \cfg{check\_gap\_attackC.py} Test~1).
+\item[(3)] \textbf{Exact resolution of the $\tau_\ell$ quarantine rule:} Differentiating Eq.~\eqref{mlp:eq:nested_vfe} at fixed $\mathbf{X}$ gives $\partial\mathcal{F}_{\mathrm{stack}}/\partial\tau_\ell = \gamma_\ell\alpha_{\mathrm{att}}\sum_i\KL(\beta_i^{(\ell)}\|\pi_i) \ge 0$ (err $\le 4.4\times 10^{-12}$), which drives $\tau_\ell \downarrow 0$ under single-phase descent. Under converged $\pm\lambda$ contrast, the nonnegative baseline cancels identically, recovering both positive ($+0.003396$) and negative ($-0.001928$, opposing the quarantine!) exact task gradients to $\le 6.7\times 10^{-12}$---\emph{conditional} on tight symmetric settling ($10^{-4}$ truncation asymmetry at $\lambda=10^{-3}$ causes $48.2\%$ KL-cancellation error).
+\end{enumerate}
+\end{theorem}
+
+\emph{Honest architectural limits of Attack~C:} By Theorem~\ref{mlp:thm:eqprop_snr}, deep EqProp ($L \ge 8$) must run at bidirectional $\epsilon = O(1)$ (abandoning feedforward inference), and single-energy attention forces tied value projections $W_V \propto S_Q^\top S_K$ (unlike unconstrained $\GL(K)$ attention in Definition~\ref{mlp:def:unified_dag}).
+
+\subsection{Universal Gauge-Covariant Natural-Gradient Law Across All Four Attacks}
+\label{mlp:subsec:universal_natgrad}
+
+A striking unification emerged independently across \emph{every} Phase~5 attack (Theorems~\ref{mlp:thm:pc_stack}, \ref{mlp:thm:attackA_em}, \ref{mlp:thm:cotangent_dtp}, and \ref{mlp:thm:eqprop_stack}):
+
+\begin{theorem}[Universal $\GL(K)$-covariant natural-gradient M-step law]
+\label{mlp:thm:universal_natgrad}
+\textup{[\emph{Proved}, \emph{computed}.]} Under common reference rebasing $h \in \GL(K)$ ($U_i \mapsto U_i h^{-1}$, $\xi_i \mapsto h\xi_i$, $W_1^{(\ell)} \mapsto W_1^{(\ell)} h^{-1}$, $W_2^{(\ell)} \mapsto h W_2^{(\ell)}$, $O_h^{(\ell)} \mapsto h O_h^{(\ell)}$, $Q_{\mathrm{bar}}^{(\ell)} \mapsto h Q_{\mathrm{bar}}^{(\ell)} h^\top$, $\bar{C}^{(\ell)} \mapsto h\bar{C}^{(\ell)} h^\top$), any scalar objective $\mathcal{J}(\Theta)$ (whether $\mathcal{F}_{\mathrm{PC}}$, $\mathcal{F}_{\mathrm{stack}}$, $\mathcal{L}_{\mathrm{CE}}$, or $\mathcal{L}_{\mathrm{loc}}^{\mathrm{shared}}$) has Euclidean gradients transforming contragrediently:
+\[
+\nabla_{W_2^{(\ell)}}\mathcal{J} \longmapsto h^{-\top}\bigl(\nabla_{W_2^{(\ell)}}\mathcal{J}\bigr),
+\qquad
+\nabla_{W_1^{(\ell)}}\mathcal{J} \longmapsto \bigl(\nabla_{W_1^{(\ell)}}\mathcal{J}\bigr) h^\top.
+\]
+\begin{enumerate}
+\item[(a)] \textbf{Euclidean SGD symmetry breaking:} Plain Euclidean updates $W_2^{(\ell)} - \eta\nabla_{W_2^{(\ell)}}\mathcal{J}$ preserve covariance \emph{if and only if} $h^{-\top} = h$, i.e.\ $h \in \Orth(K)$ (visibly failing non-orthogonal $\GL(K)$ rebasing across all four attacks: errs $1.32$, $3.85$, $0.091$, $4.94$).
+\item[(b)] \textbf{Universal covariant repair (unscaled base metric):} Raising/lowering indices with an $O(1)$ \emph{unscaled} covariant layer metric $M_{\mathrm{out}}^{(\ell)} \in \{Q_{\mathrm{bar}}^{(\ell)}, \bar{C}^{(\ell+1)}\}$ and $M_{\mathrm{in}}^{(\ell)} \in \{Q_{\mathrm{att,bar}}^{(\ell)}, \bar{C}^{(\ell,\mathrm{att})}\}$,
+\begin{equation}
+\begin{aligned}
+\Delta W_2^{(\ell),\mathrm{cov}} &:= -\eta\,M_{\mathrm{out}}^{(\ell)}\bigl(\nabla_{W_2^{(\ell)}}\mathcal{J}\bigr), \qquad
+\Delta W_1^{(\ell),\mathrm{cov}} := -\eta\bigl(\nabla_{W_1^{(\ell)}}\mathcal{J}\bigr)\bigl(M_{\mathrm{in}}^{(\ell)}\bigr)^{-1}, \\
+\Delta O_h^{(\ell),\mathrm{cov}} &:= -\eta\,M_{\mathrm{att}}^{(\ell)}\bigl(\nabla_{O_h^{(\ell)}}\mathcal{J}\bigr),
+\end{aligned}
+\label{mlp:eq:universal_natgrad}
+\end{equation}
+is simultaneously (i)~strictly full-$\GL(K)$-rebasing covariant ($\Delta W_2^{\mathrm{cov}} \mapsto h\Delta W_2^{\mathrm{cov}}$, $\Delta W_1^{\mathrm{cov}} \mapsto \Delta W_1^{\mathrm{cov}} h^{-1}$, verified to $\le 1.0\times 10^{-12}$ across all four attacks), (ii)~a guaranteed strict descent direction on $\mathcal{J}$ ($\langle\nabla\mathcal{J}, \Delta\Theta^{\mathrm{cov}}\rangle < 0$), and (iii)~free of the $O(\sigma_Y^2)$ EM freezing paradox (because $M_{\mathrm{out}}^{(\ell)}$ is unscaled!). In PC and EqProp, multiplying by $Q_Y^{(\ell)}$ cancels $Q_Y^{(\ell)-1}$ completely, simplifying $\Delta W_2^{\mathrm{cov}}$ to a pure local error-activity or contrastive-Hebbian outer product!
+\end{enumerate}
+\end{theorem}
+
+% =========================================================================
+% SECTION 5: MASTER COMPARATIVE SYNTHESIS & VFE_3.0 EXPERIMENTAL BLUEPRINT
+% =========================================================================
+
+\section{Master Comparative Synthesis and Concrete \texttt{VFE\_3.0} Experimental Blueprint}
+\label{mlp:sec:synthesis}
+
+\subsection{Master 6-Axis Comparison Tables}
+\label{mlp:subsec:tables}
+
+Tables~\ref{mlp:tab:part1_compare} and~\ref{mlp:tab:part2_compare} synthesize every audited construction from Parts~I and~II across our six verification axes (all status labels reflect independent fresh-context verification).
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}
+  >{\raggedright\arraybackslash}p{2.1cm}
+  >{\raggedright\arraybackslash}p{2.0cm}
+  >{\raggedright\arraybackslash}p{1.9cm}
+  >{\raggedright\arraybackslash}p{2.2cm}
+  >{\raggedright\arraybackslash}p{2.1cm}
+  >{\raggedright\arraybackslash}X@{}}
+\toprule
+Rank / Mechanism & Exact MLP Recovery & Beats Cor.~\CRMref{crm:cor:same_state} ($-1$ \& $\SO(2)$)? & Exact VFE / Variational Status & $\GL(K)$ Covariance \& Rebasing & \texttt{VFE\_3.0} Readiness \& Multi-Agent Role \\
+\midrule
+\textbf{\#1 Covariant Probit-GELU} (\cfg{probit\_\allowbreak cov\_\allowbreak gelu}, Sec.~\ref{mlp:subsec:probit_gelu}) & Exact GELU ($C\to 0,\tau=1$), Exp.-ReLU ($\tau\to 0^+$), ReLU ($C,\tau\to 0$) & \textbf{YES} ($-1$ and global $R(\theta)$ at finite $C\succ 0$) & Exact 1-layer Bayes mean \& response id.; exact $C^+$ needs $\Phi_2$ & Exact passive $\GL(K)^N$ + \textbf{full $\GL(K)$ rebasing} on $(W_1,W_2)$ & Immediate $O(MK)$ drop-in on \cfg{gaussian\_\allowbreak frame\_\allowbreak diagonal}; $2^M$ specialist committee \\
+\addlinespace
+\textbf{\#2 Directed Logistic} (\cfg{2A-Logistic}, Sec.~\ref{mlp:subsec:logistic}) & Exact GLU/SiLU ($\forall C$); SwiGLU ($C\to 0$, P4~D2 shift at $C>0$) & \textbf{YES} ($-1$ and $R(\theta)$, free $W_2$) & Exact 1-shot VFE in $\mathcal{Q}_{\mathrm{struct}}$ at clamped $q(X)$; exact $C^+_{q^*}$ & Exact passive $\GL(K)^N$ + full $\GL(K)$ rebasing & Immediate $O(MK)$ GLU/SiLU block with closed-form factorized $C^+_{q^*}$ \\
+\addlinespace
+\textbf{\#3 Directed ISTA} (\cfg{2B-ISTA}, Sec.~\ref{mlp:subsec:ista}) & Exact asym.\ ReLU after 1 step ($C\ll\Sigma_0$, $\rho>0$ per P4~D3); $h^*$ adds inhibition & \textbf{YES} (reflections \& $R(\pi/3)$ at finite $C\succ 0$) & Exact convex $\mathcal{F}_{\mathrm{marg}}(h;\xi,C)$; guaranteed descent; true collider $h\to X$ & Exact passive + full $\GL(K)$ ($\GL(K)$-inv.\ Gram $G$ via $\Sigma_0$) & High-value $T=1$ vs.\ $T=2,3$ lateral-inhibition test ($O(MK)$ per step) \\
+\addlinespace
+\textbf{\#4 Correlated Hyper-Prior $Q_{\mathrm{cult}}$} (Sec.~\ref{mlp:subsec:hyperprior}) & Exact Softmax-MLP (shift) \& full/rank-$r$ CRM ($F_a=I+D_a$) & \textbf{YES} (unrestricted $D_a$, floor $\tilde Q_a\succeq Q_a+$ $D_a L_a D_a^\top$) & Exact Bayesian marginalization + ADF $C^+\succ 0$ & Exact passive; $U_{\mathrm{cult}}$ lifts Lemma~\CRMref{crm:lem:monomial}; $R_i$ tests Ch.~F3 & Clean \cfg{cue\_\allowbreak result\_\allowbreak memory.py} \& Channel~F3 dialect-frame $R_i$ ablations \\
+\addlinespace
+\textbf{\#5 Block-Spin RG + Two-Field Bath} (Sec.~\ref{mlp:subsec:rg_bath}) & Exact 1+2-body iff $\Delta E_{ij}=0$; implicit DEQ asym.\ MLP (1-step explicit) & \textbf{YES} (slope $-2.0$ at strict local min $H_{yy}=0.75>0$ \& rotates) & Exact conservative VFE (conditional normalizability); Brascamp--Lieb $\mathcal{R}_{\mathrm{RG}}$ & Exact passive $\GL(K)^N$ on flat clusters trivialized by $U_i$ & Macro-scale diagnostic ($\mathcal{R}_{\mathrm{RG}}$) + implicit DEQ bath test \\
+\addlinespace
+\textbf{\#6 Institutional QRE Game} (Sec.~\ref{mlp:subsec:games}) & Softmax, sig., ReLU, sparsemax (1-step BR); GELU/SiLU refuted as $\nabla\Omega^*$ & Sim.\ Nash: rotates only ($\operatorname{Re}\lambda>0$); 1-step BR: \textbf{YES} & \textbf{No global VFE} (VI / Nash; $\dot S_{\mathrm{irr}}>0$); no derived $C^+$ & Passive + full $\GL(K)$ in reference coords & Conceptual VI framing explaining broken detailed balance \\
+\addlinespace
+\textbf{Refuted} (Sec.~\ref{mlp:sec:obstructions}) & Same-state VFE, 1-field baths, Energy Transf., linear RG, intrinsic $\GL(K)$ & \textbf{FAILS} (Obstructions~I--III; $\GL^+(2)$ rotates only) & Single-state VFE itself enforces the obstruction & Tied $W_2=W_1^\top$ breaks $\GL(K)\to\Orth(K)$ & Closed no-go boundaries \\
+\bottomrule
+\end{tabularx}
+\caption{Part~I comparative ranking of single-layer multi-agent MLP derivations (all verified \emph{fresh-context}).}
+\label{mlp:tab:part1_compare}
+\end{table}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}
+  >{\raggedright\arraybackslash}p{2.1cm}
+  >{\raggedright\arraybackslash}p{2.0cm}
+  >{\raggedright\arraybackslash}p{2.0cm}
+  >{\raggedright\arraybackslash}p{2.1cm}
+  >{\raggedright\arraybackslash}p{2.1cm}
+  >{\raggedright\arraybackslash}X@{}}
+\toprule
+Rank / Mechanism & Axis 1: Normalized Joint $p$ & Axis 2: Single $\mathcal{F}_{\mathrm{stack}}$ + Monotonicity & Axis 3: Strictly Local $W_2/W_1$ M-Step & Axis 4: Link to $\nabla_\Theta\log p(Y\mid O)$ & Axes 5--6: $\GL(K)$ Rebasing, Attn Interop, \& Depth/SNR \\
+\midrule
+\textbf{\#1 Hybrid B+A} (Disp.-PC + Unscaled $Q_{\mathrm{bar}}$ + Probit Tree) & \textbf{PASS} (Def.~\ref{mlp:def:unified_dag} + probit tree; 0 double count) & \textbf{PASS} (single $\mathcal{F}_{\mathrm{PC}}$; add lag-1 cov for full-$C$ VFE) & \textbf{PASS} (0 autograd tape; \emph{uses $W_2^\top$ in local error nodes}) & \textbf{EXACT to $O(\beta_{\mathrm{obs}})$} on all 12 Attn+MLP tensors; $4{,}027\times$ f32 fix & Exact full-$\GL(K)$ via unscaled $Q_{\mathrm{bar}}$; arbitrary asym.\ Attn; backward GS fixes $\kappa(L)$ \\
+\addlinespace
+\textbf{\#2 Attack~B Standalone} (Laplace PC; refutes fact.\ VMP) & \textbf{PASS} (Rao-Blackwell vs.\ $J$-mix gap locked) & \textbf{PASS} (strict monotonic $\mathcal{F}_{\mathrm{PC}}$ descent) & \textbf{PASS} (Laplace); \textbf{FAILS} fact.\ VMP ($O(1)$ bias, Thm.~\ref{mlp:thm:vmp_crosscov}) & \textbf{EXACT to $O(\beta_{\mathrm{obs}})$} + Envelope Thm at finite $\beta_{\mathrm{obs}}$ & Exact via $Q_Y$-raised M-step; arbitrary asym.\ Attn; needs $\Delta\mathbf{x}$ storage in f32 \\
+\addlinespace
+\textbf{\#3 Attack~A} (Depth RTS-EP + Repaired AC EM) & \textbf{PASS} (exact chain + probit tree) & \textbf{PASS} for SMF; \textbf{FAILS} for ADF-RTS & \textbf{PASS} (closed-form / $Q_{\mathrm{bar}}$-Fisher, P5~D1 \& D2 fixed) & \textbf{EXACT} Fisher at $Q^*$; \textbf{BIASED} ($0.36$--$0.52$) under tractable smoothers & Exact via closed-form EM / $Q_{\mathrm{bar}}$; cross-token RTS $O(L(NK)^3)$; EM slows $O(\gamma^{2L})$ \\
+\addlinespace
+\textbf{\#4 Best Zero-$W^\top$: Attack~D2b} (Repaired Block DRL-DTP) & Partial (forward DAG normalized; $g_\ell$ auxiliary) & \textbf{NO} single global $\mathcal{F}_{\mathrm{stack}}$ (DRL + target loss) & \textbf{PASS --- ZERO WEIGHT TRANSPORT} (no $W_2^\top$ anywhere) & Approx.\ GNT ($J^{-1}$); \textbf{cos $0.913$} at $L=4, M=4K$; anisotropic $BB^\top$ caveat & Automatic full-$\GL(K)$ $\delta W_2$; shared-$\bar{C}$ loss fixes P5~D4 ascent; seamless on $\R^K$ \\
+\addlinespace
+\textbf{\#5 Attack~C} (Bidirectional Two-Field EqProp) & \textbf{PASS} (macroscopic $e^{-\mathcal{F}_{\mathrm{stack}}}$ \& nested VFE, P5~D3) & \textbf{PASS} (MAP-$\mathbf{X}$, $\kappa_0>0$ mass gap) & \textbf{PASS --- ZERO WEIGHT TRANSPORT} (Contrastive Hebbian) & \textbf{EXACT to $O(\lambda^2)$}; resolves $\tau_\ell$ quarantine (tight settling req.) & Exact via $Q_Y$-raised contrast; forces tied Attn $W_V\propto S_Q^\top S_K$; must run $\epsilon=1$ (Thm.~\ref{mlp:thm:eqprop_snr}) \\
+\addlinespace
+\textbf{Refuted} (Sec.~\ref{mlp:subsec:deep_obstructions}) & Feedforward layerwise VFE, greedy linear XOR, fact.\ Gaussian VMP, $\gamma_\ell=\epsilon^\ell$ EqProp & --- & Dead $W_2$, variance collapse, $O(1)$ bias, or f32 annihilation & Formally refuted & Closed no-go boundaries \\
+\bottomrule
+\end{tabularx}
+\caption{Part~II comparative ranking of whole-stack VFE and backprop-free local learning mechanisms (all verified \emph{fresh-context}).}
+\label{mlp:tab:part2_compare}
+\end{table}
+
+\subsection{Concrete \texttt{VFE\_3.0} Implementation Recipes and Falsifiable Benchmarks}
+\label{mlp:subsec:blueprint}
+
+We translate the verified theory into four parameter-matched, directly falsifiable \texttt{VFE\_3.0} experiments:
+
+\begin{enumerate}
+\item \textbf{Recipe~1 --- \cfg{probit\_cov\_gelu} drop-in block (\texttt{vfe3/model/block\_mlp.py}, \cfg{block\_coordinates='reference'}, \cfg{gaussian\_frame\_diagonal}):}
+Given reference mean $\xi_i \in \R^K$ and reference variances $c_i \in \R^K_{>0}$ ($M = 4K$, same $2MK + M + K$ parameters as standard GELU MLP plus optional $\log\tau \in \R^M$ initialized at $0$):
+\[
+m = W_1\xi_i + b_1, \qquad s^2 = (W_1^{\odot 2}) c_i, \qquad \sigma = \sqrt{\tau^2 + s^2}, \qquad z = m / \sigma,
+\]
+\[
+\bar{h} = m\odot\Phi(z) + (s^2 / \sigma)\odot\phi(z), \qquad \xi_i^+ = \xi_i + W_2\bar{h} + b_2,
+\]
+costing $O(MK)$ per token (identical to standard GELU MLP; toggling $s^2 \equiv 0, \tau \equiv 1$ reproduces reference GELU bit-identically). \emph{Falsifies:} on WikiText-103 ($K=128$, 4L, matched params), tests (H1)~whether \cfg{probit\_cov\_gelu} closes the $48.31 \to \le 43.62$ PPL gap of 1-of-$M$ \cfg{CueResultMemoryBlockMLP}, (H2)~whether active $s^2$ beats $s^2 \equiv 0$, and (H3)~whether the Stein term $(s^2/\sigma)\phi(z)$ beats naive variance-smoothed GELU $m\odot\Phi(z)$.
+
+\item \textbf{Recipe~2 --- Dialect-frame Channel~F3 ablation ($R_i$, Proposition~\ref{mlp:prop:cult_frames}(b)):}
+Add a learned passive-invariant per-token matrix $R_i \in \GL(K)$ acting as $\xi_i^+ = R_i^{-1}\Phi_{\mathrm{probit}}(R_i\xi_i, R_i C_i R_i^\top)$. \emph{Falsifies:} separates whether local MLP's $39.72$ vs.\ $43.62$ PPL advantage requires coupling the \emph{attention} frame $U_i$ to the MLP (in which case decoupled $R_i$ fails to reach $39.72$) or simply reflects per-token multiplicative hypernetwork capacity.
+
+\item \textbf{Recipe~3 --- Multi-step \cfg{directed\_ista} ($T \in \{1, 2, 3\}$, Theorem~\ref{mlp:thm:ista}):}
+With truncated-Gaussian $\rho > 0$ (arbitrary $b_1 \in \R^M$) and diagonal $\Sigma_0 = \diag(\sigma_0)$ ($P^{-1} = \diag(1/(\sigma_0 + c_i))$), initialize $h^{(0)} = 0$ and run $T$ steps of $h^{(k+1)} = \relu\bigl((1-\eta\rho)h^{(k)} + \eta W^\top P^{-1}(\xi_i - \nu_0 - W h^{(k)}) - \eta\lambda\bigr)$ ($O(MK)$ per step via two matmuls through $K$), outputting $\xi_i^+ = m_X(h^{(T)}) + V h^{(T)} + b_2$. \emph{Falsifies:} directly tests whether top-down explaining-away ($T=2,3$) beats 1-step ReLU ($T=1$) at identical parameter count.
+
+\item \textbf{Recipe~4 --- 4-arm nonlinear backprop-free local-learner benchmark (\texttt{vfe3/local\_learner/}):}
+Extend \texttt{local\_learner\_findings.md}'s depth-8 probit \texttt{TreeSensor} (WikiText-103 bytes, $d = 32, 64$) to an $L=2, 4$ nonlinear \cfg{probit\_cov\_gelu} / A-ReLU depth stack across four matched arms: (a)~backprop oracle; (b)~Rank~\#1 \textbf{Hybrid B+A} (displacement-stored backward-preconditioned PC at $\beta_{\mathrm{obs}} = 10^{-3}$ with unscaled-$Q_{\mathrm{bar}}$ natural M-steps); (c)~Attack~A \textbf{Collapsed-Branch RTS + $Q_{\mathrm{bar}}$-Fisher Ascent} (4-particle binary branch sampling testing whether nonlinear smoother bias $0.36$--$0.52$ is removed); and (d)~Rank~\#4 \textbf{Repaired Block-Level Covariant DRL-DTP} (shared-$\bar{C}$ Mahalanobis loss, zero weight transport). Include an explicit \textbf{Gauge-Covariant Natural-Gradient Optimizer} check ($\delta W_2 = -\eta\bar{C}^{(\ell+1)}\nabla_{W_2}\mathcal{L}$, $\delta W_1 = -\eta(\nabla_{W_1}\mathcal{L})(\bar{C}^{(\ell,\mathrm{att})})^{-1}$) alongside \cfg{TableFisherAdamW}.
+\end{enumerate}
+
+\subsection{Honest Scope Boundaries and Open Obligations}
+\label{mlp:subsec:open}
+
+Consistent with the epistemological standards of this program, five obligations remain explicitly \emph{open}:
+\begin{enumerate}
+\item \textbf{Empirical language-modeling validation:} No WikiText-103 training runs are reported here. Whether \cfg{probit\_cov\_gelu} beats reference GELU ($43.62$) or closes the Channel~F3 gap ($39.72$), and whether Hybrid~B+A or DRL-DTP matches backpropagation's perplexity on multi-layer nonlinear byte/token models, are open empirical questions.
+\item \textbf{Full-covariance exact joint posterior for \cfg{probit\_cov\_gelu}:} Exact joint $\Cov(Y\mid O=\xi)$ requires bivariate orthant integrals $\Phi_2$; how strongly factorized or diagonal covariance surrogates affect multi-layer uncertainty calibration is untested.
+\item \textbf{Scalable unbiased nonlinear RTS smoothing across tokens:} Exact cross-token RTS smoothing costs $O(L(NK)^3)$, and tractable nonlinear smoothers carry gradient bias ($0.36$--$0.52$); scalable particle/EP hybrids with low variance remain to be engineered.
+\item \textbf{Weight-transport-free single global VFE without attention value tying:} Attack~B/Hybrid~B+A keeps a single global VFE and arbitrary asymmetric attention but uses $W_2^\top$ at local error nodes; Attack~C removes $W_2^\top$ inside a single global energy but forces tied attention values $W_V \propto S_Q^\top S_K$ and bidirectional $\epsilon=1$ inference; Attack~D2b removes $W_2^\top$ with arbitrary attention but has no single global $\mathcal{F}_{\mathrm{stack}}$. Whether a single global VFE can simultaneously achieve zero weight transport, arbitrary asymmetric attention, and feedforward inference remains open.
+\item \textbf{Dynamical meta-agent formation:} The internal specialists share token $i$'s frame $U_i$ and reference parameters across tokens without yet deriving the emergence of specialist sub-agents from dynamical collective formation criteria.
+\end{enumerate}
+
+% =========================================================================
+% APPENDIX A: SUMMARY OF EXECUTED VERIFICATIONS
+% =========================================================================
+
+\appendix
+\section{Summary of Float64/Float32 Numerical Verifications and Adversarial Counterexamples}
+\label{mlp:app:checks}
+
+All ten executable verification and independent fresh-context adversarial scripts were run in float64 (plus targeted float32 SNR tests) via \texttt{C:/anaconda/python.exe}, exiting with code~\texttt{0} and every planted-error negative control visibly failing as declared. Table~\ref{mlp:tab:checks} summarizes the deciding quantitative witnesses; all proofs in Sections~\ref{mlp:sec:obstructions}--\ref{mlp:sec:whole_stack} supply the general analytical statements.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{3.0cm}p{1.5cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Script (Scope) & Verdict & Deciding Quantitative Residuals \& Planted-Error Witnesses \\
+\midrule
+\cfg{check\_route1\_hyperprior.py} (Part~I, Route~1) & Exit~\texttt{0}; 4/4 NC caught & Thm.~\ref{mlp:thm:same_state_vfe} SPD ($\lambda_{\min} \ge 0.071$); 1-step CAVI negative slope $-0.9089$; $Q_{\mathrm{cult}}$ CRM derivation $\le 2.2\times 10^{-16}$; \cfg{probit\_cov\_gelu} quadrature $8.9\times 10^{-16}$; $U_{\mathrm{cult}}$ rebasing $1.8\times 10^{-14}$ vs.\ NC $9.8\times 10^{-3}$; $R_i$ Ch.~F3 $7.1\times 10^{-15}$. \\
+\addlinespace
+\cfg{check\_route2\_subagents.py} (Part~I, Route~2) & Exit~\texttt{0}; 56/56 (13 NC) & Probit exact mean $4.4\times 10^{-16}$, response id.\ $3.3\times 10^{-16}$, $f'(0)=-1$ \& $R(\pi/3)$ $0.0$; Logistic $2^M=64$ enum.\ $C^+_{q^*}$ $1.6\times 10^{-14}$, Traps 2A/2B ($152, 0.266$); ISTA KKT $5.6\times 10^{-16}$, $\GL(K)$-inv.\ $G$ $3.6\times 10^{-14}$; local-MLP NC $9.23$. \\
+\addlinespace
+\cfg{check\_route3\_rg.py} (Part~I, Route~3) & Exit~\texttt{0}; 7/7 NC caught & Gaussian no-go $6.7\times 10^{-16}$; 4 non-Gaussian baths $\le 7.1\times 10^{-15}$; Student-$t$ indefinite sym.\ $3.8\times 10^{-13}$; two-field asym.\ $0.517$, FD $1.1\times 10^{-12}$; RG 3-body $\partial^3\mathcal{H} = 4.47\times 10^{-2}$; Brascamp--Lieb ratio $\le 0.9988$. \\
+\addlinespace
+\cfg{check\_route4\_games.py} (Part~I, Route~4) & Exit~\texttt{0}; 22/22 (5 NC) & Antipodal sharpness $4.1\times 10^{-11}$; overcomplete PC MAP $\neq$ ReLU ($0.386$); QRE dict.\ $\le 10^{-13}$; Nash complex $|\operatorname{Im}\lambda|=0.184$; replicator Jeffreys $4.4\times 10^{-16}$; tied $W_2=W_1^\top$ breaks $\GL(K)$ ($13.11$) vs.\ Fisher $C_i W_1^\top$ ($6.3\times 10^{-14}$). \\
+\addlinespace
+\cfg{verify\_mlp\_routes.py} (Part~I, Fresh-Context Audit) & Exit~\texttt{0}; 10/10 passed & \textbf{P4~D1} unit-square sym.\ $3.5\times 10^{-10}$, tie gap $0.7071$; \textbf{P4~D2} SwiGLU shift gap $0.6536$; \textbf{P4~D3} Farkas $\le -2.0$ vs.\ $\rho>0$ $Z$ err $3.6\times 10^{-15}$; forward-KL sym.\ break $0.124$; floor $\min\lambda = 0.041$; Stein $\Cov$ $6.7\times 10^{-16}$; 2-field $H_{yy}=0.75$, slope $-2.0$; Helmholtz $\min\operatorname{Re}\lambda = 0.169$; $\GL^+(2)$ rot.\ $1.5\times 10^{-14}$; Nash $\min\operatorname{Re}\lambda = 0.971$. \\
+\addlinespace
+\cfg{check\_gap\_attackA.py} (Part~II, Attack~A) & Exit~\texttt{0}; 4/4 NC caught & Probit-tree norm $0.0$; exact $L=2,3$ Fisher $\le 1.07\times 10^{-9}$; piecewise-Gauss $4.4\times 10^{-16}$; A-GELU $2.2\times 10^{-16}$; monotonic SMF ELBO ($+5.26$); SMF/ADF biases ($0.523, 0.359$); EM depth $8.7\times$ \& $\sigma_Y^2$ freeze $0.484$; full $\GL(K)$ EM $\le 8.5\times 10^{-15}$. \\
+\addlinespace
+\cfg{check\_gap\_attackB.py} (Part~II, Attack~B) & Exit~\texttt{0}; 59/59 (10 NC) & Selector norm $1.1\times 10^{-16}$ vs.\ unnorm.\ NC $1.31$; 2-head $0.3925$ vs.\ $0.5379$; 2L Attn+MLP PC vs.\ PyTorch autograd across all 12 tensors: $1-\cos \le 3.4\times 10^{-9}$, slope $0.9940$; Envelope $2.0\times 10^{-11}$; 1D VMP $O(1)$ bias $0.437017$ vs.\ $0.437018$; full $\GL(K)$ nat.\ M-step $\le 1.7\times 10^{-14}$ vs.\ Euc.\ NC $3.85$; $\kappa$: $49.6\to 6560$; f32 U-curve $1.6\times 10^{-3}\to 0.321$. \\
+\addlinespace
+\cfg{check\_gap\_attackC.py} (Part~II, Attack~C) & Exit~\texttt{0}; 7/7 NC caught & 3L mass gap $\lambda_{\min}$: $-0.087 \to +0.283$; same-layer causal leak $1.35\times 10^{-2}$; $\pm\lambda$ EqProp $\le 3.6\times 10^{-10}$ ($89.2\times$/dec vs.\ $9.6\times$); $\tau_\ell$ quarantine $\le 4.4\times 10^{-12}$, both signs resolved to $\le 6.7\times 10^{-12}$; $L=8$ f32 SNR: $\epsilon=1$ err $1.3\times 10^{-4}$ vs.\ $\epsilon\le 0.2$ $\cos=0.0$; full $\GL(K)$ nat.\ contrast $\le 1.0\times 10^{-12}$. \\
+\addlinespace
+\cfg{check\_gap\_attackD.py} (Part~II, Attack~D) & Exit~\texttt{0}; 18/18 (4 NC) & Feedforward $\nabla_{W_2} = 0$, PPCA $\lambda_{\min}=1.95$; 2-token XOR Greedy $50.0\%$ vs.\ E2E $100.0\%$; cotangent $\GL(K)^N$ $\le 5.9\times 10^{-15}$, shared-$\bar{C}$ rebasing $\le 1.0\times 10^{-14}$ vs.\ Euc.\ NC $4.94$; $K=4,M=12$ DRL-DTP $\cos=0.9882$; anisotropic $BB^\top$ ascent $-4.47$; contravariant DTP rebasing $1.2\times 10^{-15}$. \\
+\addlinespace
+\cfg{verify\_gap\_attacks.py} (Part~II, Fresh-Context Audit) & Exit~\texttt{0}; 8/8 passed & \textbf{P5~D1} A-GELU ECM repaired grad $4.4\times 10^{-10}$ (broken $0.424$, singular); \textbf{P5~D2} $Q_{\mathrm{bar}}$ err $9.5\times 10^{-6}$, $\GL(K)$ $1.3\times 10^{-15}$ (broken $Q_Y$ froze $1.334$); Disp.-PC cuts f32 $\beta=10^{-6}$ err $4{,}027\times$ ($1.8\times 10^{-2}\to 4.5\times 10^{-6}$); \textbf{P5~D3} nested VFE err $2.8\times 10^{-17}$ (Boltzmann gap $0.905$); \textbf{P5~D4} het.-$C_i$ ascent $+8.09$ vs.\ shared-$\bar{C}$ $-1.62$; $L=4,M=16$ DRL-DTP $\cos=0.9134$. \\
+\bottomrule
+\end{tabularx}
+\caption{Summary of all ten float64/float32 verification and adversarial counterexample scripts supporting this monograph.}
+\label{mlp:tab:checks}
+\end{table}
+
+\bibliographystyle{plainnat}
+\bibliography{../references}
+
+\end{document}
