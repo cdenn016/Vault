@@ -1,0 +1,34 @@
+=== Part A: note's three-state example (exact, symbolic in r)
+eps - r(1-2r)log((1-r)/r) simplifies to: 0
+[N1] eps - r(1-r)log((1-r)/r) simplifies to: r**2*(log(r) - log(1 - r))  (expected nonzero)
+P(O_1=1) = r   Q(O_1=1) = r   -> d_1 = 0: True
+posterior on {b,c} given O_1=1: s_1 = [1 - r, r]  s~_1 = [r, 1 - r]
+D_1 on {O_1=1} minus (1-2r)log((1-r)/r): 0
+eps/lam_r = r   and P(D_1 >= lam_r) = P(O_1=1) = r  -> Ville equality: True
+TV(p_2,q_2 | O_1=1) = |s_1(b) - s~_1(b)| = Abs(2*r - 1)  (= 1-2r for r<1/2)
+  r=0.10: eps=0.175778 lam_r=1.757780 P(sup D>=lam_r)=0.100000 eps/lam_r=0.100000 | [N2] eps/(2 lam_r)=0.050000 -> bound with constant 1/2 violated: True
+         at lam = lam_r/2: P = 0.100000 < eps/lam = 0.200000 (strict)
+  r=0.01: eps=0.045032 lam_r=4.503217 P(sup D>=lam_r)=0.010000 eps/lam_r=0.010000 | [N2] eps/(2 lam_r)=0.005000 -> bound with constant 1/2 violated: True
+         at lam = lam_r/2: P = 0.010000 < eps/lam = 0.020000 (strict)
+  r=0.49: eps=0.000392 lam_r=0.000800 P(sup D>=lam_r)=0.490000 eps/lam_r=0.490000 | [N2] eps/(2 lam_r)=0.245000 -> bound with constant 1/2 violated: True
+         at lam = lam_r/2: P = 0.490000 < eps/lam = 0.980000 (strict)
+=== Part B: generalized extremal family (exact, symbolic in rho, u)
+eps - rho*(2u-1)log(u/(1-u)) simplifies to: 0
+D_1 on {O_1=1} - lam(u): 0  ; P(O_1=1) = rho under both laws
+d lam/du = (2*u*(u - 1)*log(-u/(u - 1)) - 2*u + 1)/(u*(u - 1))  ; value at u=0.6, 0.9: 1.6442635495496618 13.283338043561333 (positive)
+lam(u) at u -> 1/2: 0 ; at u -> 1: oo
+  target eps=0.01, lam=0.5: u=0.739549, rho=0.020000, realized eps=0.010000, P(D_1>=lam)=rho=0.020000=eps/lam=0.020000
+  target eps=0.2, lam=0.2: u=0.655475, rho=1.000000, realized eps=0.200000, P(D_1>=lam)=rho=1.000000=eps/lam=1.000000
+  target eps=0.05, lam=3.0: u=0.962444, rho=0.016667, realized eps=0.050000, P(D_1>=lam)=rho=0.016667=eps/lam=0.016667
+=== Part C: random finite models, exhaustive histories (falsification attempt)
+instances: 400, elapsed 0.11 s
+[C1] largest |E_P[D_(t+1)|h_t] - (D_t - d_(t+1))| over all histories: 5.329e-15 (expected ~1e-15)
+[C2] Ville violations: 0 (expected 0); largest ratio P(max D >= lam)/(eps/lam): 0.999085 (expected <= 1)
+=== Part D: TV-level anytime bound on the three-state example
+  r=0.01: P(exists t: TV>=1-2r) = 0.0100; eps/(2 tau^2) = 0.0234 (slack 2.3444, artanh(x)/x = 2.3444); eps/(-log(1-tau^2)) = 0.0139
+  r=0.10: P(exists t: TV>=1-2r) = 0.1000; eps/(2 tau^2) = 0.1373 (slack 1.3733, artanh(x)/x = 1.3733); eps/(-log(1-tau^2)) = 0.1721
+  r=0.30: P(exists t: TV>=1-2r) = 0.3000; eps/(2 tau^2) = 0.3177 (slack 1.0591, artanh(x)/x = 1.0591); eps/(-log(1-tau^2)) = 0.5832
+  r=0.45: P(exists t: TV>=1-2r) = 0.4500; eps/(2 tau^2) = 0.4515 (slack 1.0034, artanh(x)/x = 1.0034); eps/(-log(1-tau^2)) = 0.8985
+  r=0.49: P(exists t: TV>=1-2r) = 0.4900; eps/(2 tau^2) = 0.4901 (slack 1.0001, artanh(x)/x = 1.0001); eps/(-log(1-tau^2)) = 0.9799
+PART RESULTS (A,B,C,D): [True, True, True, True]
+OVERALL: ALL CHECKS BEHAVED AS DECLARED

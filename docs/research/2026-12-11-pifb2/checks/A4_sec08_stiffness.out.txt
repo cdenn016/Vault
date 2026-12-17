@@ -1,0 +1,66 @@
+== first variations ==
+PASS  total mean gradient agent 0: abs_err=1.340e-09  scale=9.387e+01  rel=1.427e-11
+PASS  total mean gradient agent 1: abs_err=8.316e-10  scale=1.086e+01  rel=7.655e-11
+PASS  total mean gradient agent 2: abs_err=4.228e-09  scale=1.807e+01  rel=2.340e-10
+PASS  total covariance gradient agent 0: abs_err=1.115e-08  scale=2.567e+02  rel=4.344e-11
+PASS  total covariance gradient agent 1: abs_err=5.854e-08  scale=1.040e+01  rel=5.630e-09
+PASS  total covariance gradient agent 2: abs_err=3.958e-07  scale=2.188e+02  rel=1.809e-09
+== mean-sector Hessian, Eqs. (mass_mu_diagonal), (mass_mu_offdiagonal) ==
+PASS  [M_mumu]_00: abs_err=3.856e-06  scale=6.215e+02  rel=6.204e-09
+PASS  [M_mumu]_11: abs_err=3.588e-07  scale=2.730e+00  rel=1.314e-07
+PASS  [M_mumu]_22: abs_err=9.764e-07  scale=1.850e+00  rel=5.278e-07
+PASS  [M_mumu]_01: abs_err=1.143e-07  scale=1.665e+00  rel=6.865e-08
+PASS  [M_mumu]_02: abs_err=7.074e-07  scale=1.026e+01  rel=6.894e-08
+PASS  [M_mumu]_10: abs_err=1.976e-06  scale=3.825e-01  rel=5.166e-06
+PASS  [M_mumu]_12: abs_err=3.249e-08  scale=1.147e+00  rel=2.832e-08
+PASS  [M_mumu]_20: abs_err=3.608e-07  scale=3.257e+01  rel=1.108e-08
+PASS  [M_mumu]_21: abs_err=5.308e-07  scale=1.025e+00  rel=5.177e-07
+== covariance off-diagonal block, Eq. (mass_sigma_offdiagonal), generic (non-consensus) point ==
+PASS  [M_SS]_01: abs_err=1.232e-06  scale=5.533e+00  rel=2.226e-07
+PASS  [M_SS]_02: abs_err=1.550e-06  scale=4.212e+01  rel=3.681e-08
+PASS  [M_SS]_10: abs_err=1.072e-06  scale=4.866e+00  rel=2.204e-07
+PASS  [M_SS]_12: abs_err=8.017e-07  scale=1.146e-03  rel=6.994e-04
+PASS  [M_SS]_20: abs_err=2.664e-06  scale=3.280e+00  rel=8.123e-07
+PASS  [M_SS]_21: abs_err=3.289e-06  scale=1.413e+00  rel=2.328e-06
+== cross mean-covariance block (displayed receiver formula) ==
+PASS  d2 KL(q_i||q~_k)/dmu_i dSigma_k [V]: abs_err=8.053e-07  scale=2.962e+01  rel=2.719e-08
+== reciprocal/global consensus point ==
+PASS  [M_SS]_00 at consensus, factor (1+sum_k beta_ik+sum_j beta_ji): abs_err=4.992e-04  scale=5.350e+03  rel=9.331e-08
+PASS  [M_SS]_11 at consensus, factor (1+sum_k beta_ik+sum_j beta_ji): abs_err=1.759e-08  scale=6.575e+00  rel=2.676e-09
+PASS  [M_SS]_22 at consensus, factor (1+sum_k beta_ik+sum_j beta_ji): abs_err=1.436e-07  scale=1.999e-01  rel=7.183e-07
+PASS  boxed blocks at consensus = T^T [(I+Lap_sym)/2 (x) Lam_ref(x)Lam_ref] T: abs_err=1.202e-10  scale=1.052e+04  rel=1.143e-14
+   min eig of the congruent reference operator on all of R^(N K^2): +8.623640e-02  (= lambda_min(Lam_ref)^2/2 = +8.623640e-02)
+PASS  Schwarz block-transpose symmetry of assembled M_SS (non-reciprocal beta): abs_err=2.540e-12  scale=1.052e+04  rel=2.416e-16
+   min eig of boxed-Kronecker operator on symmetric tangents     : +2.397074e-02
+   min eig of boxed-Kronecker operator on antisymmetric complement: +4.507437e-02
+   min eig of boxed-Kronecker operator on all of R^(N K^2)        : +2.397074e-02
+   min/max eig of trace-form extension on antisymmetric complement: -1.009704e+02 / -4.507437e-02
+   200 random Regime-I consensus points: min over draws of lambda_min/lambda_max on R^(N K^2) = +1.812e-13
+== remark on the consensus simplification: sender diagonal block off consensus ==
+PASS  sender d2/dSigma_i^2 = logdet + trace + Mahalanobis parts: abs_err=1.482e-06  scale=9.187e+00  rel=1.613e-07
+   logdet part +0.68976, trace part -9.47753, Mahalanobis part -0.39967 (the remark lists only the first two)
+   relative size of the omitted Mahalanobis part: 0.044
+== state-dependent prior weight ==
+PASS  prior block alpha* Lam - (alpha*)^2/c0 (Lam dmu)(Lam dmu)^T: abs_err=3.094e-08  scale=1.539e+00  rel=2.010e-08
+PASS  regularized: min eig at 0.98*thr = +1.918e-02, at 1.02*thr = -1.845e-02 (thr D = 0.7000)
+PASS  unregularized alpha* D: min eig at 0.98*thr = +3.219e-02, at 1.02*thr = -3.131e-02 (thr D = 0.2333)
+== selective links, Eqs. (selective_stiffness_derivatives/blocks/positive) ==
+PASS  grad_mu_i E_ij = W d: abs_err=1.664e-11  scale=6.155e-01  rel=2.703e-11
+PASS  grad_mu_j E_ij = -L^T W d: abs_err=9.132e-13  scale=9.526e-01  rel=9.586e-13
+PASS  grad_Sigma_i E_ij: abs_err=1.480e-11  scale=2.303e-01  rel=6.425e-11
+PASS  grad_Sigma_j E_ij: abs_err=4.709e-12  scale=2.474e-01  rel=1.903e-11
+PASS  selective mean Hessian blocks: abs_err=9.406e-07  scale=5.991e+00  rel=1.570e-07
+PASS  quadratic form identity (selective_stiffness_positive): abs_err=1.776e-15  scale=5.280e+00  rel=3.365e-16
+   min eig of selective mean Hessian: 1.0294e+00
+== reduced-Hessian correction -Cov/tau ==
+PASS  Hess(reduced) = frozen - Cov/tau: abs_err=2.020e-08  scale=3.804e+00  rel=5.309e-09
+PASS  ||Cov/tau||_2 = 3.0001 <= D^2/(2 tau) = 7.6470
+== friction, relaxation, kinetic postulate ==
+PASS  isolated matched-prior mean rate = eta: abs_err=4.461e-13  scale=8.134e-07  rel=5.485e-07
+PASS  isolated matched-prior covariance rate = eta: abs_err=7.112e-13  scale=9.103e-07  rel=7.813e-07
+PASS  dE/dt = -2R (unequal block rates): abs_err=2.220e-16  scale=1.111e+00  rel=1.999e-16
+   eta=0.49: roots of s^2+s/eta+1: [-1.22346682 -0.8173495 ], slow rate/eta = 1.66806
+   eta=0.51: roots of s^2+s/eta+1: [-0.98039216+0.19705638j -0.98039216-0.19705638j], slow rate/eta = nan
+   eta=0.01: roots of s^2+s/eta+1: [-9.99899990e+01 -1.00010002e-02], slow rate/eta = 1.00010
+
+SUMMARY: 46 checks, 0 failed
