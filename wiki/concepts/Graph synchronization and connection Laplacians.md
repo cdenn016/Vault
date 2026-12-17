@@ -43,7 +43,7 @@ Pairwise link fit does not guarantee global consistency. Holonomy detects path d
 
 ## Details
 
-[[gao-2021-synchronization-geometry]] identifies graph synchronization with trivialization of a flat principal bundle, interprets holonomy as the obstruction, and places the connection Laplacian in twisted Hodge theory. [[singer-2012-vector-diffusion-maps]] uses orthogonal local-frame alignments to define vector diffusion maps and a continuum connection-Laplacian limit. [[bandeira-2013-connection-cheeger]] proves a Cheeger-type spectral/frustration guarantee for $O(d)$ synchronization.
+[[gao-2021-synchronization-geometry]] identifies graph synchronization with trivialization of a flat principal bundle, interprets holonomy as the obstruction, and places the connection Laplacian in twisted Hodge theory. [[singer-2012-vector-diffusion-maps]] uses orthogonal local-frame alignments to define vector diffusion maps and a continuum connection-Laplacian limit; it extends the scalar diffusion maps of [[coifman-2006-diffusion-maps]], whose normalized kernel generator is the Laplace–Beltrami operator, and the local kernels of [[berry-2016-local-kernels]] add drift set by the kernel's first moment. [[bandeira-2013-connection-cheeger]] proves a Cheeger-type spectral/frustration guarantee for $O(d)$ synchronization.
 
 > [!warning] Compact versus noncompact geometry
 > The spectral positivity, Euclidean adjoint, boundedness, and rounding theorems in the orthogonal/compact setting do **not automatically apply** to noncompact $\mathrm{GL}^{+}(2)$ links. Transpose is not inverse, singular values are unbounded, and an arbitrary block operator need not be self-adjoint in the intended metric. A valid extension must specify a fiber metric or compact reduction and prove the appropriate adjoint, positive energy, coercivity, and spectral statement.
@@ -107,6 +107,8 @@ Useful tests include: gauge-transform vertices and confirm spectral/holonomy inv
 
 - [[gao-2021-synchronization-geometry]]
 - [[singer-2012-vector-diffusion-maps]]
+- [[coifman-2006-diffusion-maps]] — scalar diffusion maps; the normalized kernel generator as the Laplace–Beltrami operator.
+- [[berry-2016-local-kernels]] — local kernels as generators with drift and diffusion from the kernel's moments.
 - [[bandeira-2013-connection-cheeger]]
 - [[salahshour-2026-collective-hold-in-common]] — connection-Laplacian kernel as the shared content of a collective with private representations; sector-resolved and finite-group flatness results.
 - [[cassel-2025-yang-mills-data]] — discrete vector bundles, graph voltages, gauged Laplacians and

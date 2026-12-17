@@ -18,7 +18,7 @@ tags:
   - project/multi-agent
 status: draft
 created: 2026-06-19
-updated: 2026-11-18
+updated: 2026-12-14
 ---
 
 # Emergent spacetime and holography
@@ -32,6 +32,8 @@ The modern synthesis sharpens "emergence" into a concrete dictionary. [[maldacen
 ## Key threads
 
 The first thread is **geometry as thermodynamics of horizons**: Einstein's equations as an equation of state ([[jacobson-1995-einstein-equation-of-state|jacobson-1995-thermodynamics-spacetime]]), generalized to a *maximal vacuum entanglement* variational principle in [[jacobson-2016-entanglement-equilibrium]], with the entropic-force restatements of [[verlinde-2011-entropic-gravity]] and [[padmanabhan-2010-thermodynamical-gravity|padmanabhan-2010-thermodynamic-gravity]] and the black-hole entropy foundations of [[bekenstein-1973-black-holes-entropy]] and [[wald-1993-black-hole-entropy-noether]]. The second is **entanglement builds geometry**: the Ryu-Takayanagi area law ([[ryu-takayanagi-2006-holographic-entanglement-entropy]]), its constructive reading ([[VanRaamsdonk-2010-spacetime-entanglement|vanraamsdonk-2010-entanglement-spacetime]]), the derivation of dynamics from the entanglement first law ([[faulkner-2014-gravitation-from-entanglement]]), and the ER=EPR identification ([[maldacena-2013-er-epr|maldacena-susskind-2013-er-epr]]), all underwritten by the exact AdS/CFT duality ([[maldacena-1999-adscft|maldacena-1998-ads-cft]]). The third is **discrete and computational holography**: tensor-network geometry via MERA ([[swingle-2012-entanglement-renormalization-holography|swingle-2012-entanglement-renormalization]], [[vidal-2007-entanglement-renormalization]]), space from Hilbert space ([[cao-carroll-2017-space-from-hilbert-space]]), the holographic bound ([[thooft-1993-dimensional-reduction]], [[bousso-2002-holographic|bousso-2002-holographic-principle]]), and the computational/complexity perspective ([[lloyd-2002-computational-capacity-universe|lloyd-2002-computational-capacity]], [[susskind-2014-complexity-black-hole-horizons]], with emergent time in [[connes-rovelli-1994-thermal-time]]). The fourth thread is the **critical audit** ([[carlip-2014-emergent-gravity|carlip-2014-challenges-emergent-gravity]]) that any emergent-gravity claim must survive.
+
+A fifth thread works below the level of gravity and asks where Lorentzian **signature, dimension and frame group** come from, which is one of the items on Carlip's list. Operational reconstructions derive the frame group: observers who communicate with quantum systems and share no reference frame are related by the orthochronous Lorentz group times a scale ([[hohn-2016-lorentz-quantum-communication]]), and direction-carrying systems with continuous reversible interaction force three spatial dimensions and the qubit ([[muller-2013-three-dimensionality-qubit]]). Field-theoretic arguments obtain three space dimensions and a Weyl equation from a generic two-level degeneracy ([[froggatt-2002-lorentz-three-dimensions]], [[volovik-2013-topology-quantum-vacuum]]). Proposals that read time or spacetime off the Fisher metric add the temporal sign separately, through imaginary time, complex laws or a separately defined time ([[caticha-2005-information-geometry-space-time]], [[matsueda-2013-emergent-gr-fisher]], [[calmet-2004-statistical-space-time]]). The thread is collected on [[Lorentzian signature from information]].
 
 ## Sources synthesized
 
@@ -55,6 +57,13 @@ The first thread is **geometry as thermodynamics of horizons**: Einstein's equat
 - [[lloyd-2002-computational-capacity-universe|lloyd-2002-computational-capacity]] — the computational capacity of the universe (the cosmos as computer).
 - [[connes-rovelli-1994-thermal-time]] — the thermal-time hypothesis: time flow from a state's modular structure.
 - [[VanRaamsdonk-2010-spacetime-entanglement|vanraamsdonk-2010-entanglement-spacetime]] — building up spacetime with quantum entanglement.
+- [[hohn-2016-lorentz-quantum-communication]] — the Lorentz group times scale as the minimal frame group of communicating observers.
+- [[muller-2013-three-dimensionality-qubit]] — three spatial dimensions and the qubit from direction-carrying systems.
+- [[froggatt-2002-lorentz-three-dimensions]] — Weyl equation and three space dimensions from a generic two-level degeneracy.
+- [[volovik-2013-topology-quantum-vacuum]] — codimension-three Fermi points with emergent vierbein.
+- [[caticha-2005-information-geometry-space-time]] — the Fisher metric as the metric of space.
+- [[matsueda-2013-emergent-gr-fisher]] — emergent geometry from the Fisher metric with imaginary time.
+- [[calmet-2004-statistical-space-time]] — a statistical spacetime from complex-valued distributions.
 
 ## See also
 
@@ -62,6 +71,7 @@ The first thread is **geometry as thermodynamics of horizons**: Einstein's equat
 - [[Fisher information metric]]
 - [[Renormalization group flow]]
 - [[wheeler-1990-it-from-bit]]
+- [[Lorentzian signature from information]]
 
 ## Communication, error correction, and geometric representation
 

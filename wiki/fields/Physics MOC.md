@@ -10,6 +10,10 @@ updated: 2026-11-18
 
 # Physics MOC
 
+## Lorentzian signature and frame groups, December 14, 2026
+
+[[hohn-2016-lorentz-quantum-communication]] derives the orthochronous Lorentz group times a scale as the minimal frame group of observers who communicate with quantum systems, and [[muller-2013-three-dimensionality-qubit]] derives three spatial dimensions and the qubit from direction-carrying systems. [[froggatt-2002-lorentz-three-dimensions]] and [[volovik-2013-topology-quantum-vacuum]] obtain Weyl dynamics and three dimensions from codimension-three two-level degeneracies. The Fisher-spacetime proposals [[caticha-2002-entropic-dynamics]], [[caticha-2005-information-geometry-space-time]], [[matsueda-2013-emergent-gr-fisher]], [[matsueda-2014-emergent-spacetime-entanglement-spectrum]] and [[calmet-2004-statistical-space-time]] each add the temporal sign separately; [[gersten-2003-euclidean-special-relativity]] and [[ito-2024-geometric-thermodynamics-fokker-planck]] give Euclidean and Fisher-speed treatments of time. Synthesis: [[Lorentzian signature from information]].
+
 ## Dynamic link fields, October 3, 2026
 
 [[dennis-2026-dynamic-links]] treats attention link generators as latent lattice gauge variables on a depth-by-token lattice. It uses a Frobenius-defect curvature prior that reduces to Wilson's action on $O(K)$, with the kinetic term supplied by time-like loops. Its linearized link equation is a screened, massive Euclidean Maxwell equation, and the inertia of the maximum a posteriori path over depth has Euclidean sign. Integrating out undirected Gaussian matter induces $\tfrac12\log\det J$, whose hopping expansion begins with Wilson's triangle action. Agent-drafted, float64 checks at small size, nothing trained.

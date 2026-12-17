@@ -14,7 +14,7 @@ tags:
   - project/multi-agent
 status: stable
 created: 2026-06-18
-updated: 2026-11-13
+updated: 2026-12-14
 ---
 
 # Fisher information metric
@@ -158,6 +158,15 @@ Here $N$ is a quantum channel and $x$ a state tangent. Their scalar construction
 > [!warning] Source-note correction (2026-09-05)
 > The immutable [[beny-osborne-2015-info-geometric-rg]] note calls this Fisher–Bures. Equation (4) explicitly identifies Kubo–Mori. Use this correction when citing the paper; the original source note remains unchanged.
 
+## Divergence kernels and the Laplace–Beltrami operator
+
+Kernels with a divergence in the exponent read the Fisher metric. Lafferty and Lebanon build heat kernels of the Fisher metric on statistical manifolds and note that $K\propto e^{-\alpha D}$ with a Kullback–Leibler exponent can be viewed as the leading-order approximation to that heat kernel ([[lafferty-2005-diffusion-kernels-statistical-manifolds]]). In the diffusion-map construction, the generator of the kernel Markov chain with the density-removing normalization is the Laplace–Beltrami operator of the data manifold ([[coifman-2006-diffusion-maps]]), and a general local kernel represents the generator of a Markov process whose drift and diffusion are the kernel's moments, a symmetric kernel giving a Laplace–Beltrami operator in a geometry set by the kernel ([[berry-2016-local-kernels]]). Together these imply that row-normalized averaging with $e^{-D/\tau}$, the form of a softmax attention update over Gaussian beliefs, has at leading order a second-order generator whose principal part is the Laplace–Beltrami operator of the Fisher metric. The connection-Laplacian version is on [[Graph synchronization and connection Laplacians]].
+
+> [!note] Editorial
+> The combination in the last sentence is the maintainer's reading of the three sources; none of them treats attention, and the higher-order terms of the Kullback–Leibler kernel are not in them.
+
+On Hermitian $2\times2$ covariances the Fisher metric of the circular complex Gaussian is tied to the indefinite determinant form through the Hessian identity of [[branden-2020-lorentzian-polynomials]]; that relation, and why the positive Fisher tensor cannot itself be a spacetime metric, are on [[Lorentzian signature from information]].
+
 ## Sources
 
 - [[amari-1998-natural-gradient]] — establishes the Fisher metric as the preconditioner of the natural (steepest-descent) gradient on a statistical manifold.
@@ -187,6 +196,10 @@ Here $N$ is a quantum channel and $x$ a state tangent. Their scalar construction
 - [[millidge-2021-mathematical-walkthrough-fep]] — the same pair of metrics in an assumption-by-assumption rederivation.
 - [[dacosta-2021-neural-dynamics-active-inference]] — Fisher metric on the simplex and a closed-form distance that is a chord, not the Fisher-Rao arc.
 - [[parr-2021-memory-markov-blankets]] — information-length difference across a blanket as a measure of memory.
+- [[lafferty-2005-diffusion-kernels-statistical-manifolds]] — heat kernels of the Fisher metric; the Kullback–Leibler kernel as their leading-order approximation.
+- [[coifman-2006-diffusion-maps]] — the kernel Markov chain's generator as a Laplace–Beltrami operator.
+- [[berry-2016-local-kernels]] — local kernels as generators with drift and diffusion set by the kernel's moments.
+- [[branden-2020-lorentzian-polynomials]] — Hessian identity relating $\log f$ and $f$, which ties the Gaussian Fisher metric to the determinant form.
 
 ## See also
 
@@ -199,6 +212,7 @@ Here $N$ is a quantum channel and $x$ a state tangent. Their scalar construction
 - [[SPD-manifold geometry and Riemannian optimization]]
 - [[Quantum information geometry]]
 - [[Physics from Fisher information]]
+- [[Lorentzian signature from information]]
 
 ## Fisher metrics of a blanketed particle, the simplex, and information length, November 13, 2026
 

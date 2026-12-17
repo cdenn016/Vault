@@ -10,6 +10,9 @@ updated: 2026-11-18
 
 # Statistics MOC
 
+## Experiment comparison and determinant inequalities, December 14, 2026
+
+[[hansen-1974-linear-normal-experiments]] and [[goel-2003-experiment-always-better]] reduce the Blackwell comparison of linear normal experiments with known covariance to the Loewner order of Fisher information matrices; see [[Statistical experiment comparison and deficiency]]. [[dembo-1991-information-theoretic-inequalities]] derives Minkowski's determinant inequality from the entropy power inequality, and [[lafferty-2005-diffusion-kernels-statistical-manifolds]] builds heat kernels of the Fisher metric with the Kullback–Leibler kernel at leading order. Synthesis: [[Lorentzian signature from information]].
 
 ## Cue/result generative memory, October 28, 2026
 

@@ -12,7 +12,7 @@ tags:
   - project/multi-agent
 status: stable
 created: 2026-08-10
-updated: 2026-10-20
+updated: 2026-12-14
 ---
 
 # Statistical Experiment Comparison and Deficiency
@@ -40,6 +40,10 @@ with conventions varying by normalization and direction. This formula is recorde
 
 Data processing supplies necessary monotonicity checks—divergences and decision information cannot improve after a channel—but a single equality rarely supplies the common reverse kernel needed for experiment equivalence. Entropy-rate preservation under a Markov aggregation is also a different statement: it concerns path coding, not every parameter-indexed decision problem.
 
+## Linear normal experiments
+
+For linear normal experiments the Blackwell order has a closed form. With $X\sim N(A'\beta,\sigma^2I)$ and $\sigma^2$ known, $\mathcal E_A$ is more informative than $\mathcal E_B$ exactly when $AA'-BB'$ is nonnegative definite; with $\sigma^2$ unknown a sample-size condition is added ([[hansen-1974-linear-normal-experiments]]). With known covariances $V_A,V_B$ the criterion is that $A'V_A^{-1}A-B'V_B^{-1}B$ be nonnegative definite, so the sufficiency order is the Loewner order of the Fisher information matrices ([[goel-2003-experiment-always-better]]). On Hermitian $2\times2$ matrices the Loewner order is the causal order of the determinant form ([[sunder-2010-double-cones-intervals]]), which links this order to [[Lorentzian signature from information]]; the complex circular case is a specialization the sources do not state.
+
 ## In this work
 
 For multi-agent recovery or coarse-graining, specify the experiment: the parameter family, observation law, coarse channel, and allowed decoder. Then test a single held-out recovery kernel across the family and report the decision/loss class. KL or Fisher contraction should be described as a data-processing diagnostic unless a common reconstruction kernel and uniform error bound are established. Citation alone does not close the project’s recovery obligation.
@@ -50,6 +54,9 @@ For multi-agent recovery or coarse-graining, specify the experiment: the paramet
 - [[williamson-2024-information-risk-bridge]]
 - [[geiger-2013-kl-aggregation]]
 - [[geiger-temmel-2013-information-preserving-aggregation]]
+- [[hansen-1974-linear-normal-experiments]] — Blackwell comparison of linear normal experiments by a nonnegative-definite difference.
+- [[goel-2003-experiment-always-better]] — the same criterion with known covariances, read as the Loewner order of Fisher information matrices.
+- [[sunder-2010-double-cones-intervals]] — positive Hermitian $2\times2$ matrices as the future cone; Loewner intervals as causal double cones.
 
 ## See also
 
