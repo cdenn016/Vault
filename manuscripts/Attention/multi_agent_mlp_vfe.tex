@@ -66,7 +66,7 @@
 \title{Multi-Agent Variational Free-Energy Derivations of the Transformer MLP:\\
 Single-Layer Constructions, Whole-Stack Credit Assignment, and $\GL(K)$ Gauge Geometry}
 \author{Robert C. Dennis}
-\date{Working note, November 27, 2026}
+\date{Working note, November 27, 2026; revised December 22, 2026}
 
 \begin{document}
 \maketitle
@@ -74,9 +74,9 @@ Single-Layer Constructions, Whole-Stack Credit Assignment, and $\GL(K)$ Gauge Ge
 \begin{abstract}
 In the gauge-covariant Gaussian attention architecture of \emph{Gauge-Covariant Gaussian Attention through Lie-Algebra Links}, the horizontal communication sublayer admits a passive-$\GL(K)^N$-covariant probabilistic reading, whereas the position-wise multilayer perceptron (MLP) remains an unmotivated local-coordinate nonlinearity that breaks gauge covariance and leaves two foundational problems open: deriving the private MLP map from multi-agent variational free-energy (VFE) inference, and training a multi-layer stack---especially the asymmetric write matrices $W_2^{(\ell)}$---without reverse-mode backpropagation through unrolled inference. This monograph gives a complete, self-contained, step-by-step mathematical treatment of both problems.
 
-In Part~I (Sections~\ref{mlp:sec:obstructions}--\ref{mlp:sec:single_layer}), we prove three sharp no-go theorems explaining why naive ``culture as a prior'' and single-field energy constructions fail: (i)~universal same-state variational monotonicity, extending the symmetric positive definite (SPD) Jacobian obstruction of \emph{A Cue/Result Generative Memory} from exact Bayes to every fixed-$C$ anchored VFE (including mean-field coordinate ascent, hierarchical precision hyper-priors, and non-convex repulsive potentials); (ii)~conservative integrability and Helmholtz spectral bounds, proving that single-field gradient flows force tied directions $W_2 = G^{-1}W_1^\top\diag(\alpha)$ (with a repaired non-Cartesian-product hypothesis for softmax MLPs witnessed by an explicit unit-square counterexample) and cannot generate rotations; and (iii)~intrinsic $\GL(K)$ orbit-stabilizer collapse onto radial scaling, together with an exact orientation-preserving $\GL^+(2)$ rotating exception. We then construct and prove six multi-agent escapes across four distinct mechanisms: the convergent winning \emph{Covariant Probit-GELU} directed specialist committee (\cfg{probit\_cov\_gelu}, unifying exact GELU, Expected-ReLU, and ReLU with exact response identity, sign reversal, $\SO(2)$ rotations, and full $\GL(K)$ rebasing closure), the directed logistic committee (exact GLU/SiLU and $C\to 0$ SwiGLU, exposing the finite-$C$ spike-and-slab logit shift), directed non-negative sparse coding / ISTA (exact asymmetric ReLU with a Farkas/Gordan proof requiring truncated-Gaussian $\rho>0$ for arbitrary biases and revealing the overcomplete lateral-inhibition gap), correlated meta-agent hyper-priors $Q_{\mathrm{cult}}(\nu_a,\Delta_a)$ with cultural/dialect frames $(U_{\mathrm{cult}},R_i)$, multi-cluster block-spin renormalization group (RG) and undirected two-field conservative baths, and institutional quantal best-response games.
+In Part~I (Sections~\ref{mlp:sec:obstructions}--\ref{mlp:sec:single_layer}), we prove three sharp no-go theorems explaining why naive ``culture as a prior'' and single-field energy constructions fail: (i)~universal same-state variational monotonicity, extending the symmetric positive definite (SPD) Jacobian obstruction of \emph{A Cue/Result Generative Memory} from exact Bayes to every fixed-$C$ anchored VFE (including mean-field coordinate ascent, hierarchical precision hyper-priors, and non-convex repulsive potentials); (ii)~conservative integrability and Helmholtz spectral bounds, proving that single-field gradient flows force tied directions $W_2 = G^{-1}W_1^\top\diag(\alpha)$ (with a repaired non-Cartesian-product hypothesis for softmax MLPs witnessed by an explicit unit-square counterexample) and cannot generate rotations; and (iii)~intrinsic $\GL(K)$ orbit-stabilizer collapse onto radial scaling, together with an exact orientation-preserving $\GL^+(2)$ rotating exception. We then construct and prove six multi-agent escapes across four distinct mechanisms: the convergent winning \emph{Covariant Probit-GELU} directed specialist committee (\cfg{probit\_cov\_gelu}, unifying exact GELU, Expected-ReLU, and ReLU with exact response identity, sign reversal, $\SO(2)$ rotations, and full $\GL(K)$ rebasing closure), the directed logistic committee (exact GLU/SiLU and $C\to 0$ SwiGLU, exposing the finite-$C$ spike-and-slab logit shift), directed non-negative sparse coding / ISTA (exact asymmetric ReLU with a Farkas/Gordan proof requiring truncated-Gaussian $\rho>0$ for arbitrary biases and revealing the overcomplete lateral-inhibition gap), correlated meta-agent hyper-priors $Q_{\mathrm{cult}}(\nu_a,\Delta_a)$ with cultural/dialect frames $(U_{\mathrm{cult}},R_i)$ (together with a proof that a parent shared by all tokens and uncertain about the effects of its norms yields a position-wise MLP mean for any choice of nonlinearity, its uncertainty entering only the covariances), multi-cluster block-spin renormalization group (RG) and undirected two-field conservative baths, and institutional quantal best-response games.
 
-In Part~II (Sections~\ref{mlp:sec:whole_stack}--\ref{mlp:sec:synthesis}), we attack the two coupled deep-stack gaps. We prove four deep credit-assignment obstructions: feedforward layerwise VFE impossibility ($\nabla_{W_2^{(\ell)}}\mathcal{F}_\ell\equiv 0$), greedy linear-readout myopia on 2-token compositional XOR, the layer-factorized Gaussian variational message passing (VMP) cross-covariance drop theorem (an unremovable $O(1)$ bias $+\frac{a}{1+a^2}$ even as $\beta_{\mathrm{obs}}\to 0^+$), and the ``no free feedforward equilibrium propagation'' depth-SNR conservation law ($\mathrm{SNR}_0 = \Theta(\lambda_{\mathrm{eff}}\epsilon^{L-1}/\delta_{\mathrm{num}})$). We resolve attention-routing normalization and multi-head orthogonality inside one normalized whole-stack DAG and analyze four backprop-free local learning mechanisms: displacement-stored whole-stack predictive coding (Rank~\#1, matching PyTorch autograd across all twelve attention and MLP parameter tensors to $1-\cos \le 3.4\times 10^{-9}$), depth-chain hierarchical Rauch--Tung--Striebel (RTS) and repaired Albert--Chib local expectation-maximization (EM), cotangent-bundle adjoints and repaired block-level covariant difference target propagation (DTP, achieving zero weight transport), and bidirectional single-energy multi-temperature equilibrium propagation (resolving the attention-temperature quarantine rule). Across all four attacks, we establish a universal gauge-covariant natural-gradient law showing that plain Euclidean updates break full $\GL(K)$ rebasing to $\Orth(K)$, whereas unscaled covariant base metrics $(Q_{\mathrm{bar}}^{(\ell)}, \bar{C}^{(\ell)})$ restore exact full-$\GL(K)$ covariance without freezing EM. Every analytical claim is checked by ten float64/float32 verification and adversarial counterexample scripts (Appendix~\ref{mlp:app:checks}); no language-model training runs are claimed here.
+In Part~II (Sections~\ref{mlp:sec:whole_stack}--\ref{mlp:sec:synthesis}), we attack the two coupled deep-stack gaps. We prove four deep credit-assignment obstructions: feedforward layerwise VFE impossibility ($\nabla_{W_2^{(\ell)}}\mathcal{F}_\ell\equiv 0$), greedy linear-readout myopia on 2-token compositional XOR, the layer-factorized Gaussian variational message passing (VMP) cross-covariance drop theorem (an unremovable $O(1)$ bias $+\frac{a}{1+a^2}$ even as $\beta_{\mathrm{obs}}\to 0^+$), and the ``no free feedforward equilibrium propagation'' depth-SNR conservation law ($\mathrm{SNR}_0 = \Theta(\lambda_{\mathrm{eff}}\epsilon^{L-1}/\delta_{\mathrm{num}})$). We resolve attention-routing normalization and multi-head orthogonality inside one normalized whole-stack DAG and analyze four backprop-free local learning mechanisms: displacement-stored whole-stack predictive coding (Rank~\#1, matching PyTorch autograd across all twelve attention and MLP parameter tensors to $1-\cos \le 3.4\times 10^{-9}$), depth-chain hierarchical Rauch--Tung--Striebel (RTS) and repaired Albert--Chib local expectation-maximization (EM), cotangent-bundle adjoints and repaired block-level covariant difference target propagation (DTP, achieving zero weight transport), and bidirectional single-energy multi-temperature equilibrium propagation (resolving the attention-temperature quarantine rule). Across all four attacks, we establish a universal gauge-covariant natural-gradient law showing that plain Euclidean updates break full $\GL(K)$ rebasing to $\Orth(K)$, whereas unscaled covariant base metrics $(Q_{\mathrm{bar}}^{(\ell)}, \bar{C}^{(\ell)})$ restore exact full-$\GL(K)$ covariance without freezing EM. The analytical claims are checked by eleven float64/float32 verification and adversarial counterexample scripts, with the exceptions stated in Appendix~\ref{mlp:app:checks}; no language-model training runs are claimed here.
 \end{abstract}
 
 \tableofcontents
@@ -109,8 +109,8 @@ This monograph shows that turning those intuitions into rigorous mathematics req
 
 The monograph is organized into two parts followed by a synthesis and numerical verification appendix:
 \begin{itemize}
-\item \textbf{Part~I: Single-Layer Multi-Agent Constructions (Sections~\ref{mlp:sec:obstructions} and~\ref{mlp:sec:single_layer}).} Section~\ref{mlp:sec:obstructions} proves the three single-layer no-go theorems: Universal Same-State Variational Monotonicity (Theorem~\ref{mlp:thm:same_state_vfe}), Conservative Integrability and Helmholtz Spectral Obstruction (Theorem~\ref{mlp:thm:integrability}), and Intrinsic $\GL(K)$ Orbit-Stabilizer Collapse with its $\GL^+(2)$ exception (Theorem~\ref{mlp:thm:orbit_collapse}). Section~\ref{mlp:sec:single_layer} then builds six verified constructions line by line, converging on the uncertainty-aware \emph{Covariant Probit-GELU} specialist committee (\cfg{probit\_cov\_gelu}, Section~\ref{mlp:subsec:probit_gelu}).
-\item \textbf{Part~II: Whole-Stack Multi-Layer VFE and Backprop-Free Local $W_2^{(\ell)}$ Learning (Sections~\ref{mlp:sec:whole_stack} and~\ref{mlp:sec:synthesis}).} Section~\ref{mlp:sec:whole_stack} proves four deep credit-assignment obstructions (Feedforward Impossibility, Greedy Linear-Readout XOR Myopia, Layer-Factorized Gaussian VMP $O(1)$ Bias, and the Feedforward-Limit EqProp Depth-SNR Conservation Law), constructs a unified normalized Attention+MLP whole-stack DAG, derives four local learning architectures in complete algebraic detail, and extracts the universal gauge-covariant natural-gradient law. Section~\ref{mlp:sec:synthesis} compiles both 6-axis comparative tables, gives concrete \texttt{VFE\_3.0} implementation recipes, and records all open obligations. Appendix~\ref{mlp:app:checks} catalogs all ten executed verification scripts.
+\item \textbf{Part~I: Single-Layer Multi-Agent Constructions (Sections~\ref{mlp:sec:obstructions} and~\ref{mlp:sec:single_layer}).} Section~\ref{mlp:sec:obstructions} proves the three single-layer no-go theorems: Universal Same-State Variational Monotonicity (Theorem~\ref{mlp:thm:same_state_vfe}), Conservative Integrability and Helmholtz Spectral Obstruction (Theorem~\ref{mlp:thm:integrability}), and Intrinsic $\GL(K)$ Orbit-Stabilizer Collapse with its $\GL^+(2)$ exception (Theorem~\ref{mlp:thm:orbit_collapse}). Section~\ref{mlp:sec:single_layer} then builds six verified constructions line by line, converging on the uncertainty-aware \emph{Covariant Probit-GELU} specialist committee (\cfg{probit\_cov\_gelu}, Section~\ref{mlp:subsec:probit_gelu}). Section~\ref{mlp:subsec:shared_parent} shows in what sense any such committee can be regarded as the influence of a single higher-level agent, and which nonlinearities this permits.
+\item \textbf{Part~II: Whole-Stack Multi-Layer VFE and Backprop-Free Local $W_2^{(\ell)}$ Learning (Sections~\ref{mlp:sec:whole_stack} and~\ref{mlp:sec:synthesis}).} Section~\ref{mlp:sec:whole_stack} proves four deep credit-assignment obstructions (Feedforward Impossibility, Greedy Linear-Readout XOR Myopia, Layer-Factorized Gaussian VMP $O(1)$ Bias, and the Feedforward-Limit EqProp Depth-SNR Conservation Law), constructs a unified normalized Attention+MLP whole-stack DAG, derives four local learning architectures in complete algebraic detail, and extracts the universal gauge-covariant natural-gradient law. Section~\ref{mlp:sec:synthesis} compiles both 6-axis comparative tables, gives concrete \texttt{VFE\_3.0} implementation recipes, and records all open obligations. Appendix~\ref{mlp:app:checks} catalogs all eleven executed verification scripts.
 \end{itemize}
 
 Throughout, we maintain strict epistemological labels: \emph{proved} (complete deductive proof given here), \emph{computed} (exact finite-scope float64/float32 verification with planted-error negative controls in Appendix~\ref{mlp:app:checks}), \emph{literature} (verified published result with exact attribution), \emph{conditional} (holds under explicitly stated extra hypotheses), \emph{interpretive} (structural correspondence with declared breakdown points), and \emph{open} (unresolved obligation).
@@ -137,6 +137,7 @@ $J_i^{(\ell,h)} \in \mathcal{N}_i$ & Latent attention selector for receiver $i$,
 $Z_{i,a}^{(\ell)}, S_{i,a}^{(\ell)}, H_{i,a}^{(\ell)}$ & Specialist receptor utility, binary gate $\in \{0,1\}$, and effective activation & Passive- and rebasing-invariant scalars \\
 $W_1^{(\ell)}, b_1^{(\ell)}$ & Input detector/key matrix ($M\times K$, rows $k_a^{(\ell)\top} = w_a^{(\ell)\top}\in \Vref^*$) and bias & Rebasing $(W_1^{(\ell)} h^{-1},\, b_1^{(\ell)})$ \\
 $W_2^{(\ell)}, b_2^{(\ell)}, Q_Y^{(\ell)}$ & Output write/value matrix ($K\times M$, cols $v_a^{(\ell)}\in \Vref$), bias, and transition noise $\succ 0$ & Rebasing $(h W_2^{(\ell)},\, h b_2^{(\ell)},\, h Q_Y^{(\ell)}h^\top)$ \\
+$Q_{\mathrm{cult}}$; $\bar v_a$, $\Upsilon_{ab}$ & Belief of the shared parent; mean and covariance blocks of its effect vectors $v_a$ & Rebasing $(h\bar v_a,\, h\Upsilon_{ab}h^\top)$ \\
 $\Phi(\cdot), \phi(\cdot), \sigma(\cdot)$ & Standard normal CDF, standard normal PDF, and logistic sigmoid $(1+e^{-z})^{-1}$ & $\Phi(0)=\sigma(0)=\tfrac{1}{2}$, $\phi(0)=(2\pi)^{-1/2}$ \\
 $\mathcal{F}_{\mathrm{stack}}[Q;\Theta]$ & Minimized whole-stack VFE: $\E_Q[\log Q - \log p(\mathbf{L}, Y_{\mathrm{out}}\mid O_{\mathrm{in}};\Theta)] = -\mathrm{ELBO}$ & $\ge -\log p(Y_{\mathrm{out}}\mid O_{\mathrm{in}};\Theta)$ \\
 $\varepsilon_i^{(\ell)},\,\tilde{\varepsilon}_i^{(\ell)}$ & Vertical prediction error $\xi_i^{(\ell+1)}-\hat{\xi}_i^{(\ell+1)}\in\Vref$ and precision-weighted error $Q_Y^{(\ell)-1}\varepsilon_i^{(\ell)}\in\Vref^*$ & Rebasing $(h\varepsilon_i^{(\ell)},\, h^{-\top}\tilde{\varepsilon}_i^{(\ell)})$ \\
@@ -696,18 +697,17 @@ Moreover:
 \begin{proof}
 Write $X = \bar\nu_a + \delta\nu_a + e_X$ and $Y = X + \bar\Delta_a + \delta\Delta_a + e_Y$ with independent $e_X\sim\Gauss(0,L_a)$, $e_Y\sim\Gauss(0,Q_a)$, $(\delta\nu_a,\delta\Delta_a)\sim\Gauss(0,\bar\Sigma_a)$. Then $\Cov(X)=\tilde L_a$, $\Cov(Y,X) = \tilde L_a + \bar\Sigma_{\Delta\nu,a}$, and $\Cov(Y) = \tilde L_a + \bar\Sigma_{\Delta\nu,a} + \bar\Sigma_{\nu\Delta,a} + \bar\Sigma_{\Delta\Delta,a} + Q_a$; Gaussian conditioning of $Y\mid X$ directly yields Eqs.~\eqref{mlp:eq:crm_derived}--\eqref{mlp:eq:crm_params}.
 
-To prove the universal floor Eq.~\eqref{mlp:eq:epistemic_floor}, note that $\bar\Sigma_a \succeq 0$ implies $\bar\Sigma_{\Delta\Delta,a} \succeq \bar\Sigma_{\Delta\nu,a}\bar\Sigma_{\nu\nu,a}^+\bar\Sigma_{\nu\Delta,a}$ and $\im(\bar\Sigma_{\nu\Delta,a}) \subseteq \im(\bar\Sigma_{\nu\nu,a})$. Write $\bar\Sigma_{\Delta\nu,a} = D_a(L_a + \bar\Sigma_{\nu\nu,a})$. On $\im(\bar\Sigma_{\nu\nu,a})$, set $S := \bar\Sigma_{\nu\nu,a}$; for any $u \in \R^K$, since $S \succeq 0$ and $L_a \succ 0$, the identity
+To prove the universal floor Eq.~\eqref{mlp:eq:epistemic_floor}, note that $\bar\Sigma_a \succeq 0$ implies $\bar\Sigma_{\Delta\Delta,a} \succeq \bar\Sigma_{\Delta\nu,a}\bar\Sigma_{\nu\nu,a}^+\bar\Sigma_{\nu\Delta,a}$ and $\im(\bar\Sigma_{\nu\Delta,a}) \subseteq \im(\bar\Sigma_{\nu\nu,a})$. Set $S := \bar\Sigma_{\nu\nu,a}$, let $P := SS^+ = S^+S$ be the orthogonal projector onto $\im(S)$, and write $\bar\Sigma_{\Delta\nu,a} = D_a(L_a + S)$. The range condition states that $\bar\Sigma_{\Delta\nu,a}(I-P) = 0$; since $S(I-P) = 0$, it follows that $D_aL_a(I-P) = 0$, i.e., $D_aL_aP = D_aL_a$. Expanding with $SS^+S = S$ gives
 \[
-(L_a + S) S^+ (L_a + S) - (L_a + S)
-= (L_a + S) S^+ (L_a + S) - (L_a + S) S^+ S
-= L_a S^+ L_a + L_a \;\succeq\; L_a
+(L_a + S) S^+ (L_a + S) - (L_a + S) = L_a S^+ L_a + L_aP + PL_a - L_a,
 \]
-holds whenever $\bar\Sigma_{\Delta\nu,a}$ is supported on $\im(S)$ (or directly via $(L_a + S_{\epsilon})^{-1}$ with $S_\epsilon = S + \epsilon I \succ 0$: $(L_a + S_\epsilon)S_\epsilon^{-1}(L_a + S_\epsilon) - (L_a + S_\epsilon) = L_a S_\epsilon^{-1}L_a + L_a \succ L_a$, taking $\epsilon \downarrow 0$!). Pre- and post-multiplying by $D_a$ and $D_a^\top$ yields
+which equals $L_aS^+L_a + L_a$ only when $S$ is invertible. Between $D_a$ and $D_a^\top$, however, each of $L_aP$ and $PL_a$ can be replaced by $L_a$, and hence
 \[
 \bar\Sigma_{\Delta\Delta,a} - \bar\Sigma_{\Delta\nu,a}\tilde L_a^{-1}\bar\Sigma_{\nu\Delta,a}
-\succeq D_a\bigl[(L_a+S)S^+(L_a+S) - (L_a+S)\bigr]D_a^\top \succeq D_a L_a D_a^\top,
+\succeq D_a\bigl[(L_a+S)S^+(L_a+S) - (L_a+S)\bigr]D_a^\top
+= D_a\bigl(L_a S^+ L_a + L_a\bigr)D_a^\top \succeq D_a L_a D_a^\top,
 \]
-proving Eq.~\eqref{mlp:eq:epistemic_floor} unconditionally (verified across 50 random PSD $\bar\Sigma_a$ in \cfg{verify\_mlp\_routes.py} Test~5: $\min\lambda = +0.0409 > 0$).
+proving Eq.~\eqref{mlp:eq:epistemic_floor} unconditionally (verified across 50 random PSD $\bar\Sigma_a$ in \cfg{verify\_mlp\_routes.py} Test~5: $\min\lambda = +0.0409 > 0$, and for singular $S$ in \cfg{check\_culture\_parent.py}, block F).
 \end{proof}
 
 \begin{proposition}[Cultural frames $U_{\mathrm{cult}}$ lift Lemma~\CRMref{crm:lem:monomial}; dialect frames $R_i$ diagnose Channel~F3]
@@ -725,6 +725,124 @@ proving Eq.~\eqref{mlp:eq:epistemic_floor} unconditionally (verified across 50 r
 which is simultaneously passive-$\GL(K)^N$-covariant, full-$\GL(K)$-rebasing invariant, and algebraically identical to Channel~F3---providing a clean controlled ablation separating attention--MLP frame coupling from per-token hypernetwork capacity.
 \end{enumerate}
 \end{proposition}
+
+\subsection{Culture as the Shared Parent of the Committee}
+\label{mlp:subsec:shared_parent}
+
+Proposition~\ref{mlp:prop:hyperprior} derives the categorical component of \emph{CRM} from a cultural belief, but it leaves open whether the factored committees of Mechanisms~1 and~2, and with them the position-wise MLP in its ordinary form, can be obtained from a belief that is held one level above the tokens. It is shown here that they can, and that the choice of nonlinearity plays no part in the argument. Two conditions are required. First, the parent must hold a belief about how a state changes and not about the state itself, since a prior on the state falls under Theorem~\ref{mlp:thm:same_state_vfe} however the belief of the parent is optimized. Second, what the parent is uncertain about must be the \emph{effect} of a norm, i.e., the direction in which the norm moves an agent to which it applies. If the parent is uncertain instead about \emph{when} a norm applies, then the nonlinearity itself is altered, in a way that Proposition~\ref{mlp:prop:uncertain_cue} makes explicit.
+
+\begin{definition}[Committee with a shared parent]
+\label{mlp:def:shared_parent}
+Let tokens $i=1,\dots,N$ hold latent states $X_i$ with records $O_i\mid X_i\sim\Gauss(X_i,C_i)$ and priors $X_i\sim\Gauss(\nu_0,L_0)$ as in Eq.~\eqref{mlp:eq:probit_dag}, independently across $i$, and let $\mathbf{O}$ denote all of the records. Norm $a\in\{1,\dots,M\}$ consists of a \emph{response} $h_{ia}\in\R$, which states how strongly the norm applies to token $i$, and an \emph{effect vector} $v_a\in\Vref$. The responses $h_i=(h_{i1},\dots,h_{iM})^\top$ are drawn, independently across tokens, from a normalized kernel $\mathsf{G}(dh_i\mid X_i)$ that is the same for every token and has finite second moments given $O_i$; its mean is $g(x):=\E[h_i\mid X_i=x]\in\R^M$. With $W_2=[v_1,\dots,v_M]$,
+\begin{equation}
+Y_i\mid X_i,h_i,W_2\sim\Gauss\bigl(X_i+b_2+W_2h_i,Q_Y\bigr),\qquad W_2\sim Q_{\mathrm{cult}},
+\label{mlp:eq:shared_parent}
+\end{equation}
+where the belief $Q_{\mathrm{cult}}$ of the parent is a single law, common to all tokens and independent of every $(X_i,O_i,h_i)$, with mean $\bar W_2=[\bar v_1,\dots,\bar v_M]$ and covariance blocks $\Upsilon_{ab}:=\Cov(v_a,v_b)\in\R^{K\times K}$.
+\end{definition}
+
+Every committee considered above is a choice of $\mathsf{G}$. Mechanism~1 has $h_{ia}=\mathbf{1}[Z_{ia}>0](u_a^\top X_i+d_a)$, Mechanism~2 replaces the probit gate with a logistic one, a deterministic unit $h_{ia}=\sigma(w_a^\top X_i+b_{1,a})$ with an arbitrary activation $\sigma$ is the case in which $\mathsf{G}$ is a point mass, and competition between norms, such that exactly one applies, is the case in which $h_i$ is a one-hot draw with softmax probabilities. Hence nothing that is derived from Definition~\ref{mlp:def:shared_parent} alone can depend on the form of the activation. Under rebasing by $h\in\GL(K)$ the parent transforms as $\bar v_a\mapsto h\bar v_a$ and $\Upsilon_{ab}\mapsto h\Upsilon_{ab}h^\top$, so that the closure of Proposition~\ref{mlp:prop:probit_gauge}(b) is preserved by an uncertain parent.
+
+\begin{proposition}[A parent uncertain about effects leaves the mean of the committee unchanged]
+\label{mlp:prop:shared_parent}
+\textup{[\emph{Proved}; checked numerically in \cfg{check\_culture\_parent.py}, blocks A to C and G.]} In the model of Definition~\ref{mlp:def:shared_parent}, write $\bar g_{ia}:=\E[h_{ia}\mid O_i]$, and let $C_i^{\mathrm{pt}}$ be the covariance of $Y_i$ given $O_i$ when $W_2$ is fixed at $\bar W_2$.
+\begin{enumerate}
+\item[(a)] For every $Q_{\mathrm{cult}}$ with finite second moments,
+\begin{equation}
+\E[Y_i\mid\mathbf{O}]=m_{X,i}+b_2+\bar W_2\E[g(X_i)\mid O_i],
+\label{mlp:eq:parent_mean}
+\end{equation}
+in which $\Upsilon$ does not appear. If $g$ is continuous and of at most polynomial growth, then in the diffuse-prior and sharp-belief limit $(m_{X,i},P_{X,i})\to(\xi_i,0)$ the block is the residual MLP $\xi_i\mapsto\xi_i+b_2+\bar W_2g(\xi_i)$, with the mean response $g$ as its nonlinearity and the mean of the parent as its output matrix.
+\item[(b)] The uncertainty of the parent enters the covariance of each token,
+\begin{equation}
+\Cov(Y_i\mid\mathbf{O})=C_i^{\mathrm{pt}}+\sum_{a,b=1}^M\E[h_{ia}h_{ib}\mid O_i]\Upsilon_{ab}.
+\label{mlp:eq:parent_cov}
+\end{equation}
+\item[(c)] Distinct tokens are correlated through the parent, although no message has passed between them,
+\begin{equation}
+\Cov(Y_i,Y_j\mid\mathbf{O})=\sum_{a,b=1}^M\bar g_{ia}\bar g_{jb}\Upsilon_{ab},\qquad i\neq j.
+\label{mlp:eq:parent_cross}
+\end{equation}
+If, at some common record covariance, the functions $\xi\mapsto\bar g_a(\xi)$, $a=1,\dots,M$, are linearly independent, then this covariance vanishes for every pair of records only if $\Upsilon=0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Because $W_2$ is independent of $(X_i,h_i,\mathbf{O})$, $\E[W_2h_i\mid\mathbf{O}]=\bar W_2\E[h_i\mid O_i]=\bar W_2\E[g(X_i)\mid O_i]$, which gives (a); in the stated limit the law of $X_i$ given $O_i$ converges weakly to a point mass at $\xi_i$ with all of its moments, so that $\E[g(X_i)\mid O_i]\to g(\xi_i)$. For (b), condition on $(X_i,h_i)$. The conditional mean of $Y_i$ is $X_i+b_2+\bar W_2h_i$, the covariance of which together with $Q_Y$ is $C_i^{\mathrm{pt}}$, and the conditional covariance is $Q_Y+\sum_{a,b}h_{ia}h_{ib}\Upsilon_{ab}$; the law of total covariance then yields Eq.~\eqref{mlp:eq:parent_cov}. For (c), $Y_i$ and $Y_j$ are independent given $(W_2,\mathbf{O})$, and hence their covariance is that of $\E[Y_i\mid W_2,O_i]$ and $\E[Y_j\mid W_2,O_j]$, i.e., of $W_2\bar g_i$ and $W_2\bar g_j$. If it vanishes for every pair of records, then it vanishes for two tokens with equal records $\xi$ and equal record covariances, in which case it is the covariance matrix of the single vector $W_2\bar g(\xi)$; that vector is, therefore, almost surely constant for each $\xi$. Linear independence supplies $\xi^1,\dots,\xi^M$ for which the matrix $[\bar g_a(\xi^m)]_{a,m}$ is invertible, so that every column of $W_2$ is almost surely constant and $\Upsilon=0$.
+\end{proof}
+
+It follows that the position-wise form of the MLP, in which one set of weights is applied to each token separately, is what remains of a shared parent when its belief is sharp. As long as the parent is uncertain, an exact treatment must carry both the additional covariance of Eq.~\eqref{mlp:eq:parent_cov} and the coupling of Eq.~\eqref{mlp:eq:parent_cross}. Neither can be seen in the mean; hence a comparison of means cannot distinguish an uncertain parent from a fixed matrix.
+
+A hierarchy of this kind provides no reason to prefer one nonlinearity to another. That there must be some nonlinearity follows, however, from the assumption that norms are conditional, i.e., that a norm applies in some situations and not in others.
+
+\begin{proposition}[A conditional norm is nonlinear]
+\label{mlp:prop:conditional_norm}
+\textup{[\emph{Proved}.]} Let $h_a=S_a(u_a^\top X+d_a)$ with $S_a\in\{0,1\}$, $(u_a,d_a)\neq0$, and $P(S_a=1\mid X=x)=p_a(x)$, where $p_a:\R^K\to[0,1]$ is continuous and not constant. Then $g_a(x)=p_a(x)(u_a^\top x+d_a)$ is not affine, and with a diffuse prior the map $\xi\mapsto\E[h_a\mid O=\xi]$ is not affine for any $C\succ0$.
+\end{proposition}
+
+\begin{proof}
+Suppose that $p_a(x)(u_a^\top x+d_a)=\alpha^\top x+\beta$. If $u_a=0$, then $p_a$ is affine and bounded on $\R^K$, and hence constant. If $u_a\neq0$, then $\alpha^\top x+\beta$ vanishes on the hyperplane $u_a^\top x+d_a=0$ and must equal $c(u_a^\top x+d_a)$ for some $c\in\R$; thus $p_a=c$ off the hyperplane and, by continuity, everywhere. Either case contradicts the hypothesis. For the second claim, $\E[h_a\mid O=\xi]=(g_a*\gamma_C)(\xi)$ with $\gamma_C$ the density of $\Gauss(0,C)$, and $g_a$, which grows at most linearly, is a tempered distribution. If the convolution were affine, then $(\partial_j\partial_kg_a)*\gamma_C=0$ for all $j,k$; the Fourier transform of $\gamma_C$ has no zero, and therefore $\partial_j\partial_kg_a=0$ and $g_a$ is affine, contrary to the first claim.
+\end{proof}
+
+The statement concerns a single norm. Several norms can cancel to an affine map, as the antipodal pairs of Example~\ref{mlp:ex:probit_escape} do.
+
+\begin{remark}[Which nonlinearity]
+\label{mlp:rem:which_nonlinearity}
+The shape of $g$ is fixed by how a norm comes to apply and not by the hierarchy. A threshold on a noisy cue gives the probit gate, and hence GELU when the norm acts in proportion to the cue that triggers it (Theorem~\ref{mlp:thm:probit_gelu}); a logistic gate gives SiLU or GLU (Theorem~\ref{mlp:thm:logistic}); competition for a single place gives a softmax. No particular shape is required for expressive power. For an activation that is locally bounded and piecewise continuous, networks with one hidden layer approximate every continuous function on compact sets if and only if the activation is not a polynomial \citep{Leshno1993}; with $M$ unrestricted, therefore, the parent of Definition~\ref{mlp:def:shared_parent} can approximate any continuous update of the mean. This generality has a cost. Since no continuous mean map is excluded, agreement with the mean map of a trained MLP cannot be evidence that a parent is present, and the content of the hierarchical model must lie in the covariances of Proposition~\ref{mlp:prop:shared_parent}(b,c) and in the learning rule of Proposition~\ref{mlp:prop:parent_learning}.
+\end{remark}
+
+\begin{proposition}[Uncertainty about when a norm applies reshapes the nonlinearity]
+\label{mlp:prop:uncertain_cue}
+\textup{[\emph{Proved}; checked numerically in \cfg{check\_culture\_parent.py}, block E.]} Let a unit respond as $h=\sigma(w^\top X+b)$ with $\sigma$ continuous and of at most linear growth, let the parent hold $w\sim\Gauss(\bar w,\Upsilon_w)$, and let the belief of the token be sharp, $X=\xi$. Put $s(\xi)^2:=\xi^\top\Upsilon_w\xi$.
+\begin{enumerate}
+\item[(a)] With $\varepsilon\sim\Gauss(0,1)$,
+\begin{equation}
+\E[h]=\E\bigl[\sigma\bigl(\bar w^\top\xi+b+s(\xi)\varepsilon\bigr)\bigr],
+\label{mlp:eq:uncertain_cue}
+\end{equation}
+i.e., the activation is smoothed by a Gaussian whose width grows with the state. In particular, $\sigma(t)=t\Phi(t/\tau)$ becomes the Covariant Probit-GELU of Eq.~\eqref{mlp:eq:probit_cov_gelu} with $s(\xi)^2$ in the place of $s_a^2=w_a^\top P_Xw_a$.
+\item[(b)] If $\sigma(t)/t\to c_\pm$ as $t\to\pm\infty$, then along a ray $\xi=re$ with $\varrho:=\bar w^\top e$ and $s_e:=(e^\top\Upsilon_we)^{1/2}>0$,
+\begin{equation}
+\lim_{r\to\infty}\frac{\E[h]}{r}=c_-\varrho+(c_+-c_-)\bigl[\varrho\Phi(\varrho/s_e)+s_e\phi(\varrho/s_e)\bigr].
+\label{mlp:eq:leaky_slope}
+\end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+At $X=\xi$, $w^\top\xi+b\sim\Gauss(\bar w^\top\xi+b,s(\xi)^2)$, which is (a); the particular case is Theorem~\ref{mlp:thm:probit_gelu}(2) with the law of $w^\top\xi$ in the place of that of $w_a^\top X$. For (b), $\sigma(rw^\top e+b)/r$ converges almost surely to $c_+(w^\top e)_++c_-(w^\top e)_-$, where $(t)_+=\max(t,0)$ and $(t)_-=\min(t,0)$, and is bounded by a constant multiple of $1+|w^\top e|$ for $r\ge1$; dominated convergence applies, with $\E[(w^\top e)_+]=\varrho\Phi(\varrho/s_e)+s_e\phi(\varrho/s_e)$ and $\E[(w^\top e)_-]=\varrho-\E[(w^\top e)_+]$.
+\end{proof}
+
+For ReLU, GELU and SiLU, $c_-=0$ and $c_+=1$, so that the limit in Eq.~\eqref{mlp:eq:leaky_slope} is strictly positive in every direction in which the parent is uncertain. Along such a direction the unit cannot fall silent far from the origin, although a sharp cue would switch it off on one side. If the uncertain cue is also correlated with the uncertain effect, then the independence assumed in Definition~\ref{mlp:def:shared_parent} fails and Eq.~\eqref{mlp:eq:parent_mean} acquires the additional term $\sum_a\Cov(v_a,h_{ia}\mid O_i)$; it is a correlation of this kind, between the typical state and the shift, that supplies the regression $D_a$ of Proposition~\ref{mlp:prop:hyperprior}.
+
+It remains to ask how the parent comes by its belief, and whether a token that reads it counts its own evidence twice.
+
+\begin{proposition}[Learning of the parent, and fixed weights as its limit]
+\label{mlp:prop:parent_learning}
+\textup{[\emph{Proved}; checked numerically in \cfg{check\_culture\_parent.py}, block D.]} Let $\operatorname{vec}$ stack columns, let $Q_{\mathrm{cult}}^0$ be Gaussian with mean $\bar W_2^0$ and $\Upsilon_0=\Cov(\operatorname{vec}W_2)\succ0$, and let $n$ exchanges supply $(x_s,h_s,y_s)$ with $r_s:=y_s-x_s-b_2$.
+\begin{enumerate}
+\item[(a)] The posterior belief $Q_{\mathrm{cult}}^n$ of the parent is Gaussian with
+\begin{equation}
+\begin{aligned}
+\Upsilon_n^{-1}&=\Upsilon_0^{-1}+\sum_{s=1}^nh_sh_s^\top\otimes Q_Y^{-1},\\
+\Upsilon_n^{-1}\operatorname{vec}\bar W_2^n&=\Upsilon_0^{-1}\operatorname{vec}\bar W_2^0+\sum_{s=1}^nh_s\otimes Q_Y^{-1}r_s.
+\end{aligned}
+\label{mlp:eq:parent_posterior}
+\end{equation}
+If the $(x_s,h_s,y_s)$ are latent and the variational family factorizes as $q(W_2)q(\text{all other latents})$, then the optimal $q(W_2)$ has the same form with $h_sh_s^\top$ and $r_sh_s^\top$ replaced by their expectations; for $\Upsilon_0^{-1}\to0$ and $\sum_s\E[h_sh_s^\top]\succ0$ its mean is the write M-step of Eq.~\eqref{mlp:eq:attackA_W2} at fixed $b_2$.
+\item[(b)] For a token that is not among the $n$ exchanges, $Q_{\mathrm{cult}}^n$ is the exact downward message of the parent. If the token is among them, its own likelihood must be removed before the belief is read as a prior; otherwise the claimed precision exceeds the exact one by $h_ih_i^\top\otimes Q_Y^{-1}$.
+\item[(c)] $\|\Upsilon_n\|\le\|Q_Y\|/\lambda_{\min}\bigl(\sum_sh_sh_s^\top\bigr)$ in operator norm. If the right-hand side is $O(1/n)$, then so are the contributions of $\Upsilon_n$ to Eqs.~\eqref{mlp:eq:parent_cov} and~\eqref{mlp:eq:parent_cross}, and the block differs from a position-wise MLP with the fixed output matrix $\bar W_2^n$ only by covariances of that order.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Since $W_2h=(h^\top\otimes I_K)\operatorname{vec}W_2$, each exchange contributes the likelihood of a linear-Gaussian observation of $\operatorname{vec}W_2$, with precision $(h_s\otimes I_K)Q_Y^{-1}(h_s^\top\otimes I_K)=h_sh_s^\top\otimes Q_Y^{-1}$ and linear term $h_s\otimes Q_Y^{-1}r_s$; this is (a), and the variational case follows because the expected complete-data log-likelihood is the same quadratic in $W_2$ with averaged statistics. The solution for $\Upsilon_0^{-1}\to0$ is $(\sum_s\E[r_sh_s^\top])(\sum_s\E[h_sh_s^\top])^{-1}$. Part~(b) is Bayes' theorem with one likelihood factor omitted or repeated. For (c), $\Upsilon_n^{-1}\succeq\lambda_{\min}(\sum_sh_sh_s^\top)\lambda_{\min}(Q_Y^{-1})I_{KM}$.
+\end{proof}
+
+\begin{remark}[Culture as a higher-level agent: status and limits]
+\label{mlp:rem:culture_status}
+\textup{[\emph{Interpretive}.]} From this perspective, attention can be regarded as an exchange among peers and the MLP as what each token takes from a parent that all tokens share, in the sense in which the priors of a person may be said to be shaped by a ``culture'' \citep{Veissiere2020TTOM} and in which the level above supplies empirical priors in hierarchical models \citep{friston2008hierarchical}. The correspondence with a trained transformer breaks at four points. First, the trained weights are a single value; the parent of a standard MLP is thus a hyperparameter that holds no belief, and the covariances of Proposition~\ref{mlp:prop:shared_parent} belong to the hierarchical model and not to the network. Second, an exact parent would revise its belief from the earlier tokens of a sequence by Eq.~\eqref{mlp:eq:parent_posterior}, restricted to the causal prefix; a block with fixed weights does not. Third, separate weights at each layer are separate parents, and a single culture would require weights that are tied across depth. Fourth, nothing in this section shows how a parent forms, whether it has a boundary and dynamics of its own, or that it acts; Definition~\ref{mlp:def:shared_parent} assumes it.
+\end{remark}
 
 \subsection{Mechanism 5: Multi-Cluster Block-Spin RG and Undirected Two-Field Conservative Baths}
 \label{mlp:subsec:rg_bath}
@@ -1316,7 +1434,7 @@ Consistent with the epistemological standards of this program, five obligations 
 \item \textbf{Full-covariance exact joint posterior for \cfg{probit\_cov\_gelu}:} Exact joint $\Cov(Y\mid O=\xi)$ requires bivariate orthant integrals $\Phi_2$; how strongly factorized or diagonal covariance surrogates affect multi-layer uncertainty calibration is untested.
 \item \textbf{Scalable unbiased nonlinear RTS smoothing across tokens:} Exact cross-token RTS smoothing costs $O(L(NK)^3)$, and tractable nonlinear smoothers carry gradient bias ($0.36$--$0.52$); scalable particle/EP hybrids with low variance remain to be engineered.
 \item \textbf{Weight-transport-free single global VFE without attention value tying:} Attack~B/Hybrid~B+A keeps a single global VFE and arbitrary asymmetric attention but uses $W_2^\top$ at local error nodes; Attack~C removes $W_2^\top$ inside a single global energy but forces tied attention values $W_V \propto S_Q^\top S_K$ and bidirectional $\epsilon=1$ inference; Attack~D2b removes $W_2^\top$ with arbitrary attention but has no single global $\mathcal{F}_{\mathrm{stack}}$. Whether a single global VFE can simultaneously achieve zero weight transport, arbitrary asymmetric attention, and feedforward inference remains open.
-\item \textbf{Dynamical meta-agent formation:} The internal specialists share token $i$'s frame $U_i$ and reference parameters across tokens without yet deriving the emergence of specialist sub-agents from dynamical collective formation criteria.
+\item \textbf{Dynamical meta-agent formation:} The internal specialists share token $i$'s frame $U_i$ and reference parameters across tokens without yet deriving the emergence of specialist sub-agents from dynamical collective formation criteria. The same holds one level up: Section~\ref{mlp:subsec:shared_parent} derives what a parent shared by all tokens implies for the MLP, and how its belief is learned from completed exchanges, but it assumes the parent. Whether such a parent can form from the tokens and satisfy a definition of agency of its own, and whether the covariances of Proposition~\ref{mlp:prop:shared_parent} improve prediction, is not known.
 \end{enumerate}
 
 % =========================================================================
@@ -1327,7 +1445,7 @@ Consistent with the epistemological standards of this program, five obligations 
 \section{Summary of Float64/Float32 Numerical Verifications and Adversarial Counterexamples}
 \label{mlp:app:checks}
 
-All ten executable verification and independent fresh-context adversarial scripts were run in float64 (plus targeted float32 SNR tests) via \texttt{C:/anaconda/python.exe}, exiting with code~\texttt{0} and every planted-error negative control visibly failing as declared. Table~\ref{mlp:tab:checks} summarizes the deciding quantitative witnesses; all proofs in Sections~\ref{mlp:sec:obstructions}--\ref{mlp:sec:whole_stack} supply the general analytical statements.
+All eleven executable verification and independent fresh-context adversarial scripts were run in float64 (plus targeted float32 SNR tests) via \texttt{C:/anaconda/python.exe}, exiting with code~\texttt{0} and every planted-error negative control visibly failing as declared. Table~\ref{mlp:tab:checks} summarizes the deciding quantitative witnesses; all proofs in Sections~\ref{mlp:sec:obstructions}--\ref{mlp:sec:whole_stack} supply the general analytical statements. Proposition~\ref{mlp:prop:conditional_norm} rests on its proof alone, and the results of Section~\ref{mlp:subsec:shared_parent} have been checked by the script named there but not yet by an independent reader.
 
 \begin{table}[t]
 \centering
@@ -1344,6 +1462,8 @@ Script (Scope) & Verdict & Deciding Quantitative Residuals \& Planted-Error Witn
 \addlinespace
 \cfg{check\_route4\_games.py} (Part~I, Route~4) & Exit~\texttt{0}; 22/22 (5 NC) & Antipodal sharpness $4.1\times 10^{-11}$; overcomplete PC MAP $\neq$ ReLU ($0.386$); QRE dict.\ $\le 10^{-13}$; Nash complex $|\operatorname{Im}\lambda|=0.184$; replicator Jeffreys $4.4\times 10^{-16}$; tied $W_2=W_1^\top$ breaks $\GL(K)$ ($13.11$) vs.\ Fisher $C_i W_1^\top$ ($6.3\times 10^{-14}$). \\
 \addlinespace
+\cfg{check\_culture\_parent.py} (Part~I, Sec.~\ref{mlp:subsec:shared_parent}) & Exit~\texttt{0}; 21/21 (6 NC) & Monte Carlo ($4\times 10^6$ draws) of Prop.~\ref{mlp:prop:shared_parent} for probit gates: max $|z|$ $2.19$ (mean), $1.02$ (covariance), $0.93$ (cross-token) vs.\ NC $574$ and $415$; for a softmax draw with a sine response $1.32, 1.93, 1.72$ vs.\ NC $962$; parent posterior $2.7\times 10^{-14}$; uncertain cue vs.\ quadrature $1.8\times 10^{-15}$ (NC $1.15$); floor of Prop.~\ref{mlp:prop:hyperprior}(b) for singular $S$ to $-3.4\times 10^{-15}$. \\
+\addlinespace
 \cfg{verify\_mlp\_routes.py} (Part~I, Fresh-Context Audit) & Exit~\texttt{0}; 10/10 passed & \textbf{P4~D1} unit-square sym.\ $3.5\times 10^{-10}$, tie gap $0.7071$; \textbf{P4~D2} SwiGLU shift gap $0.6536$; \textbf{P4~D3} Farkas $\le -2.0$ vs.\ $\rho>0$ $Z$ err $3.6\times 10^{-15}$; forward-KL sym.\ break $0.124$; floor $\min\lambda = 0.041$; Stein $\Cov$ $6.7\times 10^{-16}$; 2-field $H_{yy}=0.75$, slope $-2.0$; Helmholtz $\min\operatorname{Re}\lambda = 0.169$; $\GL^+(2)$ rot.\ $1.5\times 10^{-14}$; Nash $\min\operatorname{Re}\lambda = 0.971$. \\
 \addlinespace
 \cfg{check\_gap\_attackA.py} (Part~II, Attack~A) & Exit~\texttt{0}; 4/4 NC caught & Probit-tree norm $0.0$; exact $L=2,3$ Fisher $\le 1.07\times 10^{-9}$; piecewise-Gauss $4.4\times 10^{-16}$; A-GELU $2.2\times 10^{-16}$; monotonic SMF ELBO ($+5.26$); SMF/ADF biases ($0.523, 0.359$); EM depth $8.7\times$ \& $\sigma_Y^2$ freeze $0.484$; full $\GL(K)$ EM $\le 8.5\times 10^{-15}$. \\
@@ -1357,7 +1477,7 @@ Script (Scope) & Verdict & Deciding Quantitative Residuals \& Planted-Error Witn
 \cfg{verify\_gap\_attacks.py} (Part~II, Fresh-Context Audit) & Exit~\texttt{0}; 8/8 passed & \textbf{P5~D1} A-GELU ECM repaired grad $4.4\times 10^{-10}$ (broken $0.424$, singular); \textbf{P5~D2} $Q_{\mathrm{bar}}$ err $9.5\times 10^{-6}$, $\GL(K)$ $1.3\times 10^{-15}$ (broken $Q_Y$ froze $1.334$); Disp.-PC cuts f32 $\beta=10^{-6}$ err $4{,}027\times$ ($1.8\times 10^{-2}\to 4.5\times 10^{-6}$); \textbf{P5~D3} nested VFE err $2.8\times 10^{-17}$ (Boltzmann gap $0.905$); \textbf{P5~D4} het.-$C_i$ ascent $+8.09$ vs.\ shared-$\bar{C}$ $-1.62$; $L=4,M=16$ DRL-DTP $\cos=0.9134$. \\
 \bottomrule
 \end{tabularx}
-\caption{Summary of all ten float64/float32 verification and adversarial counterexample scripts supporting this monograph.}
+\caption{Summary of all eleven float64/float32 verification and adversarial counterexample scripts supporting this monograph.}
 \label{mlp:tab:checks}
 \end{table}
 
